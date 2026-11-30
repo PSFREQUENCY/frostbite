@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ZoriginZ</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main>
+      <div class="bar">
+        <header>
+          <h1>ZoriginZ</h1>
+          <p id="status">Connecting to the platform…</p>
+        </header>
+        <p class="score">
+          <span>Year <strong id="year">1</strong></span>
+          <span>Legacy <strong id="score">0</strong></span>
+          <span>Best <strong id="best">0</strong></span>
+          <span>Coin <strong id="purse">40</strong></span>
+        </p>
+      </div>
+      <div id="stage" class="stage">
+        <canvas id="world" aria-hidden="true"></canvas>
+        <canvas
+          id="screen"
+          width="1600"
+          height="900"
+          tabindex="-1"
+          role="img"
+          aria-label="The diorama: the place where the wanderer stands, its people and its works, and the three Archon Peaks on the horizon"
+        ></canvas>
+        <div id="voice" class="voice" aria-live="polite" hidden>
+          <p id="speaker"></p>
+          <p id="say"></p>
+          <p id="thought"></p>
+        </div>
+        <aside
+          id="era"
+          class="era"
+          aria-live="polite"
+          aria-labelledby="era-title"
+          hidden
+        >
+          <h2 id="era-title"></h2>
+          <ol id="era-lines"></ol>
+        </aside>
+      </div>
+      <div class="foot">
+        <div id="sound"></div>
+        <p id="note" aria-live="polite"></p>
+        <input
+          id="intent"
+          type="text"
+          maxlength="120"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="Speak your intent: teach the apprentice, walk north…"
+          aria-label="Your intent, in your own words"
+          disabled
+        />
+        <div class="actions">
+          <button id="start" type="button" disabled>Begin a chronicle</button>
+          <button id="pause" type="button" disabled>Pause</button>
+          <button id="season" type="button" disabled>Season</button>
+          <button id="year-turn" type="button" disabled>Year</button>
+          <button id="decade" type="button" disabled>Decade</button>
+          <button id="dig" type="button" disabled>Dig</button>
+          <button id="history" type="button" disabled>Tapestry</button>
+          <button id="seal" type="button" disabled>Seal</button>
+        </div>
+      </div>
+      <section aria-labelledby="earned-title">
+        <h2 id="earned-title">Earned this chronicle</h2>
+        <ul id="earned" aria-label="Milestones earned this chronicle"></ul>
+      </section>
+    </main>
+    <aside
+      id="tapestry"
+      class="tapestry"
+      aria-labelledby="tapestry-title"
+      hidden
+    >
+      <header>
+        <h2 id="tapestry-title">The Living Tapestry</h2>
+        <button id="tapestry-close" type="button">Close</button>
+      </header>
+      <div id="threads"></div>
+      <h3>What the legacy is made of</h3>
+      <ul id="totals"></ul>
+    </aside>
+    <script src="main.js"></script>
+  </body>
+</html>

@@ -22,6 +22,7 @@ import { auroraPulseGame } from "./games/aurora-pulse.ts";
 import { pocketDragonGame } from "./games/pocket-dragon.ts";
 import { degenDungeonGame } from "./games/degen-dungeon.ts";
 import { permafrostGame } from "./games/permafrost.ts";
+import { zoriginzGame } from "./games/zoriginz.ts";
 // game:new adds imports above this line.
 
 // Games that exist to check the platform, listed only where it is run for development or tests.
@@ -51,6 +52,7 @@ export const games = defineGames([
   auroraPulseGame,
   degenDungeonGame,
   permafrostGame,
+  zoriginzGame,
   // game:new adds games above this line.
 ]);
 
