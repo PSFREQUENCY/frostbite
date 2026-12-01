@@ -2,6 +2,7 @@ import { Color } from "three";
 
 import { hash } from "../../rules/noise.ts";
 import type { Person, Role } from "../../rules/types.ts";
+import type { HeadShape } from "./sculpt.ts";
 import type { Region } from "./shape.ts";
 
 // How a person looks: drawn from who they are (their craft, their years) and from a hash of the chronicle's seed and their id, so the
@@ -13,6 +14,8 @@ export type Age = "adult" | "child" | "elder";
 
 export interface Look {
   readonly age: Age;
+  // The shape of the head and face (see sculpt.ts): grown faces long with a jaw and a chin, children's round and full in the cheek.
+  readonly face: HeadShape;
   readonly apron: string | null;
   readonly beard: boolean;
   readonly broad: number;
@@ -30,9 +33,9 @@ export interface Look {
 }
 
 const skins = [
-  "#2e1a12",
-  "#3d2318",
-  "#4d2c1e",
+  "#3a2117",
+  "#44271a",
+  "#4f2d1f",
   "#5c3524",
   "#6d402b",
   "#7e4b33",
@@ -78,8 +81,36 @@ const shade = (hex: string, by: number): string => {
 // A roll from 0 to 1 for a seed, a soul and a purpose.
 const roll = (seed: number, id: number, salt: number): number =>
   hash(seed, id, 17, salt) / 4_294_967_296;
-const choose = <T>(list: readonly T[], at: number): T =>
-  list[Math.min(list.length - 1, Math.floor(at * list.length))] as T;
+const choose = <T>(list: readonly [T, ...T[]], at: number): T =>
+  list[Math.min(list.length - 1, Math.floor(at * list.length))] ?? list[0];
+
+// A face for a person: its fullness, length, jaw and chin from who they are, varied by the seed.
+function faceOf(
+  seed: number,
+  id: number,
+  age: Age,
+  feminine: number,
+): HeadShape {
+  const at = (salt: number): number => roll(seed, id, 20 + salt);
+  if (age === "child")
+    return {
+      cheeks: 0.6 + at(0) * 0.3,
+      chin: 0.9 + at(1) * 0.08,
+      jaw: 0.3 + at(2) * 0.15,
+      point: 0.35 + at(3) * 0.1,
+      wide: 0.88 + at(4) * 0.02,
+      young: 0.7 + at(5) * 0.3,
+    };
+  const soft = feminine > 0.5;
+  return {
+    cheeks: 0.12 + at(0) * 0.2 + (age === "elder" ? 0.06 : 0),
+    chin: (soft ? 1.05 : 1.09) + at(1) * 0.06,
+    jaw: soft ? 0.2 + at(2) * 0.2 : 0.55 + at(2) * 0.25,
+    point: soft ? 0.5 + at(3) * 0.35 : 0.12 + at(3) * 0.25,
+    wide: 0.8 + at(4) * 0.08,
+    young: 0,
+  };
+}
 
 function clothes(
   seed: number,
@@ -149,6 +180,7 @@ export function lookOf(seed: number, person: Person, week: number): Look {
   return {
     age,
     apron,
+    face: faceOf(seed, id, age, age === "child" ? 0 : feminine),
     beard: feminine === 0 && age !== "child" && roll(seed, id, 4) < 0.55,
     broad:
       age === "child" ? 0 : Math.min(1, roll(seed, id, 5) * 1.3 - 0.45 + heavy),
@@ -192,6 +224,7 @@ export function wandererLook(seed: number, generation: number): Look {
   return {
     age: "adult",
     apron: null,
+    face: faceOf(seed, id, "adult", feminine),
     beard: feminine === 0 && roll(seed, id, 4) < 0.5,
     broad: 0.15,
     cape: "#7a3b2a",

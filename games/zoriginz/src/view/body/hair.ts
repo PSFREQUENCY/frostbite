@@ -1,205 +1,245 @@
 import {
-  Bone,
-  Color,
   Group,
+  InstancedMesh,
+  type Material,
   Mesh,
-  MeshStandardMaterial,
+  Object3D,
   SphereGeometry,
-  TorusGeometry,
   Vector3,
-  type InstancedMesh,
 } from "three";
 
-import { hash } from "../../rules/noise.ts";
-import {
-  cloud,
-  coil,
-  coils,
-  hairMaterial,
-  locs,
-  painted,
-  random,
-  type Volume,
-} from "./hair-parts.ts";
+import { beard } from "./beard.ts";
+import { coilGeometry, curls } from "./coils.ts";
+import type { Face } from "./face.ts";
+import { locs } from "./locs.ts";
 import type { Look } from "./look.ts";
+import { scalp } from "./scalp.ts";
+import { toon } from "./toon.ts";
+import { wrap } from "./wrap.ts";
 
-// Coily hair that grows out, not down. Close up it is thousands of tight coils, one instanced mesh a volume, densest at the outer shell
-// so the outline reads as coils and darker deeper in; far off it is a clumped cloud with the same outline. Puffs and buns sit on springs
-// and bounce with each step; locs hang from the scalp and sway.
+// Coily hair grows out, not down, and its outline is soft, so it is grown as Peaceful Savage grows its family's: thousands of tight
+// curls packed densest at the outer shell of each volume over a dark core, so the silhouette reads as coils and no light shows through.
+// Under every style a dark cap and a close layer of short coils cover the scalp to a real hairline. A puff, a bun or an afro sits on a
+// joint of its own that bounces with each step; locs stand up like a crown; a wrap is cloth over it all. Near the camera every coil is
+// drawn; further off a fifth of them, which keeps the outline.
 export interface Hair {
   readonly group: Group;
   detail(high: boolean): void;
   dispose(): void;
-  // `bob` is how fast the head is moving up or down, in metres a second.
+  // `bob` is how fast the head is moving up or down, in metres a second; `sway` how fast it turns.
   update(dt: number, bob: number, sway: number): void;
 }
+
+interface Spring {
+  readonly joint: Object3D;
+  readonly rest: Vector3;
+  offset: number;
+  speed: number;
+}
+
+// How many coils each part of a head of hair has, near the camera.
+const counts = { afro: 3600, beard: 280, bun: 1200, puff: 1500, top: 2200 };
 
 export function createHair(
   look: Look,
   seed: number,
-  id: number,
-  head: Bone,
-  jaw: Bone,
-  scale: number,
+  joint: Object3D,
+  face: Face,
 ): Hair {
-  const next = random(hash(seed, id, 41, 7));
-  const h = scale;
-  const v = (x: number, y: number, z: number): Vector3 =>
-    new Vector3(x, y, z).multiplyScalar(h);
+  const shape = face.head;
+  const L = shape.layout;
+  const r = face.size;
+  const place = (at: Vector3): Vector3 => face.place(at);
   const group = new Group();
-  head.add(group);
-  const high: (InstancedMesh | Mesh)[] = [];
-  const low: Mesh[] = [];
-  const springs: {
-    readonly mesh: Group;
-    readonly rest: number;
-    offset: number;
-    speed: number;
-  }[] = [];
-  const scalp: Volume = {
-    centre: v(0, 0.105, -0.002),
-    radii: v(0.08, 0.1, 0.105),
-  };
-  const growsHere = (p: Vector3): boolean =>
-    p.y < 0.06 * h ||
-    (p.z > 0.03 * h && p.y < 0.15 * h) ||
-    (Math.abs(p.x) > 0.06 * h && p.y < 0.1 * h);
-  const crop = (count: number): void => {
-    high.push(coils(scalp, count, look.hairColour, next, true, growsHere));
-    const cap = new Mesh(
-      painted(
-        new SphereGeometry(1, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.56),
-        new Color(look.hairColour).multiplyScalar(0.8),
-      ),
-      hairMaterial,
-    );
-    cap.scale.copy(scalp.radii).multiplyScalar(0.985);
-    cap.position.copy(scalp.centre);
-    cap.rotation.x = -0.35;
-    low.push(cap);
-  };
-  const puff = (volume: Volume, count: number, band: boolean): void => {
-    const holder = new Group();
-    holder.position.copy(volume.centre);
-    const local: Volume = { centre: new Vector3(), radii: volume.radii };
-    const many = coils(local, count, look.hairColour, next, false, () => false);
-    const far = cloud(local, look.hairColour, next);
-    holder.add(many, far);
-    high.push(many);
-    low.push(far);
-    if (band) {
-      const tie = new Mesh(
-        new TorusGeometry(volume.radii.x * 0.62, 0.006 * h, 6, 18),
-        new MeshStandardMaterial({ color: look.wrap, roughness: 0.6 }),
-      );
-      tie.position.set(0, -volume.radii.y * 0.7, 0);
-      tie.rotation.x = Math.PI / 2;
-      holder.add(tie);
-    }
-    group.add(holder);
+  joint.add(group);
+  const material = toon({ color: "#ffffff", rim: 0.32 });
+  const core = toon({ color: look.hairColour, rim: 0.1 });
+  const owned: Material[] = [material, core];
+  const coils: InstancedMesh[] = [];
+  const springs: Spring[] = [];
+  const holder = (x: number, y: number, z: number): Object3D => {
+    const made = new Object3D();
+    made.position.copy(place(new Vector3(x, y, z)));
+    group.add(made);
     springs.push({
-      mesh: holder,
+      joint: made,
       offset: 0,
-      rest: holder.position.y,
+      rest: made.position.clone(),
       speed: 0,
     });
+    return made;
   };
-  if (look.hair === "wrap") {
-    const wrap = new Mesh(
-      new SphereGeometry(1, 20, 14),
-      new MeshStandardMaterial({ color: look.wrap, roughness: 0.85 }),
-    );
-    wrap.scale.copy(v(0.09, 0.085, 0.108));
-    wrap.position.copy(v(0, 0.135, -0.012));
-    const knot = new Mesh(new SphereGeometry(0.03 * h, 12, 10), wrap.material);
-    knot.position.copy(v(0, 0.205, 0.035));
-    group.add(wrap, knot);
-  } else if (look.hair === "afro") {
-    const volume: Volume = {
-      centre: v(0, 0.13, -0.02),
-      radii: v(0.125, 0.115, 0.125),
-    };
-    high.push(
-      coils(
-        volume,
-        1800,
+  // Where hair grows, for a point in the head's own units: not on the face below the hairline, not at or before the ears, and down the
+  // back of the head to the nape.
+  const growsAt = (at: Vector3): boolean => {
+    const across = Math.abs(at.x);
+    if (at.z > 0.15 && at.y < L.brow + 0.42 - across * 0.22) return false;
+    if (across > 0.55 && at.y < L.eyes + 0.12 && at.z > -0.45) return false;
+    return at.y > L.nose + 0.1 || (at.z < -0.2 && at.y > L.mouth);
+  };
+  // The same, for a point in the head joint's space.
+  const keep = (at: Vector3): boolean =>
+    growsAt(new Vector3(at.x / r, at.y / r - 0.88, (at.z - 0.005) / r));
+  const anywhere = (): boolean => true;
+  // The dark middle of a volume of curls; where hair may not grow its skin folds back inside.
+  const fill = (
+    parent: Object3D,
+    radii: Vector3,
+    allow: (at: Vector3) => boolean,
+  ): void => {
+    const geometry = new SphereGeometry(1, 24, 16);
+    const position = geometry.getAttribute("position");
+    const at = new Vector3();
+    for (let index = 0; index < position.count; index += 1) {
+      at.fromBufferAttribute(position, index)
+        .multiply(radii)
+        .multiplyScalar(0.82);
+      if (!allow(at.clone().add(parent.position))) at.multiplyScalar(0.2);
+      position.setXYZ(index, at.x, at.y, at.z);
+    }
+    geometry.computeVertexNormals();
+    // The core, not the coils, casts the shadow: the same shape, at a thousandth of the cost.
+    const shade = new Mesh(geometry, core);
+    shade.castShadow = true;
+    parent.add(shade);
+  };
+  const volume = (
+    parent: Object3D,
+    radii: Vector3,
+    count: number,
+    allow: (at: Vector3) => boolean,
+    salt: number,
+  ): void => {
+    fill(parent, radii, allow);
+    coils.push(
+      curls(
+        parent,
+        { count, halo: 0.15, keep: allow, radii, size: r * 0.085 },
+        material,
         look.hairColour,
-        next,
-        false,
-        (p) => p.y < 0.03 * h || (p.z > 0.03 * h && p.y < 0.12 * h),
+        seed * 31 + salt,
+        0,
       ),
     );
-    low.push(cloud(volume, look.hairColour, next));
-  } else if (look.hair === "puffs") {
-    crop(700);
-    for (const side of [1, -1])
-      puff(
-        {
-          centre: v(0.072 * side, 0.168, -0.022),
-          radii: v(0.056, 0.054, 0.056),
-        },
-        650,
-        true,
-      );
-  } else if (look.hair === "bun") {
-    crop(700);
-    puff({ centre: v(0, 0.19, -0.05), radii: v(0.05, 0.046, 0.05) }, 600, true);
-  } else if (look.hair === "crop") crop(1100);
-  else if (look.hair === "locs") {
-    crop(600);
-    const hanging = new Group();
-    hanging.add(locs(look, h, next));
-    group.add(hanging);
-    springs.push({ mesh: hanging, offset: 0, rest: 0, speed: 0 });
-  }
-  if (look.beard) {
-    const beard: Volume = {
-      centre: v(0, 0.022, 0.052),
-      radii: v(0.064, 0.05, 0.055),
-    };
-    const mesh = coils(
-      beard,
-      450,
-      look.hairColour,
-      next,
-      true,
-      (p) =>
-        p.y > 0.045 * h ||
-        p.z < 0 ||
-        (Math.abs(p.x) < 0.024 * h && p.y > 0.018 * h && p.y < 0.044 * h),
-    );
-    jaw.add(mesh);
-    high.push(mesh);
-  }
-  for (const mesh of [...high, ...low])
-    if (mesh.parent === null) group.add(mesh);
-  const show = (on: boolean): void => {
-    for (const mesh of high) mesh.visible = on;
-    for (const mesh of low) mesh.visible = !on;
   };
-  show(false);
+  const style = look.hair;
+  if (style === "wrap") wrap(group, face, look.wrap, owned);
+  else if (style !== "bald") {
+    const fade = style === "crop";
+    coils.push(
+      scalp(group, shape, {
+        cap: core,
+        colour: look.hairColour,
+        count: fade ? 1900 : 1300,
+        detail: 0,
+        grows: growsAt,
+        // A fade: full at the crown, a shadow by the ears and the nape.
+        long: (at) =>
+          fade ? Math.min(1, Math.max(0.05, (at.y - L.eyes) / 0.55)) : 0.7,
+        material,
+        place,
+        size: r * (fade ? 0.055 : 0.06),
+      }),
+    );
+    if (style === "crop") {
+      const radii = new Vector3(r * 1.04, r, r * 1.16);
+      const crown = (at: Vector3): boolean =>
+        keep(at) && at.y / r - 0.88 > L.brow + 0.36;
+      volume(holder(0, 0.62, -0.02), radii, counts.top, crown, 5);
+    } else if (style === "puffs")
+      for (const s of [1, -1])
+        volume(
+          holder(s * 0.84, 0.92, -0.12),
+          new Vector3(r * 0.9, r * 0.84, r * 0.86),
+          counts.puff,
+          anywhere,
+          s > 0 ? 11 : 13,
+        );
+    else if (style === "bun")
+      volume(
+        holder(0, 0.95, -0.62),
+        new Vector3(r * 0.66, r * 0.6, r * 0.62),
+        counts.bun,
+        anywhere,
+        17,
+      );
+    else if (style === "afro") {
+      const round = (at: Vector3): boolean =>
+        keep(at) || (Math.abs(at.x) > r * 1.02 && at.z < r * 0.55);
+      volume(
+        holder(0, 0.62, -0.5),
+        new Vector3(r * 1.85, r * 1.6, r * 1.6),
+        counts.afro,
+        round,
+        23,
+      );
+    } else {
+      const crown = holder(0, 0, 0);
+      const ropes = toon({ color: "#ffffff", rim: 0.3, vertexColors: true });
+      owned.push(ropes);
+      locs(
+        crown,
+        {
+          centre: shape.skull.centre,
+          grows: growsAt,
+          place: (at) => place(at).sub(crown.position),
+          radii: shape.skull.radii,
+          size: r,
+        },
+        64,
+        ropes,
+        seed * 7 + 41,
+      );
+    }
+  }
+  if (look.beard)
+    coils.push(
+      beard(
+        group,
+        shape,
+        place,
+        {
+          colour: look.hairColour,
+          count: counts.beard,
+          detail: 0,
+          size: r * 0.06,
+        },
+        material,
+      ),
+    );
+  for (const mesh of coils) mesh.castShadow = false;
+  const full = coils.map((mesh) => mesh.count);
+  const thin = (high: boolean): void =>
+    coils.forEach((mesh, index) => {
+      const most = full[index] ?? mesh.count;
+      mesh.count = high ? most : Math.ceil(most / 5);
+    });
+  thin(false);
   return {
-    detail: show,
+    detail: thin,
     dispose() {
       group.removeFromParent();
-      for (const mesh of [...high, ...low]) {
-        mesh.removeFromParent();
-        if (mesh.geometry !== coil) mesh.geometry.dispose();
-      }
+      const shared = coilGeometry(0);
+      group.traverse((part) => {
+        if (part instanceof InstancedMesh) part.dispose();
+        if (part instanceof Mesh && part.geometry !== shared)
+          part.geometry.dispose();
+      });
+      for (const thing of owned) thing.dispose();
     },
     group,
     update(dt, bob, sway) {
+      // A damped spring a little looser than a step, so a puff lags each bob of the head and bounces back; turning swings it aside.
       for (const spring of springs) {
-        // A damped spring: the puff lags the head's bob and swings back.
-        spring.speed +=
-          (-spring.offset * 260 - spring.speed * 14 - bob * 18) * dt;
+        const pull = -spring.offset * 200 - spring.speed * 12 - bob * 30;
+        spring.speed += pull * dt;
         spring.offset = Math.max(
-          -0.02,
-          Math.min(0.02, spring.offset + spring.speed * dt),
+          -0.08,
+          Math.min(0.08, spring.offset + spring.speed * dt),
         );
-        if (spring.rest === 0)
-          spring.mesh.rotation.set(spring.offset * 6, 0, sway * 0.15);
-        else spring.mesh.position.y = spring.rest + spring.offset * h;
+        spring.joint.position
+          .copy(spring.rest)
+          .add(new Vector3(sway * r * 0.3, spring.offset * r, 0));
       }
     },
   };

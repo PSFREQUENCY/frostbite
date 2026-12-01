@@ -4,6 +4,7 @@ import {
   Group,
   Mesh,
   MeshBasicMaterial,
+  MeshToonMaterial,
   Sprite,
   SpriteMaterial,
   TorusGeometry,
@@ -79,12 +80,21 @@ export function createArchon3d(seed: number): Archon3d {
       wrap: light?.mist ?? "#ffffff",
     };
     const made = createBody(look, seed, 900 + archon);
+    const mist = new Color(light?.mist ?? "#ffffff");
     const material = bodyMaterial.clone();
     material.onBeforeCompile = bodyMaterial.onBeforeCompile;
-    material.emissive = new Color(light?.mist ?? "#ffffff");
+    material.emissive = mist;
     material.emissiveIntensity = 0.55;
     made.mesh.material = material;
     made.pieces.material = material;
+    // The face, the eyes and the wrap are its own, and glow more softly than the body, so its features still read.
+    made.group.traverse((part) => {
+      const own = part instanceof Mesh ? part.material : null;
+      if (own instanceof MeshToonMaterial && own !== material) {
+        own.emissive.copy(mist);
+        own.emissiveIntensity = 0.3;
+      }
+    });
     made.group.scale.setScalar(5.2);
     made.detail(true);
     group.add(made.group);

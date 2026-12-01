@@ -1,11 +1,8 @@
-import { Bone, Vector3 } from "three";
+import type { Face } from "./face.ts";
+import type { Feeling } from "./faces.ts";
 
-import type { Face } from "./faces.ts";
-import type { Frame } from "./frame.ts";
-import { at } from "./joints.ts";
-
-// The small life of a face and hands: the mood's brows, lids, corners of the mouth and jaw eased in; a blink every few seconds; the
-// jaw moving while speaking; and fingers that close round what a hand holds.
+// The small life of a face and hands: the mood's face and brows eased in, a blink every few seconds, the mouth opening and closing while
+// speaking, and fingers that close round what a hand holds.
 type Add = (name: string, x: number, y: number, z: number) => void;
 
 const deg = Math.PI / 180;
@@ -14,49 +11,26 @@ const ease = (from: number, to: number, rate: number, dt: number): number =>
 const fingers = ["index", "middle", "ring", "pinky"] as const;
 
 export interface FaceLayer {
-  place(bones: readonly Bone[], frame: Frame): void;
   update(
-    add: Add,
-    want: Face,
+    face: Face,
+    want: Feeling,
     speaking: boolean,
     dt: number,
     time: number,
   ): void;
 }
 
-export function createFace(seed: number): FaceLayer {
-  let face: Face = { jaw: 0, lids: 0.12, lift: 0, smile: 0.0018, tilt: 0 };
+export function createFaceLayer(seed: number): FaceLayer {
+  let lift = 0;
+  let frown = 0;
   let blinkIn = 1 + (seed % 5);
   let blinking = -1;
   return {
-    place(bones, frame) {
-      const h = frame.proportions.head;
-      for (const [side, s] of [
-        ["L", 1],
-        ["R", -1],
-      ] as const) {
-        bones[at(`brow${side}`)]?.position
-          .copy(frame.local[at(`brow${side}`)] ?? new Vector3())
-          .add(new Vector3(0, face.lift * h, 0));
-        bones[at(`mouth${side}`)]?.position
-          .copy(frame.local[at(`mouth${side}`)] ?? new Vector3())
-          .add(
-            new Vector3(
-              s * Math.max(0, face.smile) * 0.4 * h,
-              face.smile * h,
-              0,
-            ),
-          );
-      }
-    },
-    update(add, want, speaking, dt, time) {
-      face = {
-        jaw: ease(face.jaw, want.jaw, 6, dt),
-        lids: ease(face.lids, want.lids, 6, dt),
-        lift: ease(face.lift, want.lift, 6, dt),
-        smile: ease(face.smile, want.smile, 6, dt),
-        tilt: ease(face.tilt, want.tilt, 6, dt),
-      };
+    update(face, want, speaking, dt, time) {
+      lift = ease(lift, want.lift, 6, dt);
+      frown = ease(frown, want.frown, 6, dt);
+      // In steps of a fifth, so the face is repainted only a few times as a mood comes in.
+      face.brows(Math.round(lift * 5) / 5, Math.round(frown * 5) / 5);
       blinkIn -= dt;
       if (blinkIn <= 0) {
         blinking = 0;
@@ -67,17 +41,10 @@ export function createFace(seed: number): FaceLayer {
           ? Math.sin((blinking / 0.16) * Math.PI)
           : 0;
       if (blinking >= 0) blinking = blinking >= 0.16 ? -1 : blinking + dt;
-      const talking = speaking
-        ? Math.max(0, Math.sin(time * 15) * Math.sin(time * 4.3 + 1)) * 14
-        : 0;
-      for (const [side, s] of [
-        ["L", 1],
-        ["R", -1],
-      ] as const) {
-        add(`lid${side}`, (face.lids + (1.05 - face.lids) * shut) * 1.05, 0, 0);
-        add(`brow${side}`, 0, 0, s * face.tilt * deg);
-      }
-      add("jaw", (face.jaw + talking) * deg, 0, 0);
+      // Speaking, the mouth opens and closes about three times a second.
+      const talking = speaking && Math.sin(time * 18 + seed) > 0.15;
+      face.show(talking ? "open" : want.painted);
+      face.blink(shut);
     },
   };
 }

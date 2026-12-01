@@ -159,9 +159,14 @@ describe("a body", () => {
       ...looks,
       { ...base, age: "child" as const },
       { ...base, age: "elder" as const },
+      { ...base, apron: null, cape: null, robe: null },
     ].entries()) {
       const body = createBody(look, 40 + index, index);
       expect(body.bones).toHaveLength(66);
+      // Cloth is drawn only for one who wears some.
+      expect(body.pieces.parent === body.group).toBe(
+        look.apron !== null || look.cape !== null || look.robe !== null,
+      );
       expect(body.mesh.morphTargetInfluences?.length ?? 0).toBe(
         look.age === "child" ? 0 : 2,
       );

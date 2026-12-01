@@ -1,140 +1,150 @@
 import {
-  BufferGeometry,
-  CapsuleGeometry,
+  type BufferGeometry,
   Color,
-  Matrix4,
-  Quaternion,
-  SphereGeometry,
+  type Material,
+  Mesh,
+  Object3D,
+  type Texture,
   Vector3,
 } from "three";
 
-import type { Frame } from "./frame.ts";
-import { at } from "./joints.ts";
+import { buildEye, type Eye, irisTexture } from "./eyes.ts";
 import type { Look } from "./look.ts";
-import { rigid, tube, type Ring } from "./parts.ts";
+import { buildPortrait } from "./portrait.ts";
+import { type Head, headOf } from "./sculpt.ts";
+import { earGeometry, headGeometry, type Painted } from "./skull.ts";
+import { inked, inkMaterial, toon } from "./toon.ts";
 
-const shade = (hex: string, by: number): string =>
-  `#${new Color(hex).multiplyScalar(by).getHexString()}`;
+// The face, made the way Peaceful Savage makes its family's: a sculpted head (skull, cheeks, jaw and chin, brow, a nose with its wings,
+// the lips) with its features painted on (brows, the lines of the nose, the lips and the mouth of each feeling), real eyes set in its
+// sockets that look about and blink, and ears, all inked round. It sits on the head joint, `size` metres to a unit of the head.
+export interface Face {
+  // How shut the lids are (0 open, 1 shut).
+  blink(closed: number): void;
+  // How raised the brows are (below 0, their inner ends lift in worry) and how far their inner ends are drawn down.
+  brows(lift: number, frown: number): void;
+  dispose(): void;
+  readonly head: Head;
+  look(yaw: number, pitch: number): void;
+  // From the head's own units to the head joint's space (the hair is placed the same way).
+  place(at: Vector3): Vector3;
+  show(painted: Painted): void;
+  readonly size: number;
+}
 
-// The face: eyes, irises and pupils on the eye joints, upper lids on the lid joints, lower lids and the mouth's dark inside, brows
-// on the brow joints, and lips strung between the corners of the mouth and the head (upper) or the jaw (lower).
-export function faceOf(frame: Frame, look: Look): BufferGeometry[] {
-  const h = frame.proportions.head;
-  const world = (name: string): Matrix4 =>
-    frame.world[at(name)] ?? new Matrix4();
-  const m = (
-    x = 0,
-    y = 0,
-    z = 0,
-    turn = new Quaternion(),
-    scale = new Vector3(1, 1, 1),
-  ): Matrix4 =>
-    new Matrix4().compose(new Vector3(x, y, z).multiplyScalar(h), turn, scale);
-  const tilt = (x: number, z = 0): Quaternion =>
-    new Quaternion()
-      .setFromAxisAngle(new Vector3(1, 0, 0), x)
-      .multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), z));
-  const lid = shade(look.skin, 0.82);
-  const pieces: BufferGeometry[] = [];
-  for (const s of ["L", "R"] as const) {
-    const side = s === "L" ? 1 : -1;
-    pieces.push(
-      rigid(
-        new SphereGeometry(0.0118 * h, 14, 10),
-        m(),
-        world(`eye${s}`),
-        at(`eye${s}`),
-        "#ece4d8",
-        0.2,
-      ),
-      rigid(
-        new SphereGeometry(0.0072 * h, 12, 8),
-        m(0, 0, 0.0104, new Quaternion(), new Vector3(1, 1, 0.38)),
-        world(`eye${s}`),
-        at(`eye${s}`),
-        look.eyes,
-        0.15,
-      ),
-      rigid(
-        new SphereGeometry(0.0034 * h, 8, 6),
-        m(0, 0, 0.0113, new Quaternion(), new Vector3(1, 1, 0.3)),
-        world(`eye${s}`),
-        at(`eye${s}`),
-        "#050302",
-        0.1,
-      ),
-      rigid(
-        new SphereGeometry(0.0132 * h, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2),
-        m(0, 0, 0, tilt(-0.6)),
-        world(`lid${s}`),
-        at(`lid${s}`),
-        lid,
-        0.6,
-      ),
-      rigid(
-        new SphereGeometry(
-          0.0129 * h,
-          14,
-          4,
-          0,
-          Math.PI * 2,
-          Math.PI * 0.6,
-          Math.PI * 0.28,
-        ),
-        m(),
-        world(`lid${s}`),
-        at("head"),
-        lid,
-        0.6,
-      ),
-      rigid(
-        new CapsuleGeometry(0.0034 * h, 0.022 * h, 2, 6),
-        m(0.002 * side, 0, 0.004, tilt(0.15, Math.PI / 2 - 0.12 * side)),
-        world(`brow${s}`),
-        at(`brow${s}`),
-        look.hair === "bald" ? shade(look.skin, 0.55) : look.hairColour,
-        0.85,
-      ),
-    );
+// How open the upper lid sits for each feeling, and where the lower lid rests (smiles lift it).
+const lidsFor: Readonly<Record<Painted, readonly [number, number]>> = {
+  calm: [-0.6, 0.8],
+  open: [-0.92, 0.84],
+  smile: [-0.62, 0.56],
+  smirk: [-0.58, 0.66],
+  worry: [-0.74, 0.76],
+};
+
+let shell: BufferGeometry | null = null;
+
+export function buildFace(
+  look: Look,
+  joint: Object3D,
+  size: number,
+  seed: number,
+): Face {
+  const shape = headOf(look.face);
+  const portrait = buildPortrait(look, shape.layout, look.face.young, seed);
+  // The deeper the skin, the more its high planes catch the light (none on the lightest, whose form shows without it).
+  const lightness = new Color(look.skin).getHSL({ h: 0, l: 0, s: 0 }).l;
+  const sheen = Math.max(0, 0.9 - lightness * 4.5);
+  const skin = toon({ color: look.skin, rim: 0.22, sheen, soft: true });
+  const painted = toon({
+    color: "#ffffff",
+    map: portrait.texture,
+    rim: 0.22,
+    sheen,
+    soft: true,
+  });
+  const skinShape = headGeometry(shape);
+  const plainShape = headGeometry(shape, true);
+  const head = new Mesh(skinShape, painted);
+  head.castShadow = true;
+  head.add(new Mesh(plainShape, inkMaterial(0.04)));
+  const frame = new Object3D();
+  frame.position.set(0, size * 0.88, 0.005);
+  frame.scale.setScalar(size);
+  joint.add(frame);
+  frame.add(head);
+  shell ??= earGeometry();
+  for (const s of [1, -1] as const) {
+    const { at, size: big } = shape.ear(s);
+    const ear = new Mesh(shell, skin);
+    ear.scale.set(s * big, big, big);
+    ear.position.copy(at).add(new Vector3(s * 0.03, 0, 0));
+    ear.rotation.y = s * -0.45;
+    inked(ear, 0.1);
+    frame.add(ear);
   }
-  const mouthL = frame.position[at("mouthL")] ?? new Vector3();
-  const lip = (dy: number, middle: number): BufferGeometry => {
-    const rings: Ring[] = [-1, -0.5, 0, 0.5, 1].map((u) => {
-      const corner = u < 0 ? at("mouthR") : at("mouthL");
-      const share: readonly [number, number, number, number] =
-        u === 0
-          ? [middle, 0, 1, 0]
-          : Math.abs(u) === 1
-            ? [corner, 0, 1, 0]
-            : [corner, middle, 0.5, 0.5];
-      return {
-        at: new Vector3(
-          mouthL.x * u,
-          mouthL.y + (dy - 0.0012 * u * u) * h,
-          mouthL.z + (0.004 - 0.006 * u * u) * h,
-        ),
-        rx: 0.0042 * h * (1 - 0.45 * u * u),
-        rz: 0.0036 * h,
-        skin: () => share,
-      };
+  // The lids: the skin a shade deeper, as it is where it folds, and no gold rim (which would ring each eye).
+  const lid = toon({
+    color: new Color(look.skin).multiplyScalar(0.9),
+    rim: 0,
+    soft: true,
+  });
+  const iris = irisTexture(seed, look.eyes);
+  const eyes: Eye[] = ([1, -1] as const).map((side) => {
+    const socket = shape.eye(side);
+    const eye = buildEye({
+      flick: look.feminine > 0.5,
+      iris,
+      lid,
+      side,
+      size: shape.layout.eye,
     });
-    return tube(rings, look.lips, 0.45, 8);
+    eye.root.position.copy(socket.centre);
+    eye.root.quaternion.setFromUnitVectors(
+      new Vector3(0, 0, 1),
+      socket.forward,
+    );
+    frame.add(eye.root);
+    return eye;
+  });
+  let expression: Painted = "calm";
+  let lift = 0;
+  let frown = 0;
+  const show = (next: Painted): void => {
+    expression = next;
+    portrait.paint(next, lift, frown);
   };
-  pieces.push(
-    lip(0.0026, at("head")),
-    lip(-0.0042, at("jaw")),
-    rigid(
-      new SphereGeometry(1, 10, 6),
-      new Matrix4().compose(
-        new Vector3(0, mouthL.y - 0.001 * h, mouthL.z - 0.002 * h),
-        new Quaternion(),
-        new Vector3(0.017, 0.0045, 0.006).multiplyScalar(h),
-      ),
-      new Matrix4(),
-      at("jaw"),
-      "#2a1410",
-      0.6,
-    ),
-  );
-  return pieces;
+  show("calm");
+  const owned: (Material | Texture)[] = [
+    skin,
+    painted,
+    lid,
+    iris,
+    portrait.texture,
+  ];
+  return {
+    blink(closed) {
+      const shut = Math.min(1, Math.max(0, closed));
+      const [upper, lower] = lidsFor[expression];
+      for (const eye of eyes) eye.lids(upper + (0.3 - upper) * shut, lower);
+    },
+    brows(nextLift, nextFrown) {
+      lift = nextLift;
+      frown = nextFrown;
+    },
+    dispose() {
+      frame.removeFromParent();
+      skinShape.dispose();
+      plainShape.dispose();
+      for (const eye of eyes) eye.dispose();
+      for (const thing of owned) thing.dispose();
+    },
+    head: shape,
+    look(yaw, pitch) {
+      for (const eye of eyes) eye.look(yaw, pitch);
+    },
+    place: (at) =>
+      new Vector3(at.x * size, (at.y + 0.88) * size, at.z * size + 0.005),
+    show,
+    size,
+  };
 }

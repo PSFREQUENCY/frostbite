@@ -3,7 +3,7 @@ import { Euler, Quaternion, Vector3 } from "three";
 import type { Body } from "./build.ts";
 import { settleFeet } from "./feet.ts";
 import { at, clampJoint, joints } from "./joints.ts";
-import { closeHands, createFace } from "./life.ts";
+import { closeHands, createFaceLayer } from "./life.ts";
 import { faces, type Expression } from "./faces.ts";
 import { poses, stand, type PoseName } from "./poses.ts";
 import { spread, spreadOf } from "./turns.ts";
@@ -94,7 +94,7 @@ export function createAnimator(body: Body, seed: number): Animator {
       }
     }
   };
-  const faceLayer = createFace(seed);
+  const faceLayer = createFaceLayer(seed);
   return {
     speed: () => speed,
     update(drive) {
@@ -212,15 +212,15 @@ export function createAnimator(body: Body, seed: number): Animator {
       pitch = ease(pitch, wantPitch, 4, dt);
       add("neck", -0.3 * pitch, 0.36 * yaw, 0);
       add("head", -0.36 * pitch, 0.42 * yaw, -0.05 * turning * walk);
-      for (const side of ["L", "R"])
-        add(
-          `eye${side}`,
-          -0.3 * pitch + 0.2 * (wantPitch - pitch),
-          0.25 * yaw + 0.5 * (wantYaw - yaw),
-          0,
-        );
+      // The eyes lead the head: they look the rest of the way there, as far as the lids allow.
+      const clamp = (value: number, most: number): number =>
+        Math.max(-most, Math.min(most, value));
+      body.face.look(
+        clamp(0.25 * yaw + 0.5 * (wantYaw - yaw), 0.6),
+        clamp(0.3 * pitch + 0.5 * (wantPitch - pitch), 0.35),
+      );
       faceLayer.update(
-        add,
+        body.face,
         faces[
           to.name === null ? drive.mood : (poses[to.name].face ?? drive.mood)
         ],
@@ -250,7 +250,6 @@ export function createAnimator(body: Body, seed: number): Animator {
           .setFromEuler(euler.set(x, y, z))
           .multiply(frame.rest[j] ?? turn.identity());
       });
-      faceLayer.place(bones, frame);
       // The body stands where it is put, turned the way it faces, leaning into a turn.
       group.position.copy(drive.position);
       group.rotation.set(

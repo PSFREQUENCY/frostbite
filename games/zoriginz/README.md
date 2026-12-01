@@ -52,10 +52,15 @@ in a family-friendly form: people shelter in it, raiders find nobody, and nobody
 - **The 2D screen** (`src/screen/`): five painted layers composited through the 4K-to-lo-res focal dissolve, a GLSL fragment shader
   (`focus/glsl.ts`) that keeps the focal point sharp and dissolves the rest by depth and distance, with a canvas fallback.
 - **The 3D world** (`src/view/`, Three.js): sky, terrain, flora, the village and its tunnel, the peaks, weather and a crowd living its
-  day. Every body is built in code: 188 elements of clay melted by surface nets into one skinned mesh on 66 joints with limits,
-  then dressed, given a face that blinks and speaks, coily hair as instanced curls, and moved in layers (gait, poses, breathing, looking,
-  hands, two-bone IK for the feet, springs for cloth and hair). A spring-damped camera follows, frames a conversation, a group or a climb,
-  and takes its moments (arrival, the wheel, the tunnel, a summit).
+  day. Every body is built in code: 170 elements of clay melted by surface nets into one skinned mesh on 66 joints with limits, then
+  dressed and moved in layers (gait, poses, breathing, looking, hands, two-bone IK for the feet, springs for cloth and hair). Heads and
+  hair are made the way Peaceful Savage makes its family's: each head is sculpted (soft solids for the skull, the masses of the face and
+  the features, melted together, with the sockets the eyes sit in), its face painted on a canvas (brows, the lines of the nose, cheeks, a
+  mouth for each mood, an elder's lines, a beard), with real eyes that look about and blink; hair is thousands of tight coils grown from
+  the scalp to a real hairline (an afro, puffs, a bun, a high-top fade), locs as tapered ropes, or a wrap of cloth knotted over the brow.
+  Everything is shaded in painted bands with a gold rim and inked round, and the deepest skin catches the light on its high planes. A
+  spring-damped camera follows, frames a conversation, a group or a climb, and takes its moments (arrival, the wheel, the tunnel, a
+  summit).
 - **Blender**, through the Blender MCP on the owner's machine, was used for look development only: the clay elements were sent to it as
   metaballs and rendered to check proportions. Blender's metaball field is the same function `view/body/field.ts` computes, so what was
   seen there is what the game melts. Nothing from Blender is committed; the repository holds no binary files.

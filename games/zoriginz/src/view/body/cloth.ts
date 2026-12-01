@@ -14,7 +14,6 @@ function flipped(geometry: BufferGeometry): BufferGeometry {
     "position",
     "normal",
     "color",
-    "rough",
     "skinIndex",
     "skinWeight",
   ]) {
@@ -48,7 +47,7 @@ function sheet(
   arc: readonly [number, number],
   sides: number,
 ): BufferGeometry[] {
-  const outer = tube(rings, colour, 0.92, sides, arc);
+  const outer = tube(rings, colour, sides, arc);
   const inner = tube(
     rings.map((ring) => ({
       ...ring,
@@ -56,7 +55,6 @@ function sheet(
       rz: ring.rz - 0.005,
     })),
     colour,
-    0.92,
     sides,
     arc,
   );

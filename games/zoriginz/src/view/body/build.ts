@@ -13,19 +13,21 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 
 import { createBase, type Base, type Kind } from "./base.ts";
 import { clothOf } from "./cloth.ts";
-import { faceOf } from "./face.ts";
+import { buildFace, type Face } from "./face.ts";
 import type { Frame } from "./frame.ts";
 import { createHair, type Hair } from "./hair.ts";
 import { at, joints } from "./joints.ts";
 import type { Look } from "./look.ts";
 import { bodyMaterial } from "./material.ts";
-import { regions, type Region } from "./shape.ts";
+import { regions } from "./shape.ts";
+import { inkedSkin } from "./toon.ts";
 
-// A person, built: a skeleton of 66 joints, the melted body dressed in the person's colours, a face (eyes that turn, lids that blink,
-// brows and lips that move), cloth that swings (a robe, a cloak, an apron) and hair. One material draws every body and piece; each
-// reads its colour and roughness from its vertices and gets a soft warm rim, so people stand out from the land.
+// A person, built: a skeleton of 66 joints, the melted body dressed in the person's colours, cloth that swings (a robe, a cloak, an
+// apron), and a head made the way Peaceful Savage makes its family's: sculpted, its features painted on, real eyes that look about and
+// blink, coily hair grown from the scalp. Everything is painted in soft bands with a gold rim and inked round.
 export interface Body {
   readonly bones: readonly Bone[];
+  readonly face: Face;
   readonly frame: Frame;
   readonly group: Group;
   readonly hair: Hair;
@@ -35,19 +37,6 @@ export interface Body {
   detail(high: boolean): void;
   dispose(): void;
 }
-
-const roughness: Readonly<Record<Region, number>> = {
-  belt: 0.55,
-  boots: 0.5,
-  collar: 0.85,
-  cuff: 0.8,
-  forearm: 0.85,
-  shin: 0.9,
-  shirt: 0.88,
-  skin: 0.55,
-  sleeve: 0.88,
-  trousers: 0.9,
-};
 
 const bases = new Map<string, Base>();
 // The melted body of a build at a detail, melted the first time it is asked for and shared after.
@@ -60,7 +49,7 @@ export function baseFor(kind: Kind, high: boolean): Base {
   return made;
 }
 
-// The body's mesh in this person's colours: the shared shape, joints and builds, with colour and roughness of their own.
+// The body's mesh in this person's colours: the shared shape, joints and builds, with colours of their own.
 function dressed(base: Base, look: Look): BufferGeometry {
   const source = base.geometry;
   const geometry = new BufferGeometry();
@@ -75,7 +64,6 @@ function dressed(base: Base, look: Look): BufferGeometry {
   const palette = regions.map((name) => new Color(look.colours[name]));
   const count = region.count;
   const colours = new Float32Array(count * 3);
-  const rough = new Float32Array(count);
   const mixed = new Color();
   for (let index = 0; index < count; index += 1) {
     const a = region.getX(index);
@@ -86,12 +74,8 @@ function dressed(base: Base, look: Look): BufferGeometry {
       .lerp(palette[b] ?? mixed, t)
       .multiplyScalar(occlusion.getX(index));
     colours.set([mixed.r, mixed.g, mixed.b], index * 3);
-    rough[index] =
-      (roughness[regions[a] ?? "skin"] ?? 0.8) * (1 - t) +
-      (roughness[regions[b] ?? "skin"] ?? 0.8) * t;
   }
   geometry.setAttribute("color", new BufferAttribute(colours, 3));
-  geometry.setAttribute("rough", new BufferAttribute(rough, 1));
   geometry.boundingSphere = source.boundingSphere;
   return geometry;
 }
@@ -126,26 +110,30 @@ export function createBody(look: Look, seed: number, id: number): Body {
   mesh.bind(skeleton);
   mesh.morphTargetInfluences =
     kind === "adult" ? [Math.max(-0.6, look.broad), look.feminine] : [];
-  const pieces = new SkinnedMesh(
-    mergeGeometries([...faceOf(frame, look), ...clothOf(frame, look)]) ??
-      new BufferGeometry(),
-    bodyMaterial,
-  );
+  // The ink round the body and its cloth, a little finer on a child.
+  const ink = kind === "child" ? 0.0032 : 0.0038;
+  const outline = inkedSkin(mesh.geometry, skeleton, ink);
+  group.add(outline);
+  // Cloth, when the person wears any: one skinned mesh for all of it.
+  const cloth = clothOf(frame, look);
+  const merged = cloth.length > 0 ? mergeGeometries(cloth) : null;
+  const pieces = new SkinnedMesh(merged ?? new BufferGeometry(), bodyMaterial);
   pieces.frustumCulled = false;
-  group.add(pieces);
   pieces.bind(skeleton);
-  const hair = createHair(
+  if (merged !== null) group.add(pieces, inkedSkin(merged, skeleton, ink));
+  const head = bones[at("head")] ?? root;
+  const face = buildFace(
     look,
-    seed,
-    id,
-    bones[at("head")] ?? root,
-    bones[at("jaw")] ?? root,
-    frame.proportions.head,
+    head,
+    0.112 * frame.proportions.head,
+    seed + id * 131,
   );
+  const hair = createHair(look, seed + id * 977, head, face);
   group.scale.setScalar(look.height);
   let high = false;
   return {
     bones,
+    face,
     detail(on) {
       if (on === high) return;
       high = on;
@@ -155,6 +143,7 @@ export function createBody(look: Look, seed: number, id: number): Body {
         coloured.set(on, geometry);
       }
       mesh.geometry = geometry;
+      outline.geometry = geometry;
       mesh.castShadow = on;
       pieces.castShadow = on;
       hair.detail(on);
@@ -162,6 +151,7 @@ export function createBody(look: Look, seed: number, id: number): Body {
     dispose() {
       group.removeFromParent();
       hair.dispose();
+      face.dispose();
       for (const geometry of coloured.values()) geometry.dispose();
       pieces.geometry.dispose();
       skeleton.dispose();

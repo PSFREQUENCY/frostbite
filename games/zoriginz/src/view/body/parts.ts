@@ -2,15 +2,13 @@ import {
   BufferAttribute,
   BufferGeometry,
   Color,
-  Matrix4,
   Quaternion,
   Vector3,
 } from "three";
 
-// The small pieces a person wears over the melted body: rigid ones that follow one joint (an eye, a lid, a brow) and tubes through
-// rings (lips, a robe's skirt, a cloak) whose vertices are shared between joints, by ring or by where round the ring they are. Every
-// piece carries the attributes the body's material reads (position, normal, colour, roughness and the joints it follows), so a
-// person's pieces merge into one mesh on the same skeleton as the body.
+// The cloth a person wears over the melted body: tubes through rings (a robe's skirt, a cloak, an apron) whose vertices are shared
+// between joints, by ring or by where round the ring they are. Every piece carries the attributes the body's material reads (position,
+// normal, colour and the joints it follows), so a person's pieces merge into one mesh on the same skeleton as the body.
 export type Skin = readonly [number, number, number, number];
 
 export interface Ring {
@@ -26,12 +24,10 @@ const tone = new Color();
 function finish(
   geometry: BufferGeometry,
   colour: string,
-  rough: number,
   skins: (index: number) => Skin,
 ): BufferGeometry {
   const count = geometry.getAttribute("position").count;
   const colours = new Float32Array(count * 3);
-  const roughness = new Float32Array(count).fill(rough);
   const skinIndex = new Uint16Array(count * 4);
   const skinWeight = new Float32Array(count * 4);
   tone.set(colour);
@@ -42,26 +38,9 @@ function finish(
     skinWeight.set([wa, wb, 0, 0], index * 4);
   }
   geometry.setAttribute("color", new BufferAttribute(colours, 3));
-  geometry.setAttribute("rough", new BufferAttribute(roughness, 1));
   geometry.setAttribute("skinIndex", new BufferAttribute(skinIndex, 4));
   geometry.setAttribute("skinWeight", new BufferAttribute(skinWeight, 4));
-  geometry.deleteAttribute("uv");
   return geometry;
-}
-
-// A rigid piece: a primitive placed by `local` in a joint's frame, the joint standing at `world` in the bound pose.
-export function rigid(
-  primitive: BufferGeometry,
-  local: Matrix4,
-  world: Matrix4,
-  bone: number,
-  colour: string,
-  rough = 0.6,
-): BufferGeometry {
-  const geometry =
-    primitive.index === null ? primitive.clone() : primitive.toNonIndexed();
-  geometry.applyMatrix4(new Matrix4().multiplyMatrices(world, local));
-  return finish(geometry, colour, rough, () => [bone, 0, 1, 0]);
 }
 
 const up = new Vector3(0, 1, 0);
@@ -70,7 +49,6 @@ const up = new Vector3(0, 1, 0);
 export function tube(
   rings: readonly Ring[],
   colour: string,
-  rough: number,
   sides = 12,
   arc: readonly [number, number] = [0, Math.PI * 2],
 ): BufferGeometry {
@@ -145,18 +123,5 @@ export function tube(
     "normal",
     new BufferAttribute(new Float32Array(normals), 3),
   );
-  return finish(
-    geometry,
-    colour,
-    rough,
-    (index) => skins[index] ?? [0, 0, 1, 0],
-  );
+  return finish(geometry, colour, (index) => skins[index] ?? [0, 0, 1, 0]);
 }
-
-// A ring that follows one or two joints all the way round.
-export const ringOf = (
-  at: Vector3,
-  rx: number,
-  rz: number,
-  skin: Skin,
-): Ring => ({ at, rx, rz, skin: () => skin });
