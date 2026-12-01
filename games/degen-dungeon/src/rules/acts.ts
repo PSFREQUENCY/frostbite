@@ -72,10 +72,7 @@ function fence(day: Draft): string | null {
 
 function ask(day: Draft, spot: Spot): string | null {
   if (day.done.includes(spot.id)) return usedUp;
-  if (spot.kind === "recruit") {
-    if (spot.hero === day.hero) return "that is you";
-    if (day.crew.length >= 2) return "the crew is full";
-  }
+  if (spot.kind === "recruit" && spot.hero === day.hero) return "that is you";
   day.talk = spot.id;
   return null;
 }
@@ -196,6 +193,8 @@ export function act(day: Draft): string | null {
   if (day.talk !== null) return "answer first";
   if (day.line !== null) return "you are on the train";
   if (day.elevator !== null) return "the elevator is moving";
+  // On a board, acting always steps off it, wherever the hero is.
+  if (day.ride === "board") return stepOff(day);
   if (flying(day)) return "land first: use your power again";
   if (clinging(day)) return enterWindow(day);
   if (onTheRoof(day)) return "climb down first";
@@ -261,9 +260,12 @@ export function pick(day: Draft, choice: number): string | null {
   const spot = day.talk === null ? undefined : spotNamed(day.talk);
   if (spot === undefined) return "nobody asked";
   day.talk = null;
+  // A recruit who heard no can be asked again; a full crew sends its longest-serving mate home for the new one.
+  if (spot.kind === "recruit") {
+    if (choice !== 0) return null;
+    day.crew = [...day.crew.slice(day.crew.length >= 2 ? 1 : 0), spot.hero];
+  }
   day.done = [...day.done, spot.id];
-  if (spot.kind === "recruit" && choice === 0)
-    day.crew = [...day.crew, spot.hero];
   if (spot.kind !== "offer") return null;
   if (choice === 0) took(day, spot);
   else if (spot.crooked ?? day.crooked) day.spotted += 1;

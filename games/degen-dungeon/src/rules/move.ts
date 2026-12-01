@@ -9,6 +9,7 @@ import {
 } from "./constants.ts";
 import { hoverStand } from "./deal.ts";
 import { flightPace, flying, skyOf } from "./flight.ts";
+import { adorGallery, adorGround, gallery } from "./ador.ts";
 import { onFloor } from "./haus.ts";
 import { heroes } from "./heroes.ts";
 import { strideTenths } from "./statues.ts";
@@ -108,7 +109,9 @@ export const paceOf = (
 // Where a body may be: the moon's ground once the shuttle sets down, a boat on the water, a helicopter in the sky, wheels on the streets,
 // and feet on the island and in the shops (and in the oldest tunnel and on SHA Beach once the Genesis Room is open).
 function free(day: Draft): (x: number, z: number) => boolean {
-  if (day.floor > 0) return (x, z) => onFloor(day.floor, x, z);
+  if (day.floor > 0)
+    return (x, z) =>
+      onFloor(day.floor, x, z) || (day.floor === gallery && adorGallery(x, z));
   if (onMoon(day.x, day.z)) return onMoon;
   if (underground(day.x, day.z)) return underground;
   if (flying(day)) return skyOf(day);
@@ -117,8 +120,11 @@ function free(day: Draft): (x: number, z: number) => boolean {
   if (day.ride === "hover") return hoverable;
   if (flies(day.ride)) return inSky;
   if (day.ride !== "foot") return onStreet;
-  if (day.gate === 0) return onLand;
-  return (x, z) => onLand(x, z) || inTunnel(x, z) || onBeach(x, z);
+  // Inside ADOR, clear of its walls, counters and escalators' sides (`ador.ts`).
+  const ground = (x: number, z: number): boolean =>
+    onLand(x, z) && adorGround(x, z);
+  if (day.gate === 0) return ground;
+  return (x, z) => ground(x, z) || inTunnel(x, z) || onBeach(x, z);
 }
 
 // One tick of travel on the heading held. Each axis moves on its own, so a body slides along a wall instead of sticking to it. Nobody

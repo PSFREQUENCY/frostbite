@@ -1,3 +1,4 @@
+import { riseAt } from "../rules/ador.ts";
 import { lineLift, lineTicks } from "../rules/business.ts";
 import { flying, powerLevel } from "../rules/flight.ts";
 import { liftTenths } from "../rules/haus.ts";
@@ -47,6 +48,9 @@ export function liftOf(
   const ride = state.elevator ?? null;
   if (ride !== null)
     return (liftTenths(ride, state.tick ?? ride.at) / 10) * storeyHeight;
+  // On one of ADOR's escalators, as high as its steps have carried the hero (`rules/ador.ts`).
+  const steps = riseAt(state.x ?? 0, state.z ?? 0);
+  if (steps !== null) return (steps / 1_000) * storeyHeight;
   if ((state.floor ?? 0) > 0) return (state.floor ?? 0) * storeyHeight;
   // The hover car rides on air, bobbing a little.
   if (state.ride === "hover")

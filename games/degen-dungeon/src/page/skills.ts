@@ -1,3 +1,4 @@
+import { isMastered } from "../rules/mastery.ts";
 import { kindsTaken, skills } from "../rules/milestones.ts";
 import type { DayState } from "../rules/types.ts";
 import { skillNames } from "../script/skills.ts";
@@ -20,11 +21,12 @@ const measures: Readonly<
   "touching-grass": (day) => once(day.grass),
 };
 
-// Each skill's line for the backpack: mastered or not, its name, and its count.
+// Each skill's line for the backpack: mastered (today or on an earlier day, for good) or not, its name, and its count.
 export function skillLines(day: DayState): readonly string[] {
-  return skills.map(([id, earned]) => {
-    const [have, need] = measures[id]?.(day) ?? once(earned(day));
-    const done = day.done.includes(`mastered-${id}`) || earned(day);
+  return skills.map(([id, earned], index) => {
+    const done = isMastered(day, index) || earned(day);
+    const [counted, need] = measures[id]?.(day) ?? once(earned(day));
+    const have = done ? need : counted;
     return `${done ? "✓" : "○"} ${skillNames[id] ?? id} (${have.toLocaleString("en-US")}/${need.toLocaleString("en-US")})`;
   });
 }

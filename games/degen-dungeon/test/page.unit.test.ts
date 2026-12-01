@@ -103,6 +103,7 @@ describe("what the platform is asked to remember", () => {
       owed: false,
       repo: false,
       seen: true,
+      skills: 0,
       slip: true,
       sound: { effects: false, music: true, volume: 0.5 },
       wish: 3,

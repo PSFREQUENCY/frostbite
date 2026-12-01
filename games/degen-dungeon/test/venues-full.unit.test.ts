@@ -12,7 +12,8 @@ import { placeOf, poseOf } from "../src/view/insider-poses.ts";
 import { buildInsiders, people } from "../src/view/insiders.ts";
 import { buildKnocks, goods, pickFor, restFor } from "../src/view/knocks.ts";
 import { shopPlans, streetPlans } from "../src/view/shop-plans.ts";
-import { buildMall, escalators, gallery, shopNames } from "../src/view/mall.ts";
+import { adorStores } from "../src/rules/ador-stores.ts";
+import { buildMall, escalators, gallery } from "../src/view/mall.ts";
 import { started } from "./support/replay.ts";
 
 const placeOfKind = (kind: string): number =>
@@ -48,7 +49,7 @@ describe("the people inside", () => {
       ({ place }) => place === placeOfKind("store"),
     );
     expect(ador.filter(({ y }) => y > gallery).length).toBeGreaterThan(15);
-    expect(ador.filter(({ doing }) => doing === "ride")).toHaveLength(8);
+    expect(ador.filter(({ doing }) => doing === "ride")).toHaveLength(6);
     expect(ador.length).toBeGreaterThan(100);
     expect(bazaarPlans.length).toBeGreaterThan(60);
     expect(people.length).toBe(
@@ -113,14 +114,16 @@ describe("the landmarks filled", () => {
     expect(floor.root.children.some(({ visible }) => !visible)).toBe(true);
   });
 
-  it("give ADOR two floors of shops, a gallery floor and two escalators up to it", () => {
-    const mall = buildMall().root;
-    expect(shopNames.flat()).toHaveLength(18);
-    expect(new Set(shopNames.flat()).size).toBe(18);
+  it("give ADOR two floors of stores, a gallery floor and two escalators to it, their steps running", () => {
+    const built = buildMall();
+    const mall = built.root;
+    expect(new Set(adorStores.map(({ label }) => label)).size).toBe(15);
     expect(mall.getObjectByName("mall-gallery")?.position.y).toBe(gallery);
     expect(
-      mall.children.filter(({ name }) => name === "mall-escalator"),
+      mall.children.filter(({ name }) => name.startsWith("mall-escalator")),
     ).toHaveLength(escalators.length);
+    built.move(2);
+    expect(escalators.map(({ up }) => up)).toEqual([true, false]);
   });
 
   it("fill the bazaar with stalls, clear of the traders' own and of the main walk", () => {

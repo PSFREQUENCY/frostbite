@@ -13,6 +13,8 @@ import { nearest, spotNamed } from "../rules/places.ts";
 import { inLift } from "../rules/haus.ts";
 import { machineLines } from "../script/cast.ts";
 import { floorLines, liftLine } from "../script/haus.ts";
+import { adorNote } from "../script/mall.ts";
+import { inAdor, laneAt } from "../rules/ador.ts";
 import { questLine } from "./words.ts";
 
 // The words beside the picture: the heat as stars, and the one line under the screen that says what can be done right here.
@@ -44,6 +46,11 @@ export function noteFor(day: DayState): string {
     );
   if (day.elevator !== null) return liftLine(day.elevator.to);
   if (inLift(day)) return byInput(...floorLines(day.floor, true));
+  if (day.ride === "board")
+    return byInput(
+      "On a board: roll anywhere, the park's five seconds count. E steps off.",
+      "On a board: roll anywhere, the park's five seconds count. Tap right to step off.",
+    );
   const here = (what: string): string =>
     byInput(`E: ${what}`, `Tap right: ${what}`);
   if (inReach(day, statue)) {
@@ -68,6 +75,7 @@ export function noteFor(day: DayState): string {
   if (spot?.kind === "statue" && !day.won)
     return `${spot.label}: its mask wakes once the story is won.`;
   if (spot !== null) return here(spot.label);
+  if (inAdor(day.x, day.z)) return adorNote(day.floor, laneAt(day.x, day.z));
   if (day.floor > 0) return byInput(...floorLines(day.floor, false));
   if (zuriNear(day)) return here("Miss Mirinda, with a Degen Dash ticket");
   if (day.thief !== null)

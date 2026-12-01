@@ -20,7 +20,7 @@ describe("the city", () => {
     expect(city.root.getObjectByName("spots")).toBeUndefined();
     city.night(1);
     expect(city.root.getObjectByName("moon-tower")?.position.toArray()).toEqual(
-      [210, 75, 150],
+      [210, 82.3, 150],
     );
     expect(metres(18_000)).toBe(180);
     const day = started(1, 7, 3);

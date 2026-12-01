@@ -222,6 +222,8 @@ export interface DayState {
   readonly elevator: Elevator | null;
   readonly hover: boolean;
   readonly keycard: boolean;
+  // The top skills mastered on earlier story days, one bit each in the order of `milestones.ts`'s `skills` (today's join as they come).
+  readonly mastered: number;
   readonly dhJob: number;
   // A Nakasato ID, carried from day to day once made (`stores.ts`), and a Fuzzy's fizz left (ticks).
   readonly idCard: boolean;

@@ -17,7 +17,10 @@ interface Base extends Point {
   // On a floor of Haus De Savage (`haus.ts`), reached only there; and only while a test of the day holds (`deal.ts`).
   readonly floor?: number;
   readonly when?: (
-    day: Pick<DayState, "day" | "dhJob" | "hover" | "keycard" | "tick">,
+    day: Pick<
+      DayState,
+      "day" | "dhJob" | "done" | "hover" | "keycard" | "tick"
+    >,
   ) => boolean;
 }
 export type Spot = Base &

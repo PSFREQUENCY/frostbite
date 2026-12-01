@@ -9,6 +9,7 @@ import { foodDeed, foodNodes } from "./food.ts";
 import { caveDeed, caveNodes } from "./caves.ts";
 import { businessDeed, businessNodes } from "./business.ts";
 import { dealDeed, dealNodes } from "./deal.ts";
+import { mallDeed, mallNodes } from "./ador-stores.ts";
 import { storeDeed, storeNodes } from "./stores.ts";
 import { aboard } from "./invasion.ts";
 import { stake } from "./moonshot.ts";
@@ -115,6 +116,7 @@ export const nodes: Readonly<Record<string, readonly Answer[]>> = {
   shuttle: [{ does: "fly" }, leave],
   ...dashNodes,
   ...storeNodes,
+  ...mallNodes,
   ...errandNodes,
   ...loftNodes,
   ...concertNodes,
@@ -220,6 +222,7 @@ function deed(day: Draft, name: string): string | null {
   if (name.startsWith("shot-")) return stake(day, Number(name.slice(5)));
   if (name.startsWith("dash-")) return dashDeed(day, name);
   if (name.startsWith("store-")) return storeDeed(day, name, locked(day));
+  if (name.startsWith("mall-")) return mallDeed(day, name);
   if (name.startsWith("errand-")) return errandDeed(day, name);
   if (name.startsWith("loft-")) return loftDeed(day, name);
   if (name.startsWith("concert-")) return concertDeed(day, name);

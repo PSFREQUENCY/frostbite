@@ -87,6 +87,16 @@ export const beatOf = (
 ): Beat | null =>
   day.loop > 0 ? null : (chapterOf(day.hero, day.day)[day.beat] ?? null);
 
+// The crewmates the beat the hero is on still waits for: whoever its need names, while none of them is in the crew yet.
+export function crewWanted(
+  day: Pick<DayState, "beat" | "crew" | "day" | "hero" | "loop">,
+): readonly number[] {
+  const crew = beatOf(day)?.need?.crew;
+  if (crew === undefined || day.crew.some((mate) => crew.includes(mate)))
+    return [];
+  return crew.filter((mate) => mate !== day.hero);
+}
+
 function unmet(day: Draft, need: Need | undefined): string | null {
   if (need === undefined) return null;
   const crew = need.crew;

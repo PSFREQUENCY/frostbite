@@ -46,6 +46,7 @@ describe("the Time Machine on the page", () => {
       loop: 1,
       owed: false,
       repo: false,
+      skills: 0,
       won: false,
     });
     // The last day ending on SHA Beach wins the story: the Time Machine opens, the statues' masks wake, and the ring is offered again.
@@ -92,6 +93,7 @@ describe("the Time Machine on the page", () => {
       loop: 0,
       owed: false,
       repo: false,
+      skills: 0,
       won: false,
     });
     expect(
@@ -109,6 +111,7 @@ describe("the Time Machine on the page", () => {
       loop: 9,
       owed: false,
       repo: false,
+      skills: 0,
       won: false,
     });
     expect(restore({ fate: -3, loops: 2, machine: true })).toMatchObject({

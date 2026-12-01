@@ -42,14 +42,6 @@ export const concertSites: readonly Spot[] = [
     x: 31_800,
     z: 1_500,
   },
-  {
-    id: "omi-omy",
-    kind: "talk",
-    label: "Omi Omy",
-    node: "omi-omy",
-    x: 21_800,
-    z: 14_000,
-  },
   ...(studio === undefined
     ? []
     : [
@@ -107,7 +99,12 @@ export const concertNodes: Readonly<
 > = {
   flyers: [{ does: "concert-flyer" }, {}],
   gate: [{ does: "concert-gate" }, {}],
-  "omi-omy": [{ does: "concert-spirit" }, {}],
+  // Omi Omy's bar is one of ADOR's stores (`ador-stores.ts`), which also pours a glow tonic.
+  "omi-omy": [
+    { does: "concert-spirit" },
+    { does: "mall-tonic", to: "omi-omy" },
+    {},
+  ],
   "stage-door": [{}],
   "stage-drink": [{ does: "concert-give" }, {}],
   "stage-after": [{}],

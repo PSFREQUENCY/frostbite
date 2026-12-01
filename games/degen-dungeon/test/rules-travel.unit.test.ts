@@ -1,4 +1,5 @@
 import { underground } from "../src/rules/caves.ts";
+import { gallery, inAdor } from "../src/rules/ador.ts";
 import { describe, expect, it } from "vitest";
 
 import { borrowHeat, fogLine, island, sea } from "../src/rules/constants.ts";
@@ -23,11 +24,13 @@ describe("the island", () => {
   it("has sixteen headings of the same length, and every spot on a street with room to stand", () => {
     for (const [x, z] of units)
       expect(Math.abs(Math.hypot(x, z) - 1_024)).toBeLessThan(2);
-    // Up in Haus De Savage a place stands on its own floor; Ms. Opal's yacht (and the boat) float on the sea.
+    // Up in Haus De Savage a place stands on its own floor, and on ADOR's gallery inside its hall; Ms. Opal's yacht (and the boat)
+    // float on the sea.
     for (const spot of spots.filter(({ id }) => id !== "ride-boat"))
       expect(
         (spot.floor ?? 0) > 0
-          ? onFloor(spot.floor ?? 0, spot.x, spot.z)
+          ? onFloor(spot.floor ?? 0, spot.x, spot.z) ||
+              (spot.floor === gallery && inAdor(spot.x, spot.z))
           : onLand(spot.x, spot.z) ||
               onMoon(spot.x, spot.z) ||
               underground(spot.x, spot.z) ||
@@ -99,7 +102,7 @@ describe("the island", () => {
     expect(onLand(14_000, 14_000)).toBe(false);
     expect(onLand(18_000, 14_000)).toBe(true);
     expect(onLand(10, 6_000)).toBe(false);
-    expect(onLand(island, 18_000)).toBe(false);
+    expect(onLand(island, 12_000)).toBe(false);
     // Except where The Old Floe's middle street runs on up Mount WAGMI.
     expect(onLand(island, 6_000)).toBe(true);
     expect(onWater(dockWater.x, dockWater.z)).toBe(true);
@@ -216,7 +219,7 @@ describe("rides", () => {
     expect(refusal(bot.state(), "act", { tick: bot.state().tick })).toBe(
       "land before stepping out",
     );
-    // North over ADOR's hall (a floor, so land) and on to the rooftops past it.
+    // North from the airport's heliport out over the sea: nowhere to land.
     bot.hold(12, 195);
     expect(onLand(bot.here().x, bot.here().z)).toBe(false);
     expect(refusal(bot.here(), "lift", { by: -1, tick: bot.here().tick })).toBe(

@@ -10,6 +10,7 @@ import { beamupsToday } from "./rules/invasion.ts";
 import { keepsCar } from "./rules/deal.ts";
 import { scoreOf } from "./rules/heat.ts";
 import { rentDue, topLoft } from "./rules/lofts.ts";
+import { skills as topSkills } from "./rules/milestones.ts";
 import { storyTold } from "./rules/story.ts";
 import { heroes } from "./rules/heroes.ts";
 import type { DayState } from "./rules/types.ts";
@@ -42,12 +43,17 @@ export interface Progress {
   // Whether the last story day ended with its rent unpaid, so the next one wakes on the kerb.
   readonly owed: boolean;
   readonly seen: boolean;
+  // The top skills mastered so far, one bit each (`rules/mastery.ts`), which every story day after carries.
+  readonly skills: number;
   readonly slip: boolean;
   readonly sound: SoundSettings;
   // The lantern wish (1 to 4) the last story day sent up, which the next one carries; 0 for none.
   readonly wish: number;
   readonly won: boolean;
 }
+
+// Every top skill mastered, as bits.
+const allSkills = (1 << topSkills.length) - 1;
 
 export const freshProgress: Progress = {
   beamups: 0,
@@ -65,6 +71,7 @@ export const freshProgress: Progress = {
   owed: false,
   repo: false,
   seen: false,
+  skills: 0,
   slip: false,
   sound: defaultSound,
   wish: 0,
@@ -98,6 +105,7 @@ export function restore(saved: unknown): Progress {
     idCard: fields.idCard === true,
     keycard: fields.keycard === true,
     loft: whole(fields.loft, 0, topLoft, 0),
+    skills: whole(fields.skills, 0, allSkills, 0),
     loops: whole(fields.loops, 0, 99, 0),
     machine: fields.machine === true,
     owed: fields.owed === true,
@@ -151,6 +159,7 @@ export function afterDay(
       repo: !trip && day.hover && !keepsCar(day),
       keycard: progress.keycard || day.keycard,
       loft: trip ? progress.loft : Math.max(progress.loft, day.loft),
+      skills: trip ? progress.skills : progress.skills | day.mastered,
       // Rent left unpaid is owed on the next story day, from the second on; a trip back starts the story again, with nothing owed.
       owed: !trip && next > 1 && rentDue(day),
       loops: Math.min(99, progress.loops + (trip ? 1 : 0)),
@@ -184,6 +193,7 @@ export const nextRun = (
   readonly loop: number;
   readonly owed: boolean;
   readonly repo: boolean;
+  readonly skills: number;
   readonly won: boolean;
 } =>
   progress.machine
@@ -200,6 +210,7 @@ export const nextRun = (
         loop: Math.min(maxLoops, progress.loops + 1),
         owed: false,
         repo: false,
+        skills: 0,
         won: progress.won,
       }
     : {
@@ -215,5 +226,6 @@ export const nextRun = (
         loop: 0,
         owed: progress.owed && progress.day > 1,
         repo: progress.repo && !progress.hover,
+        skills: progress.skills,
         won: progress.won,
       };

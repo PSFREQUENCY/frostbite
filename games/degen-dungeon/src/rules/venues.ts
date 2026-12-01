@@ -167,6 +167,8 @@ export const activities: Readonly<Record<string, Activity>> = {
   dance: doing(20, 30, 4),
   exhibits: doing(5, 10, 8),
   film: doing(15, 40, 0, 0, 40),
+  // Nakasato Air's sightseeing flight (`airport.ts`).
+  flight: doing(400, 25, 4),
   // Haus De Savage's sky garden, sky spa and rooftop pool (`deal.ts`).
   garden: doing(0, 20, 3),
   grass: doing(0, 25, 1),

@@ -149,6 +149,7 @@ export function startDay(
     elevator: null,
     hover: false,
     keycard: false,
+    mastered: 0,
     dhJob: 0,
     idCard: false,
     fizz: 0,

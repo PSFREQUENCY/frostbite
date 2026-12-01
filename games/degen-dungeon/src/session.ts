@@ -63,6 +63,8 @@ export interface RunSessionOptions {
   readonly hover?: boolean;
   readonly repo?: boolean;
   readonly keycard?: boolean;
+  // The top skills mastered on earlier days, one bit each (story days only).
+  readonly skills?: number;
 }
 
 const finished: Outcome = { ok: false, reason: "the day has ended" };
@@ -94,6 +96,7 @@ export function createRunSession(options: RunSessionOptions): RunSession {
             ? { repo: 1 }
             : {}),
           ...(options.keycard === true ? { keycard: 1 } : {}),
+          ...((options.skills ?? 0) > 0 ? { skills: options.skills ?? 0 } : {}),
           ...won,
         };
   const init = degenRules.init(options.seed, config);

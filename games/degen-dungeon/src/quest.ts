@@ -7,7 +7,13 @@ import { eraOf, invasionEra } from "./rules/calendar.ts";
 import { evicted, lateFee, rentDue, rentOf } from "./rules/lofts.ts";
 import { echoAt } from "./rules/machine.ts";
 import { openTo, spotNamed, spots, type Spot } from "./rules/places.ts";
-import { beatOf, questOf, tunnelMouth, type Quest } from "./rules/story.ts";
+import {
+  beatOf,
+  crewWanted,
+  questOf,
+  tunnelMouth,
+  type Quest,
+} from "./rules/story.ts";
 import { motors, type DayState, type Point } from "./rules/types.ts";
 import { drops } from "./rules/deal.ts";
 
@@ -82,8 +88,18 @@ function questPlace(day: DayState, quest: Quest): Point | null {
       );
     case "beach":
       return { x: tunnelMouth.x, z: waterline };
-    default:
-      return beatOf(day)?.at ?? null;
+    default: {
+      // A beat that needs a crewmate first: the nearest of those who can help, until one of them joins.
+      const wanted = crewWanted(day);
+      const helper =
+        wanted.length === 0
+          ? null
+          : nearestWhere(
+              day,
+              (spot) => spot.kind === "recruit" && wanted.includes(spot.hero),
+            );
+      return helper ?? beatOf(day)?.at ?? null;
+    }
   }
 }
 

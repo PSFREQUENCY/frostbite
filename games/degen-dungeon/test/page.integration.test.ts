@@ -165,6 +165,7 @@ describe("the page's keys, pause and sound", () => {
       machine: false,
       owed: false,
       repo: false,
+      skills: 0,
       seen: false,
       slip: false,
       sound: { effects: false, music: false, volume: 0.2 },

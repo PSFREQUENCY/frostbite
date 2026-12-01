@@ -39,9 +39,10 @@ function landmarks(root: Group): void {
     metalness: 0.4,
     roughness: 0.2,
   });
-  const tower = new Mesh(new CylinderGeometry(6, 9, 150, 8), glass);
+  // Moon Tower rises from ADOR's flat roof (14 metres up), so the mall's atrium below stays open.
+  const tower = new Mesh(new CylinderGeometry(6, 8.4, 136, 8), glass);
   tower.name = "moon-tower";
-  tower.position.set(210, 75, 150);
+  tower.position.set(210, 14.3 + 68, 150);
   const moon = new Mesh(
     new SphereGeometry(7, 16, 12),
     new MeshStandardMaterial({

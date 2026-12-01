@@ -1,7 +1,9 @@
 import { venues, type Venue } from "../rules/venues.ts";
 import { podium } from "./dex.ts";
 import { hash } from "./hash.ts";
+import { adorStores } from "../rules/ador-stores.ts";
 import { escalators, gallery } from "./mall.ts";
+import { sectorPoint } from "./mall-points.ts";
 
 // Who is inside each landmark (`insiders.ts` draws them, with the Underground Bazaar's people from `bazaar.ts`), placed in metres in the city. What they do:
 // walking a ring round a hall or up and down a line (an aisle, or an escalator that carries them up), standing at something, trading
@@ -160,22 +162,32 @@ function inHall(venue: Venue, place: number): Plan[] {
       break;
     }
     case "store": {
-      // ADOR, packed: shoppers walking both floors with their bags, browsing every window, leaning on the gallery's rail, riding the
-      // escalators.
-      ring(44, 13.4, 1.1, { bag: true });
-      round(16, 0, 0, 16.4, "stand", true, {}, 0.7, Math.PI * 2 - 0.7);
-      ring(30, 13.6, 1, { bag: true, y: gallery + 0.05 });
+      // ADOR, packed: shoppers with their bags walking the atrium's floor and the gallery round its rail (clear of the escalators and
+      // the store fronts), two browsing at every store's displays, more leaning on the rail, and riders going up and down.
+      ring(30, 7.4, 1.1, { bag: true });
       const upstairs = { y: gallery + 0.05 };
-      round(12, 0, 0, 16.6, "stand", true, upstairs, 0.7, Math.PI * 2 - 0.7);
-      round(8, 0, 0, 12.5, "stand", false, upstairs, 0.6, Math.PI * 2 - 0.6);
-      for (const { bottom, top } of escalators)
-        for (let k = 0; k < 4; k += 1)
-          add("ride", bottom[0], bottom[1], {
-            pace: 0.45,
-            phase: k * 0.25,
-            rise: gallery,
-            to: [cx + top[0] * out, cz + top[1] * out],
+      ring(27, 7.9, 1, { bag: true, ...upstairs }, "ring");
+      for (const store of adorStores)
+        for (const side of [-3.1, 3.1]) {
+          const [a, b] = sectorPoint(store.sector, 11.2, side);
+          const [ta, tb] = sectorPoint(store.sector, 12.3, side);
+          add("stand", a, b, {
+            face: toward(a, b, ta, tb),
+            y: store.floor * gallery + (store.floor > 0 ? 0.05 : 0),
           });
+        }
+      round(9, 0, 0, 6.35, "stand", false, upstairs, 4.68, 7.88);
+      for (const { bottom, top, up } of escalators)
+        for (let k = 0; k < 3; k += 1) {
+          const [from, to] = up ? [bottom, top] : [top, bottom];
+          add("ride", from[0], from[1], {
+            pace: 0.45,
+            phase: k / 3,
+            rise: up ? gallery : -gallery,
+            to: [cx + to[0] * out, cz + to[1] * out],
+            y: up ? 0 : gallery,
+          });
+        }
       break;
     }
     case "club":

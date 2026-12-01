@@ -1,11 +1,13 @@
 import { dashTalks } from "./dash.ts";
 import { shopTalks } from "./shops.ts";
+import { mallTalks } from "./ador.ts";
 import { storeTalks } from "./stores.ts";
 import { errandTalks } from "./errands.ts";
 import { loftTalks } from "./lofts.ts";
 import { concertTalks } from "./concert.ts";
 import { foodTalks } from "./food.ts";
 import { caveTalks } from "./caves.ts";
+import { airportTalks } from "./airport.ts";
 import { hausTalks } from "./haus.ts";
 import { venueTalks } from "./venues.ts";
 
@@ -90,12 +92,14 @@ export const talks: Readonly<
   ...venueTalks,
   ...dashTalks,
   ...storeTalks,
+  ...mallTalks,
   ...errandTalks,
   ...loftTalks,
   ...concertTalks,
   ...foodTalks,
   ...caveTalks,
   ...hausTalks,
+  ...airportTalks,
 };
 
 // What Frost says about S, a different hint each day.

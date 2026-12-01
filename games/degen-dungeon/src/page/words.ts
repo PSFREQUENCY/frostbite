@@ -8,13 +8,21 @@ import { nightTick, ticksPerSecond } from "../rules/constants.ts";
 import { priceAt } from "../rules/market.ts";
 import { spotNamed } from "../rules/places.ts";
 import { lastDay, moonNight } from "../rules/calendar.ts";
-import { questDone, questOf, questsOn, type Quest } from "../rules/story.ts";
+import {
+  crewWanted,
+  questDone,
+  questOf,
+  questsOn,
+  type Quest,
+} from "../rules/story.ts";
 import { motors, type DayState, type Weather } from "../rules/types.ts";
 import {
   echoPlaces,
   echoTells,
   offers,
+  helperLine,
   recruitLine,
+  swapLine,
   tells,
 } from "../script/cast.ts";
 import { drivingLine, trialLines } from "../script/dash.ts";
@@ -114,6 +122,9 @@ function urgentLine(day: DayState): string | null {
 }
 
 // What one of today's quests asks: the street days' own lines, a hero's beat, the dream, the party, the last door, the tunnel.
+// A crewmate's name: one of the heroes, or Bit.
+const mateName = (mate: number): string => heroes[mate]?.name ?? "Bit";
+
 export function questLineOf(day: DayState, quest: Quest): string {
   if (quest === "beach") return tunnelLine;
   if (!quest.startsWith("beat-")) return questLines[quest] ?? told;
@@ -121,7 +132,9 @@ export function questLineOf(day: DayState, quest: Quest): string {
   if (day.day === moonNight)
     return beat === 0 ? (dreams[day.hero]?.line ?? told) : finale.party;
   if (day.day === lastDay) return finale.genesis;
-  return stories[day.hero]?.[day.day - 3]?.[beat]?.line ?? told;
+  const line = stories[day.hero]?.[day.day - 3]?.[beat]?.line ?? told;
+  const wanted = beat === day.beat ? crewWanted(day) : [];
+  return wanted.length === 0 ? line : line + helperLine(wanted.map(mateName));
 }
 
 // What the quest the hero is on asks; once all three are done, that the day's story is told (and on the first morning, home to bed).
@@ -184,7 +197,13 @@ export function talkOf(
   const spot = spotNamed(id);
   const scam = spot?.kind === "offer" && (spot.crooked ?? day.crooked);
   const tell = scam && canTell(day) ? ` ${tells[id] ?? ""}` : "";
-  const say = offers[id] ?? recruitLine(spot?.label ?? "Someone");
+  const leaving = day.crew.length >= 2 ? day.crew[0] : undefined;
+  const name = spot?.label ?? "Someone";
+  const say =
+    offers[id] ??
+    (leaving === undefined
+      ? recruitLine(name)
+      : swapLine(name, mateName(leaving)));
   const newbie =
     id === "echo-wake"
       ? `${echoTells[recklessOn(day) ? "reckless" : "careful"]} `

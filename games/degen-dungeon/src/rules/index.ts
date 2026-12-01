@@ -18,7 +18,7 @@ import { heroes } from "./heroes.ts";
 import { penthouseBed } from "./deal.ts";
 import { kerbOf, topLoft } from "./lofts.ts";
 import { usePower } from "./powers.ts";
-import { earnedBy } from "./milestones.ts";
+import { earnedBy, skills } from "./milestones.ts";
 import type { DayState, Draft } from "./types.ts";
 
 // The rules, as a pure state machine: the same seed, settings and inputs always play a day out the same way, which is what lets the
@@ -61,6 +61,7 @@ const settings: readonly string[] = [
   "loop",
   "owed",
   "repo",
+  "skills",
   "won",
 ];
 
@@ -111,7 +112,7 @@ export const degenRules: GameVerifier<DayState> = {
       keys.some((key) => !settings.includes(key))
     )
       return refuse(
-        "a day takes a day and a hero, and may add loop, fate, boon, dream, beamups, idcard, loft, owed, hover, keycard, repo or won",
+        "a day takes a day and a hero, and may add loop, fate, boon, dream, beamups, idcard, loft, owed, hover, keycard, repo, skills or won",
       );
     const hero = whole(config.hero, 0, heroes.length - 1);
     const day = whole(config.day, 1, lastDay);
@@ -142,6 +143,12 @@ export const degenRules: GameVerifier<DayState> = {
       return refuse("hover or repo is 1, not both");
     if (keycard === null)
       return refuse("keycard is 1 once the penthouse is bought");
+    // The top skills mastered on earlier days, one bit each (`mastery.ts`).
+    const mastered = keys.includes("skills")
+      ? whole(config.skills, 1, (1 << skills.length) - 1)
+      : 0;
+    if (mastered === null)
+      return refuse("skills are the top skills mastered, one bit each");
     if (won === null) return refuse("won is 1 once the story is won");
     if (hero === null || day === null)
       return refuse("hero must be 0 to 9 and day 1 to 7");
@@ -154,7 +161,7 @@ export const degenRules: GameVerifier<DayState> = {
       loop > 0 &&
       (keys.includes("fate") ||
         keys.includes("boon") ||
-        idcard + loft + owed + hover + repo + keycard > 0)
+        idcard + loft + owed + hover + repo + keycard + mastered > 0)
     )
       return refuse(
         "a trip back starts fresh, with no fate, boon, ID, loft, car, keycard or rent owed",
@@ -171,6 +178,7 @@ export const degenRules: GameVerifier<DayState> = {
             loft,
             hover: hover === 1,
             keycard: keycard === 1,
+            mastered,
             ...(keycard > 0 ? penthouseBed : {}),
             ...(owed > 0 ? { ...kerbOf(hero), floor: 0 } : {}),
             ...(repo > 0

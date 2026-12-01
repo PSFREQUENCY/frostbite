@@ -2,6 +2,7 @@ import { spotNamed } from "../src/rules/places.ts";
 import { describe, expect, it } from "vitest";
 
 import { faucetDun } from "../src/rules/constants.ts";
+import { talkOf } from "../src/page/words.ts";
 import { createBot } from "./support/bot.ts";
 import { refusal } from "./support/replay.ts";
 
@@ -146,22 +147,24 @@ describe("offers", () => {
     expect([passed.state().spotted, passed.state().pocket]).toEqual([0, 3_000]);
   });
 
-  it("recruit a crew of three at most, never the lead, and not the one who said no again today", () => {
+  it("recruits a crew of three at most, never the lead; a no can be asked again, and a full crew sends its first mate home", () => {
     const bot = createBot(1, 0, 1);
     bot.go(3_500, 18_000);
     expect(refusal(bot.here(), "act", now(bot))).toBe("that is you");
     bot.use("recruit-7");
     bot.pick(false);
     expect(bot.state().crew).toEqual([]);
+    bot.act();
+    bot.pick(true);
+    bot.use("recruit-2");
+    bot.pick(true);
+    expect(bot.state().crew).toEqual([7, 2]);
+    bot.use("recruit-4");
+    expect(talkOf(bot.state())?.say).toContain("Rally would head home");
+    bot.pick(true);
+    expect(bot.state().crew).toEqual([2, 4]);
     expect(refusal(bot.state(), "act", now(bot))).toBe(
       "that is used up for today",
     );
-    bot.use("recruit-2");
-    bot.pick(true);
-    bot.use("recruit-4");
-    bot.pick(true);
-    expect(bot.state().crew).toEqual([2, 4]);
-    bot.go(3_500, 6_000);
-    expect(refusal(bot.here(), "act", now(bot))).toBe("the crew is full");
   });
 });

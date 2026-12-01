@@ -5,10 +5,12 @@ import { saucerOpen } from "./invasion.ts";
 import { parkedRides } from "./parked.ts";
 import { statueId, statues } from "./statues.ts";
 import { lofts, rooms } from "./rooms.ts";
+import { adorSites } from "./ador-stores.ts";
 import { concertSites } from "./concert.ts";
 import { dogOut, foodSites } from "./food.ts";
 import { caveSites } from "./caves.ts";
 import { tillSites } from "./business.ts";
+import { airportSites } from "./airport.ts";
 import { dealSites } from "./deal.ts";
 import { errandOpen, errandSites } from "./errands.ts";
 import { bedOf, landlordSites, streetOf } from "./lofts.ts";
@@ -215,6 +217,8 @@ export const spots: readonly Spot[] = [
   ...storeSites,
   ...errandSites,
   ...dealSites,
+  ...airportSites,
+  ...adorSites,
   ...landlordSites,
   ...concertSites,
   ...foodSites,

@@ -9,6 +9,7 @@ import { sidesOf } from "../src/sides.ts";
 import { danceHint } from "../src/script/concert.ts";
 import { clipPose } from "../src/view/clips.ts";
 import { buildConcert } from "../src/view/concert.ts";
+import { intoStore, outOfStore } from "./support/ador.ts";
 import { createBot } from "./support/bot.ts";
 import { refusal, started } from "./support/replay.ts";
 
@@ -27,7 +28,7 @@ function doorOf(id: string): { x: number; z: number; street: number } {
     z: spot.z,
   };
 }
-// Into a landmark's hall by its door, to a place on its floor, and act there; and back out to the street.
+// Into a landmark's hall by its door, to a place on its floor, and act there.
 function walkIn(bot: Bot, id: string): void {
   const spot = spotNamed(id);
   const door = doorOf(id);
@@ -35,11 +36,6 @@ function walkIn(bot: Bot, id: string): void {
   bot.leg("z", door.z);
   bot.leg("x", spot?.x ?? door.x);
   bot.act();
-}
-function walkOut(bot: Bot, id: string): void {
-  const door = doorOf(id);
-  bot.leg("x", door.x);
-  bot.leg("z", door.street);
 }
 
 // Day two up to the show: a flyer, the gate, the stage door late in the day, a spirit625 from Omi Omy, and the drink handed over.
@@ -54,9 +50,10 @@ function concertDay(): Bot {
   bot.skipTo(showTick);
   bot.use("stage-door");
   bot.pick(0);
-  walkIn(bot, "omi-omy");
+  intoStore(bot, 7);
+  bot.act();
   bot.pick(0);
-  walkOut(bot, "omi-omy");
+  outOfStore(bot, 7);
   bot.use("stage-door");
   bot.pick(0);
   return bot;

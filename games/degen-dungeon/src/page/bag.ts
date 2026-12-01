@@ -100,7 +100,7 @@ function questLog(
     ],
     ...visitorsLog(day),
     ...dashLog(day),
-    ...(day.day < 2 ? [] : [["Top skills", skillLines(day)] as const]),
+    ...(day.loop > 0 ? [] : [["Top skills", skillLines(day)] as const]),
     [
       `Side quests: ${String(sidesDone)} of ${String(sides.length)}`,
       sides.map(

@@ -88,5 +88,8 @@ export const masters: Readonly<Record<string, string>> = {
   "storm-funnel": "The airdrop crew",
   "touching-grass": "The park keeper",
 };
+// A skill mastered on the first morning, before there are tickets to give: it stays mastered.
+export const keptLine =
+  "Mastered for good: your backpack keeps it from day to day.";
 export const masteryLine = (giver: string): string =>
   `${giver} hands you a Degen Dash ticket: take it to Miss Mirinda at her arch, and the city lights the way.`;

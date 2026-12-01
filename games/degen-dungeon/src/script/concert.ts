@@ -12,7 +12,7 @@ export const concertTalks: Readonly<
     say: "The stadium gate: turnstiles, guards in yellow and a row of metal detectors. Keys, phone and coins in the tray, flyer out, then walk through.",
   },
   "omi-omy": {
-    answers: ["Buy a spirit625: 25 DUN", "Just looking"],
+    answers: ["Buy a spirit625: 25 DUN", "A glow tonic: 8 DUN", "Just looking"],
     say: "Omi Omy, ADOR's drinks bar, glows pink. The bartender taps a bottle: spirit625, the city's favourite alcohol-free fizz.",
   },
   "stage-door": {
