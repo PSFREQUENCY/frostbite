@@ -1,0 +1,403 @@
+@import "@frostbite/game-sdk/audio/panel.css";
+@import "@frostbite/game-sdk/phone.css";
+
+/* WW3's page: the arena fills the frame, and every card, list and bar sits over it in the show's purple and gold. */
+:root {
+  color-scheme: dark;
+  --gold: #f2c74a;
+  --cream: #efe3c8;
+  --night: #120822;
+  --plum: rgba(42, 18, 72, 0.9);
+}
+body {
+  margin: 0;
+  background: var(--night);
+  color: var(--cream);
+  font-family: Georgia, "Times New Roman", serif;
+}
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  gap: 0.4rem;
+  block-size: 100dvh;
+  box-sizing: border-box;
+  padding: 0.4rem 0.6rem;
+}
+.bar,
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+}
+h1 {
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--gold);
+  letter-spacing: 0.04em;
+}
+#status,
+#note {
+  margin: 0;
+  font-size: 0.8rem;
+  opacity: 0.85;
+}
+.arena {
+  position: relative;
+  min-block-size: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #0b0418;
+}
+#screen {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+#ui {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+#ui > * {
+  pointer-events: auto;
+}
+button {
+  font: inherit;
+  color: var(--night);
+  background: var(--cream);
+  border: 2px solid #2b1610;
+  border-radius: 999px;
+  padding: 0.45rem 1rem;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #2b1610;
+}
+button.primary {
+  background: var(--gold);
+  font-weight: bold;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+button:focus-visible {
+  outline: 3px solid #7ff0e0;
+  outline-offset: 2px;
+}
+.card {
+  max-inline-size: min(34rem, 92%);
+  max-block-size: 92%;
+  overflow: auto;
+  background: var(--plum);
+  border: 3px solid var(--gold);
+  border-radius: 16px;
+  padding: 1rem 1.3rem;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.55);
+  text-align: center;
+}
+.card h2 {
+  margin: 0 0 0.4rem;
+  color: var(--gold);
+  font-size: 1.5rem;
+}
+.card.title h2 {
+  font-size: 3.6rem;
+  letter-spacing: 0.08em;
+  text-shadow: 0 4px 0 #2b1610;
+}
+.card p {
+  margin: 0.35rem 0;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+  margin-block-start: 0.7rem;
+}
+.small,
+.standing {
+  font-size: 0.78rem;
+  opacity: 0.8;
+}
+.banner {
+  font-size: 2.6rem;
+  color: var(--gold);
+  text-shadow: 0 4px 0 #2b1610, 0 0 30px rgba(242, 199, 74, 0.6);
+  align-self: flex-end;
+  margin-block-end: 8%;
+}
+/* The select screen: homes and names down the left, the wrestler's card down the right, the wrestler turning in the middle. */
+.picker {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(9rem, 22%) 1fr minmax(13rem, 30%);
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: 0.4rem;
+  padding: 0.6rem;
+  pointer-events: none;
+}
+.picker > * {
+  pointer-events: auto;
+}
+.picker h2 {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--gold);
+  text-shadow: 0 2px 0 #2b1610;
+}
+.tabs {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 0.3rem;
+  overflow-x: auto;
+}
+.tab,
+.name {
+  font-size: 0.72rem;
+  padding: 0.25rem 0.6rem;
+  white-space: nowrap;
+  background: rgba(239, 227, 200, 0.85);
+}
+.tab.on,
+.name.on {
+  background: var(--gold);
+}
+.name.locked {
+  opacity: 0.5;
+}
+.names {
+  grid-column: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  overflow-y: auto;
+  min-block-size: 0;
+}
+.detail {
+  grid-column: 3;
+  background: var(--plum);
+  border: 2px solid var(--gold);
+  border-radius: 12px;
+  padding: 0.6rem 0.8rem;
+  overflow-y: auto;
+  min-block-size: 0;
+  font-size: 0.82rem;
+}
+.detail h3 {
+  margin: 0;
+  color: var(--gold);
+  font-size: 1.3rem;
+}
+.nick {
+  font-style: italic;
+  margin: 0.1rem 0 0.3rem;
+}
+.stat {
+  display: grid;
+  grid-template-columns: 5.5rem 1fr;
+  align-items: center;
+  gap: 0.4rem;
+}
+.bar {
+  block-size: 0.55rem;
+  background: rgba(0, 0, 0, 0.45);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.bar .fill {
+  block-size: 100%;
+  inline-size: 0;
+  background: var(--gold);
+}
+/* The HUD over a live match or drill. */
+.hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.plates {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding: 0.5rem;
+}
+.plate {
+  inline-size: min(15rem, 30%);
+  background: var(--plum);
+  border: 2px solid #7a5af5;
+  border-radius: 10px;
+  padding: 0.3rem 0.5rem;
+}
+.plate.you {
+  border-color: var(--gold);
+}
+.plate.ready {
+  box-shadow: 0 0 18px var(--gold);
+}
+.plate.out {
+  opacity: 0.4;
+}
+.plate .name {
+  margin: 0 0 0.2rem;
+  font-weight: bold;
+  font-size: 0.78rem;
+  background: none;
+  padding: 0;
+}
+.plate .bar {
+  margin-block: 0.12rem;
+}
+.bar.health .fill {
+  background: #e0464a;
+}
+.bar.stamina .fill {
+  background: #7ff0e0;
+}
+.bar.momentum .fill {
+  background: var(--gold);
+}
+.clock {
+  position: absolute;
+  inset-block-start: 0.5rem;
+  inset-inline: 0;
+  margin: 0;
+  text-align: center;
+  font-size: 1.1rem;
+  color: var(--gold);
+  text-shadow: 0 2px 0 #2b1610;
+}
+.callout {
+  position: absolute;
+  inset-block-start: 38%;
+  inset-inline: 0;
+  margin: 0;
+  text-align: center;
+  font-size: 2.4rem;
+  font-weight: bold;
+  color: var(--cream);
+  text-shadow: 0 4px 0 #2b1610;
+}
+.callout.hot {
+  color: var(--gold);
+  font-size: 3rem;
+}
+.drill {
+  position: absolute;
+  inset-block-end: 1rem;
+  inset-inline: 10%;
+  text-align: center;
+}
+.lane {
+  position: relative;
+  block-size: 1.6rem;
+  background: var(--plum);
+  border: 2px solid var(--gold);
+  border-radius: 999px;
+}
+.zone {
+  position: absolute;
+  inset-block: 0;
+  background: rgba(242, 199, 74, 0.6);
+}
+.marker {
+  position: absolute;
+  inset-block: -0.3rem;
+  inline-size: 0.5rem;
+  background: var(--cream);
+  border-radius: 4px;
+}
+.cue {
+  font-size: 3rem;
+  margin: 0;
+  color: var(--cream);
+}
+.cue.on {
+  color: var(--gold);
+}
+.code span {
+  display: inline-block;
+  margin: 0 0.2rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 8px;
+  background: var(--plum);
+}
+.code .done {
+  background: #39c46a;
+}
+.code .now {
+  background: var(--gold);
+  color: var(--night);
+}
+/* The touch pad: only on touch screens. */
+#pad {
+  display: none;
+}
+@media (pointer: coarse) {
+  #pad {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0.5rem;
+    display: flex;
+    justify-content: space-between;
+    padding: 0 0.8rem;
+    pointer-events: none;
+  }
+}
+.pad-stick {
+  inline-size: 7rem;
+  block-size: 7rem;
+  border-radius: 50%;
+  background: rgba(42, 18, 72, 0.55);
+  border: 2px solid var(--gold);
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  touch-action: none;
+}
+.knob {
+  inline-size: 2.6rem;
+  block-size: 2.6rem;
+  border-radius: 50%;
+  background: var(--gold);
+}
+.pad-buttons {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-end;
+  pointer-events: auto;
+}
+.pad-button {
+  inline-size: 4.2rem;
+  block-size: 4.2rem;
+  border-radius: 50%;
+  padding: 0;
+  font-size: 0.7rem;
+}
+section h2 {
+  margin: 0;
+  font-size: 0.8rem;
+}
+#earned {
+  display: flex;
+  gap: 0.4rem;
+  overflow-x: auto;
+  margin: 0.2rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.75rem;
+}
+#earned li {
+  background: var(--plum);
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  padding: 0.15rem 0.6rem;
+  white-space: nowrap;
+}

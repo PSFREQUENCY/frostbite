@@ -1,0 +1,122 @@
+import { roster } from "../roster/index.ts";
+import { fullHealth, fullMomentum, fullStamina } from "../rules/constants.ts";
+import { cueOpen, drillTicks, liftAt, liftHalfWidth } from "../rules/road/drills.ts";
+import type { Drill } from "../rules/road/types.ts";
+import { event, mode, type MatchState } from "../rules/match/types.ts";
+import { bar, el, setBar } from "./dom.ts";
+import { words } from "./words.ts";
+
+// The heads-up display over a live match or drill. In a match: each wrestler's name with health, stamina and momentum (momentum glows
+// gold when the finisher is ready), the clock, and big call-outs for the moments (a finisher, a near fall, one, two, three). In a
+// drill: the gym's task drawn as a bar, an arrow or a code. Built once and updated each frame by changing only numbers and widths.
+
+export interface Hud {
+  readonly root: HTMLElement;
+  match(match: MatchState): void;
+  drill(drill: Drill, gym: number): void;
+  callout(events: readonly number[], match: MatchState): void;
+  clear(): void;
+}
+
+const arrows = ["→", "↗", "↑", "↖", "←", "↙", "↓", "↘"];
+const buttonsNamed = ["Strike", "Grapple", "Special"];
+
+export function createHud(): Hud {
+  const root = el("div", "hud");
+  const plates = el("div", "plates");
+  const clock = el("p", "clock");
+  const call = el("p", "callout");
+  const drillBox = el("div", "drill");
+  root.append(plates, clock, call, drillBox);
+  let built = -1;
+  let callLeft = 0;
+  let lastShown = 0;
+  const say = (text: string, hot = false): void => {
+    call.textContent = text;
+    call.className = hot ? "callout hot" : "callout";
+    callLeft = 50;
+  };
+  return {
+    callout(events, match) {
+      for (const code of events) {
+        const kind = Math.floor(code / 16);
+        const who = roster[match.wrestlers[code % 16]?.fighter ?? -1]?.name ?? "";
+        if (kind === event.finisher) say(`${who}: FINISHER!`, true);
+        else if (kind === event.count1) say("1");
+        else if (kind === event.count2) say("2…");
+        else if (kind === event.count3) say("3! It's over!", true);
+        else if (kind === event.kickout) say("Kick out!");
+        else if (kind === event.reversal) say("Reversal!");
+        else if (kind === event.ropeBreak) say("Rope break!");
+        else if (kind === event.tap) say(`${who} taps out!`, true);
+        else if (kind === event.elimination) say(`${who} is eliminated!`, true);
+        else if (kind === event.bell) say("DING DING DING!", true);
+      }
+    },
+    clear() {
+      plates.replaceChildren();
+      drillBox.replaceChildren();
+      clock.textContent = "";
+      call.textContent = "";
+      built = -1;
+    },
+    drill(drill, gym) {
+      plates.replaceChildren();
+      built = -1;
+      const left = Math.max(0, Math.ceil((drillTicks - drill.tick) / 30));
+      clock.textContent = `${words.gyms[gym]?.[0] ?? ""} · ${String(left)}s · reps ${String(drill.score)}`;
+      drillBox.replaceChildren();
+      if (gym === 0) {
+        const lane = el("div", "lane");
+        const zone = el("div", "zone");
+        const marker = el("div", "marker");
+        const half = liftHalfWidth(drill.score) / 10;
+        zone.style.left = `${String(drill.zone / 10 - half)}%`;
+        zone.style.width = `${String(half * 2)}%`;
+        marker.style.left = `${String(liftAt(drill.tick) / 10)}%`;
+        lane.append(zone, marker);
+        drillBox.append(lane, el("p", "", "Press any button in the gold zone!"));
+      } else if (gym === 1) {
+        const open = drill.cue >= 0 && drill.tick < drill.cueAt + cueOpen;
+        drillBox.append(el("p", open ? "cue on" : "cue", open ? (arrows[drill.cue] ?? "") : "·"), el("p", "", "Hold the stick that way, then Grapple!"));
+      } else {
+        const code = el("p", "code");
+        drill.code.forEach((press, index) => {
+          code.append(el("span", index < drill.at ? "done" : index === drill.at ? "now" : "", buttonsNamed[press] ?? ""));
+        });
+        drillBox.append(code, el("p", "", "Press the code in order!"));
+      }
+      if (callLeft > 0) callLeft -= 1;
+      else if (call.textContent !== "") call.textContent = "";
+    },
+    match(match) {
+      drillBox.replaceChildren();
+      if (built !== match.wrestlers.length) {
+        plates.replaceChildren();
+        match.wrestlers.forEach((w, index) => {
+          const plate = el("div", `plate team${String(w.team)}${index === 0 ? " you" : ""}`);
+          plate.append(el("p", "name", roster[w.fighter]?.name ?? ""), bar("health", 1), bar("stamina", 1), bar("momentum", 0));
+          plates.append(plate);
+        });
+        built = match.wrestlers.length;
+      }
+      match.wrestlers.forEach((w, index) => {
+        const plate = plates.children[index];
+        if (plate === undefined) return;
+        setBar(plate.children[1] ?? null, w.health / Math.max(1, w.maxHealth || fullHealth));
+        setBar(plate.children[2] ?? null, w.stamina / fullStamina);
+        setBar(plate.children[3] ?? null, w.momentum / fullMomentum);
+        plate.classList.toggle("ready", w.momentum >= fullMomentum);
+        plate.classList.toggle("out", w.mode === mode.out);
+      });
+      const seconds = Math.floor(match.tick / 30);
+      if (seconds !== lastShown) {
+        lastShown = seconds;
+        clock.textContent = `${String(Math.floor(seconds / 60))}:${String(seconds % 60).padStart(2, "0")}`;
+      }
+      if (callLeft > 0) callLeft -= 1;
+      else if (call.textContent !== "") call.textContent = "";
+    },
+    root,
+  };
+}

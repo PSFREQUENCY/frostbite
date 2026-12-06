@@ -1,0 +1,131 @@
+import type { RunRecord } from "@frostbite/game-sdk/run-record";
+
+import { createPlayRecorder } from "../../src/record.ts";
+import {
+  gameId,
+  noStick,
+  verifierId,
+  verifierVersion,
+} from "../../src/rules/constants.ts";
+import { idOf } from "../../src/rules/fighters.ts";
+import type { Play } from "../../src/rules/inputs.ts";
+import {
+  chooseOnRoad,
+  closeRoad,
+  playOnRoad,
+  roadRules,
+} from "../../src/rules/road/index.ts";
+import { cueOpen, liftAt, liftHalfWidth } from "../../src/rules/road/drills.ts";
+import { roadTo } from "../../src/rules/road/road.ts";
+import { affordable, noBet } from "../../src/rules/road/settle.ts";
+import { phase, type RoadState } from "../../src/rules/road/types.ts";
+import { fightMove } from "./fight-bot.ts";
+
+// Plays a whole Road the way the page does: one tick at a time while a drill or a match is live, a choice at once on every other
+// screen, each play checked by the rules as it is made and written into a record.
+
+export interface RoadPlan {
+  readonly fighter: string;
+  readonly gyms: readonly number[];
+  readonly bookings: readonly number[];
+  readonly bets: readonly number[];
+  readonly picks: number;
+  readonly weak?: boolean;
+  // Drill presses land on one chance in this many.
+  readonly drillEvery?: number;
+  readonly stopAt?: number;
+}
+
+export interface Played {
+  readonly state: RoadState;
+  readonly record: RunRecord;
+}
+
+function drillPlay(state: RoadState, plan: RoadPlan): Play | null {
+  const drill = state.drill;
+  if (drill === null) return null;
+  const every = plan.drillEvery ?? 1;
+  if (drill.gym === 0) {
+    const inZone =
+      Math.abs(liftAt(drill.tick) - drill.zone) <=
+      liftHalfWidth(drill.score) - 10;
+    return inZone && drill.tick % (3 * every) === 0 ? { button: 0 } : null;
+  }
+  if (drill.gym === 1) {
+    const open =
+      drill.cue >= 0 &&
+      drill.tick >= drill.cueAt + 2 &&
+      drill.tick < drill.cueAt + cueOpen;
+    if (!open || drill.tick % every !== 0) return null;
+    return state.stick === drill.cue ? { button: 1 } : { stick: drill.cue };
+  }
+  return drill.tick % (5 * every) === 0
+    ? { button: drill.code[drill.at] ?? 0 }
+    : null;
+}
+
+function choiceFor(state: RoadState, plan: RoadPlan): number {
+  switch (state.phase) {
+    case phase.select:
+      return idOf(plan.fighter);
+    case phase.gym:
+      return plan.gyms[state.week - 1] ?? 0;
+    case phase.book:
+      return plan.bookings[state.week - 2] ?? 0;
+    case phase.picks:
+      return plan.picks;
+    case phase.bet: {
+      const bet = plan.bets[state.week - 1] ?? noBet;
+      return affordable(state, bet) ? bet : noBet;
+    }
+    default:
+      return 0;
+  }
+}
+
+const must = <T>(
+  stepped: { ok: true; state: T } | { ok: false; reason: string },
+): T => {
+  if (!stepped.ok) throw new Error(stepped.reason);
+  return stepped.state;
+};
+
+export function playRoad(seed: number, plan: RoadPlan): Played {
+  let state = must(roadRules.init(seed, {}));
+  const recorder = createPlayRecorder({
+    config: { cabinet: "road" },
+    gameId,
+    seed,
+    verifier: verifierId,
+    verifierVersion,
+  });
+  const play = (move: Play): void => {
+    state = must(playOnRoad(state, move));
+    recorder.play(state.tick, move);
+  };
+  let turn = 0;
+  while (!state.ended && state.tick < (plan.stopAt ?? 60_000)) {
+    if (state.phase === phase.drill) {
+      const move = drillPlay(state, plan);
+      if (move !== null) play(move);
+      state = roadTo(state, state.tick + 1);
+    } else if (state.phase === phase.match && state.match !== null) {
+      turn += 1;
+      const move = fightMove(state.match, turn, plan.weak === true);
+      if (move !== null)
+        play("stick" in move ? { stick: move.stick } : { button: move.button });
+      state = roadTo(state, state.tick + 1);
+    } else {
+      if (state.stick !== noStick) play({ stick: noStick });
+      state = roadTo(state, state.tick + 3);
+      const choice = choiceFor(state, plan);
+      state = must(chooseOnRoad(state, choice));
+      recorder.choice(state.tick, choice);
+    }
+  }
+  if (!state.ended) {
+    recorder.end(state.tick);
+    state = closeRoad(state);
+  }
+  return { record: recorder.finish(roadRules.earned(state)), state };
+}

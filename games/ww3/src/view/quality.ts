@@ -1,0 +1,61 @@
+// How much the picture does, in steps the page moves between by how long frames take: sharper pixels, shadows, bloom, a wider oil
+// brush, more coils of hair and more of the crowd at the top; at the bottom, enough to stay quick on a phone or in software.
+export interface Quality {
+  // Device pixels per CSS pixel, at most.
+  readonly pixels: number;
+  // The key light's shadow map size, 0 for none.
+  readonly shadows: number;
+  readonly bloom: boolean;
+  // The oil brush's radius in pixels (0 turns the painting off).
+  readonly brush: number;
+  // How much hair, crowd and confetti to make, 0.2 to 1.
+  readonly amount: number;
+}
+
+export const qualities: readonly Quality[] = [
+  { amount: 0.25, bloom: false, brush: 1, pixels: 0.75, shadows: 0 },
+  { amount: 0.5, bloom: true, brush: 2, pixels: 1, shadows: 1_024 },
+  { amount: 0.8, bloom: true, brush: 3, pixels: 1.5, shadows: 1_024 },
+  { amount: 1, bloom: true, brush: 4, pixels: 2, shadows: 2_048 },
+];
+
+// Where a machine starts: the top for a desktop, a step down for a touch screen, the bottom in software.
+export function startingQuality(touch: boolean, software: boolean): number {
+  if (software) return 0;
+  return touch ? 1 : 2;
+}
+
+// Frame times in, a step up or down out: two seconds of slow frames step down, ten seconds of quick ones step up.
+export interface Ladder {
+  frame(milliseconds: number): number;
+  readonly step: () => number;
+}
+
+export function createLadder(start: number): Ladder {
+  let step = start;
+  let slow = 0;
+  let quick = 0;
+  return {
+    frame(milliseconds) {
+      if (milliseconds > 26) {
+        slow += milliseconds;
+        quick = 0;
+      } else if (milliseconds < 15) {
+        quick += milliseconds;
+        slow = Math.max(0, slow - milliseconds);
+      }
+      if (slow > 2_000 && step > 0) {
+        step -= 1;
+        slow = 0;
+      } else if (quick > 10_000 && step < qualities.length - 1) {
+        step += 1;
+        quick = 0;
+      }
+      return step;
+    },
+    step: () => step,
+  };
+}
+
+export const qualityAt = (step: number): Quality =>
+  qualities[Math.max(0, Math.min(qualities.length - 1, step))] ?? { amount: 0.25, bloom: false, brush: 1, pixels: 0.75, shadows: 0 };

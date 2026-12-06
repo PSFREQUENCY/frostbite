@@ -1,0 +1,101 @@
+import type { MatchState } from "../match/types.ts";
+
+// The Road to Genesis Mania, as the rules hold it: which week it is, what is on screen, and everything the player has earned so far.
+export const phase = {
+  bet: 8,
+  book: 6,
+  drill: 4,
+  drilled: 5,
+  gym: 3,
+  inspect: 2,
+  match: 9,
+  over: 12,
+  picks: 7,
+  result: 10,
+  select: 0,
+  story: 1,
+  undercard: 11,
+} as const;
+export type Phase = (typeof phase)[keyof typeof phase];
+
+// The five belts, as bits.
+export const belt = {
+  cold: 4,
+  gas: 8,
+  genesis: 16,
+  mythic: 2,
+  tag: 1,
+} as const;
+
+// What a week's match is, for the cards and the payouts.
+export const booking = {
+  cage: 4,
+  enforcers: 6,
+  hometown: 1,
+  ladder: 7,
+  main: 8,
+  none: 0,
+  rest: 9,
+  scramble: 3,
+  street: 5,
+  tag: 2,
+} as const;
+export type Booking = (typeof booking)[keyof typeof booking];
+
+export interface Drill {
+  gym: number;
+  tick: number;
+  score: number;
+  misses: number;
+  rng: number;
+  // Hash Lift: the middle of the zone. Proof Parry: the cue's direction and the tick it opens. Combo Compile: the code and how far in.
+  zone: number;
+  cue: number;
+  cueAt: number;
+  code: number[];
+  at: number;
+}
+
+export interface Outcome {
+  readonly booking: Booking;
+  readonly won: boolean;
+  readonly method: number;
+  readonly ticks: number;
+  readonly clout: number;
+  readonly xp: number;
+  readonly payout: number;
+  readonly belt: number;
+  readonly falls: number;
+}
+
+export interface RoadState {
+  phase: Phase;
+  week: number;
+  tick: number;
+  ended: boolean;
+  rng: number;
+  fighter: number;
+  partner: number;
+  // What training has added to the five stats, and a head start in momentum for the next match.
+  boost: [number, number, number, number, number];
+  momentum: number;
+  xp: number;
+  clout: number;
+  liquidity: number;
+  street: boolean;
+  belts: number;
+  gyms: number;
+  stick: number;
+  drill: Drill | null;
+  stars: number;
+  booking: Booking;
+  bet: number;
+  picks: number;
+  undercard: number[];
+  passed: boolean;
+  match: MatchState | null;
+  last: Outcome | null;
+  // Milestone flags, as bits (see milestones.ts), and the score once the Road is over.
+  flags: number;
+  score: number;
+}
