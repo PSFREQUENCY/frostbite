@@ -1,17 +1,22 @@
 // @vitest-environment jsdom
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { homeOf } from "../src/app-spots.ts";
 import { breathAt, flowDays, perDay } from "../src/rules/road/flow.ts";
 import { phase } from "../src/rules/road/types.ts";
 import { gateWords, storeWords } from "../src/ui/feed-words.ts";
-import { tips, townWords } from "../src/ui/town-words.ts";
+import { mapScale, mapSize } from "../src/ui/minimap.ts";
+import { statWords, tips, townWords } from "../src/ui/town-words.ts";
 import { words } from "../src/ui/words.ts";
+import { neighbourSpots } from "../src/world/street.ts";
+import { doorAt, frontOf } from "../src/world/town-map.ts";
+import { aroundDoor, walkSpeed } from "../src/world/walker.ts";
 import { driveApp, flush, type Driven } from "./support/app-driver.ts";
 import { installFakeCanvas } from "./support/fake-canvas.ts";
 
-// The hometown walked through the app, as a player does: round the ring with the stick, a neighbour's word, a store's counter (ordered
-// from by number), the park's stones, the TV and the bed at home, the hint that walks the player on, and six days of calm meditation
-// that earn Flow State.
+// The town walked through the app, as a player does: across town by tapping the small map (to a store's counter, ordered from by
+// number), a neighbour's word, the three parks (Hodl Park's meditations, a spar at the Sparring Grounds, the Hover Park's bowl), the TV
+// and the bed at the start pad, the hint that walks the player on, and six days of calm meditation that earn Flow State.
 
 let remove = (): void => undefined;
 beforeAll(() => {
@@ -19,10 +24,10 @@ beforeAll(() => {
 });
 afterAll(() => remove());
 
-const right = 0;
 const up = 2;
 const left = 4;
 const down = 6;
+const still = 8;
 const shown = (driven: Driven, selector: string): string => {
   const found = driven.ui.querySelector<HTMLElement>(selector);
   return found === null || found.hidden ? "" : (found.textContent ?? "");
@@ -31,8 +36,16 @@ const at =
   (driven: Driven, label: string): (() => boolean) =>
   () =>
     driven.prompt().startsWith(label);
+const storeName = (which: number): string =>
+  `${townWords.enter} ${storeWords[which]?.[0] ?? ""}`;
 
-async function onTheRoad(seed: number): Promise<Driven> {
+// A player on the Road, with where they stand in town (kept by the test as they go).
+interface Player {
+  readonly driven: Driven;
+  here: readonly [number, number];
+}
+
+async function onTheRoad(seed: number): Promise<Player> {
   const driven = driveApp(null, seed);
   driven.title();
   driven.click(words.road);
@@ -42,13 +55,33 @@ async function onTheRoad(seed: number): Promise<Driven> {
   driven.click(words.choose);
   await flush();
   driven.run(2);
-  expect(driven.road?.phase).toBe(phase.story);
-  return driven;
+  const road = driven.road;
+  expect(road?.phase).toBe(phase.story);
+  const home = road === null ? 0 : homeOf(road);
+  return { driven, here: aroundDoor(frontOf("home", home), -1.2) };
 }
 
-// Sits at the park's stones and breathes with the circle, pressing on every breath's turn, until the meditation is over.
-function meditate(driven: Driven): void {
-  expect(driven.hold(right, at(driven, townWords.meditate))).toBe(true);
+// Taps the small map where front `front` is, then waits to arrive at its door (its prompt starting `label`).
+function tapTo(player: Player, front: number, label: string): void {
+  const { driven } = player;
+  const [x, z] = doorAt(front);
+  const [hx, hz] = player.here;
+  driven.ui.querySelector(".explore .minimap")?.dispatchEvent(
+    new MouseEvent("click", {
+      bubbles: true,
+      clientX: mapSize / 2 + (x - hx) * mapScale,
+      clientY: mapSize / 2 + (z - hz) * mapScale,
+    }),
+  );
+  expect(driven.hold(still, at(driven, label), 600)).toBe(true);
+  driven.run(3);
+  player.here = [x, z];
+}
+
+// Sits at Hodl Park's stones and breathes with the circle, pressing on every breath's turn, until the meditation is over.
+function meditate(player: Player): void {
+  const { driven } = player;
+  tapTo(player, frontOf("park", 0), townWords.meditate);
   expect(driven.use()).toBe(true);
   driven.run(1, 1 / 15);
   expect(driven.road?.phase).toBe(phase.meditate);
@@ -65,9 +98,10 @@ function meditate(driven: Driven): void {
   driven.run(1);
 }
 
-// Home, past the TV to the bed, and to sleep.
-function sleepAtHome(driven: Driven): void {
-  expect(driven.hold(left, at(driven, townWords.goHome))).toBe(true);
+// To the start pad, past the TV to the bed, and to sleep.
+function sleepAtHome(player: Player, home: number): void {
+  const { driven } = player;
+  tapTo(player, frontOf("home", home), townWords.goHome);
   driven.use();
   driven.run(1);
   expect(driven.hold(up, at(driven, townWords.tv), 30)).toBe(true);
@@ -78,22 +112,43 @@ function sleepAtHome(driven: Driven): void {
   driven.run(1);
 }
 // Out of the front door again.
-const out = (driven: Driven): boolean =>
-  driven.hold(down, at(driven, townWords.goHome), 40);
+function out(player: Player, home: number): void {
+  const { driven } = player;
+  expect(driven.hold(down, at(driven, townWords.goHome), 40)).toBe(true);
+  player.here = aroundDoor(frontOf("home", home), -1.2);
+}
 
-describe("walking the hometown", () => {
-  it("walks round the ring to a neighbour and into a store, and orders at its counter by number", async () => {
-    const driven = await onTheRoad(5);
+describe("walking the town", () => {
+  it("taps the map across town, talks to a neighbour on the Strip, and orders at the café's counter by number", async () => {
+    const player = await onTheRoad(5);
+    const { driven } = player;
     expect(driven.mode).toBe("walk");
     expect(driven.prompt()).toBe(townWords.goHome);
     expect(shown(driven, ".arrival")).not.toBe("");
-    const cafe = `${townWords.enter} ${storeWords[0]?.[0] ?? ""}`;
-    expect(driven.hold(right, at(driven, cafe))).toBe(true);
-    expect(driven.hold(right, at(driven, townWords.talk))).toBe(true);
+    // To the arcade on the Strip, then across its court to the neighbour hanging about there, steering by the stick.
+    tapTo(player, frontOf("store", 1), storeName(1));
+    let [x, z] = player.here;
+    const [nx, nz] = neighbourSpots[1] ?? [0, 0];
+    for (
+      let frame = 0;
+      frame < 80 && !at(driven, townWords.talk)();
+      frame += 1
+    ) {
+      const turn = Math.round(Math.atan2(nz - z, nx - x) / (Math.PI / 4));
+      driven.stick = (((-turn % 8) + 8) % 8) % 8;
+      const angle = (-driven.stick * Math.PI) / 4;
+      x += Math.cos(angle) * walkSpeed * 0.2;
+      z += Math.sin(angle) * walkSpeed * 0.2;
+      driven.run(1);
+    }
+    driven.stick = still;
+    expect(driven.prompt()).toContain(townWords.talk);
     expect(shown(driven, ".speech")).not.toBe("");
     driven.use();
-    expect(shown(driven, ".speech")).toContain(tips[0] ?? "");
-    expect(driven.hold(left, at(driven, cafe))).toBe(true);
+    expect(shown(driven, ".speech")).toContain(tips[1] ?? "");
+    player.here = [x, z];
+    const cafe = storeName(0);
+    tapTo(player, frontOf("store", 0), cafe);
     driven.use();
     driven.run(1);
     expect(driven.road?.phase).toBe(phase.shop);
@@ -104,7 +159,7 @@ describe("walking the hometown", () => {
     driven.use();
     driven.run(1);
     driven.hold(up, () => false, 14);
-    expect(driven.hold(right, at(driven, townWords.counter), 30)).toBe(true);
+    expect(driven.hold(0, at(driven, townWords.counter), 30)).toBe(true);
     driven.use();
     driven.run(1);
     expect(driven.mode).toBe("off");
@@ -115,6 +170,12 @@ describe("walking the hometown", () => {
     driven.app.key("back");
     driven.run(1);
     expect(driven.mode).toBe("walk");
+    // Tapping the map indoors does nothing.
+    driven.ui
+      .querySelector(".explore .minimap")
+      ?.dispatchEvent(new MouseEvent("click", { clientX: 0, clientY: 0 }));
+    driven.run(2);
+    expect(driven.prompt()).toBe(townWords.counter);
     driven.use();
     driven.run(1);
     expect(driven.click(townWords.done)).toBe(true);
@@ -123,43 +184,79 @@ describe("walking the hometown", () => {
   });
 
   it("walks on to the next gym from the hint or G, stops when the stick moves, and stands still while paused", async () => {
-    const driven = await onTheRoad(6);
-    const where = (): string => `${driven.road?.phase ?? 0}`;
+    const { driven } = await onTheRoad(6);
+    // A map shown at twice its size still walks to the door tapped: here, the start pad's own.
+    const map = driven.ui.querySelector(".explore .minimap");
+    if (map !== null)
+      map.getBoundingClientRect = () =>
+        new DOMRect(10, 20, mapSize * 2, mapSize * 2);
+    map?.dispatchEvent(
+      new MouseEvent("click", { clientX: 10 + mapSize, clientY: 20 + mapSize }),
+    );
+    driven.run(4);
+    expect(driven.prompt()).toBe(townWords.goHome);
     const hint = driven.ui.querySelector<HTMLButtonElement>(".explore .next");
     expect(hint?.textContent).toMatch(/G$/);
     hint?.click();
     driven.run(6);
-    driven.stick = right;
+    driven.stick = 0;
     driven.run(1);
-    driven.stick = 8;
+    driven.stick = still;
     driven.paused = true;
     const before = driven.ui.textContent;
     driven.app.key("go");
     driven.run(20);
-    expect(driven.prompt()).toBe("");
     expect(driven.ui.textContent).toBe(before);
     driven.paused = false;
     driven.app.key("go");
-    expect(driven.hold(8, at(driven, townWords.trainAt))).toBe(true);
+    expect(driven.hold(still, at(driven, townWords.trainAt))).toBe(true);
+    driven.app.press(1);
+    driven.app.press(1);
     driven.use();
     driven.run(1);
-    expect(where()).toBe(`${phase.drill}`);
+    expect(driven.road?.phase).toBe(phase.drill);
   });
 
-  it("meditates in the park three times a day, sleeps at home, and earns Flow State after six days", async () => {
-    const driven = await onTheRoad(8);
-    meditate(driven);
+  it("spars at the Sparring Grounds with no entrance, comes back to town with experience, and rides the Hover Park's bowl", async () => {
+    const player = await onTheRoad(7);
+    const { driven } = player;
+    tapTo(player, frontOf("park", 1), townWords.spar);
+    driven.use();
+    driven.run(1);
+    expect(driven.road?.sparring).toBe(true);
+    expect(driven.mode).toBe("fight");
+    expect(driven.ui.querySelector(".banner")).toBeNull();
+    for (
+      let frame = 0;
+      frame < 4_000 && driven.road?.sparring === true;
+      frame += 1
+    )
+      driven.run(1);
+    driven.run(1);
+    expect(driven.mode).toBe("walk");
+    expect(shown(driven, ".arrival")).toContain(statWords.xp);
+    expect(shown(driven, ".explore .use")).toBe(townWords.sparredToday);
+    tapTo(player, frontOf("park", 2), townWords.hover);
+    driven.use();
+    expect(shown(driven, ".arrival")).toContain(townWords.hoverPark);
+  }, 60_000);
+
+  it("meditates in Hodl Park three times a day, sleeps at the start pad, and earns Flow State after six days", async () => {
+    const player = await onTheRoad(8);
+    const { driven } = player;
+    const home = driven.road === null ? 0 : homeOf(driven.road);
+    meditate(player);
     expect(driven.road?.calm).toBe(1);
     expect(shown(driven, ".arrival")).toContain(townWords.calm);
-    sleepAtHome(driven);
+    sleepAtHome(player, home);
     expect(driven.road?.day).toBe(2);
     expect(shown(driven, ".arrival")).toContain(townWords.streakLost);
     for (let day = 0; day < flowDays; day += 1) {
-      expect(out(driven)).toBe(true);
-      for (let time = 0; time < perDay; time += 1) meditate(driven);
+      out(player, home);
+      for (let time = 0; time < perDay; time += 1) meditate(player);
       expect(shown(driven, ".explore .use")).toBe(townWords.rested);
       expect(driven.use()).toBe(false);
-      sleepAtHome(driven);
+      sleepAtHome(player, home);
     }
     expect(driven.road?.flow).toBe(1);
     expect(shown(driven, ".arrival")).toContain(townWords.flowEarned);

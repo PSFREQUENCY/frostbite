@@ -32,6 +32,7 @@ headlock    .1   .8 .3  fierce | spine1 20 30 0, shoulder.R -70 0 -64, elbow.R -
 fallBack    .6   .3 .3  yell   | spine1 -20 0 0, neck -10 0 0, shoulderX -70 0 -10, elbowX -40 0 0, hipX -70 0 12, kneeX 50 0 0
 flail       0    .1 .1  hurt   | spine1 -26 0 0, neck -24 0 0, shoulderX -118 0 64, elbowX -38 0 0, hip.L -46 0 14, knee.L 62 0 0, hip.R -14 0 14, knee.R 30 0 0
 lying       0    .2 .2  hurt   | spine1 -4 0 0, neck -10 0 0, shoulderX -8 0 42, elbowX -26 0 0, hipX -8 0 10, kneeX 18 0 0, ankleX 20 0 0
+ride        .1   .2 .2  proud  | spine1 8 24 0, neck -6 -24 0, shoulderX -10 0 62, elbowX -22 0 0, hipX -26 0 14, kneeX 42 0 0, ankleX -14 0 0
 meditate    .66  0 0    calm   | spine1 -6 0 0, neck 8 0 0, shoulderX -14 0 -20, elbowX -64 0 0, forearmX 0 -40 0, hipX -84 0 46, kneeX 150 0 0, ankleX 30 0 0
 kneel       .42  .3 .3  hurt   | spine1 30 0 0, neck -10 0 0, shoulderX -36 0 -12, elbowX -40 0 0, hip.L -92 0 6, knee.L 92 0 0, hip.R 8 0 4, knee.R 112 0 0, ankle.R 30 0 0
 crouchUp    .2   .3 .3  hurt   | spine1 44 0 0, neck -20 0 0, shoulderX -40 0 -20, elbowX -30 0 0, hipX -60 0 8, kneeX 80 0 0, ankleX -20 0 0

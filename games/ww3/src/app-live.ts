@@ -103,7 +103,14 @@ export function createRunner(
   const frame = (running: Session, dt: number, time: number): void => {
     const road = running.road();
     const match = running.match();
-    if (match !== null && running.live() && entranceFor !== matchesSeen) {
+    // A spar at the Sparring Grounds starts straight away, with no entrance.
+    const sparring = road?.sparring === true;
+    if (
+      match !== null &&
+      running.live() &&
+      entranceFor !== matchesSeen &&
+      !sparring
+    ) {
       entranceFor = matchesSeen;
       const me = match.wrestlers[0]?.fighter ?? 0;
       const belts = road === null ? 0 : beltsOn(road);
@@ -139,6 +146,7 @@ export function createRunner(
           dances: dancesFor(fighters, road),
           kind: "match",
           match: now,
+          outdoors: sparring,
         });
         if (now.over) matchesSeen += 1;
       } else if (road?.drill !== null && road?.drill !== undefined) {

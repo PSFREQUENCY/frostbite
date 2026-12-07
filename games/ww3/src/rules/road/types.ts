@@ -107,12 +107,15 @@ export interface RoadState {
   match: MatchState | null;
   last: Outcome | null;
   // Days lived on the Road (a sleep at home ends one), the calm meditations today, the days in a row with three, whether Flow State is
-  // earned (1), and the screen a meditation goes back to.
+  // earned (1), and the screen a meditation or a spar goes back to.
   day: number;
   calm: number;
   streak: number;
   flow: number;
   resume: number;
+  // The day of the last spar at the Sparring Grounds (0 before any), and whether one is on now.
+  sparred: number;
+  sparring: boolean;
   // Milestone flags, as bits (see milestones.ts), and the score once the Road is over.
   flags: number;
   score: number;

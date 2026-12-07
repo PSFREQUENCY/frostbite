@@ -17,6 +17,7 @@ import {
   starsFor,
 } from "./drills.ts";
 import { flag } from "./flags.ts";
+import { endSpar, spar, startSpar } from "./spar.ts";
 import {
   affordable,
   markMatch,
@@ -25,16 +26,7 @@ import {
   runUndercard,
   settle,
 } from "./settle.ts";
-import {
-  assets,
-  buy,
-  enterShop,
-  pay,
-  reason,
-  restPerHome,
-  shopping,
-  startDun,
-} from "./shop.ts";
+import { assets, buy, enterShop, restPerHome, shopping } from "./shop.ts";
 import {
   breathPress,
   breathTick,
@@ -47,50 +39,7 @@ import { booking, phase, type RoadState } from "./types.ts";
 // The Road's moves from one screen to the next. A choice is a number whose meaning depends on the screen: the wrestler on the first,
 // a gym, a booking, a bet (prop times four plus leverage, or 16 for none), the two picks (one bit each), or 0 to go on.
 
-export function startRoad(seed: number): RoadState {
-  const road: RoadState = {
-    belts: 0,
-    bet: -1,
-    booking: booking.none,
-    boost: [0, 0, 0, 0, 0],
-    calm: 0,
-    clout: 0,
-    day: 1,
-    drill: null,
-    dun: 0,
-    ended: false,
-    errands: 0,
-    fated: false,
-    fighter: -1,
-    flags: 0,
-    flow: 0,
-    gear: 0,
-    gyms: 0,
-    home: 0,
-    last: null,
-    ledger: [],
-    match: null,
-    momentum: 0,
-    moves: [],
-    partner: -1,
-    passed: false,
-    phase: phase.select,
-    picks: -1,
-    resume: phase.story,
-    rng: startState(seed),
-    score: 0,
-    stars: 0,
-    stick: noStick,
-    streak: 0,
-    street: false,
-    tick: 0,
-    undercard: [],
-    week: 0,
-    xp: 0,
-  };
-  pay(road, reason.start, startDun);
-  return road;
-}
+export { startRoad } from "./start.ts";
 
 export function copyRoad(road: RoadState): RoadState {
   return {
@@ -159,6 +108,8 @@ export function endRoad(road: RoadState): void {
 // A choice made on the screen the Road is on: refused when it is not one of that screen's.
 export function choose(road: RoadState, choice: number): string | null {
   const onStreet = road.phase === phase.story || road.phase === phase.shop;
+  if (onStreet && choice === spar)
+    return startSpar(road, startState(draw(road)));
   if (onStreet && (choice === meditate || choice === sleep))
     return streetChoice(road, choice);
   switch (road.phase) {
@@ -254,6 +205,7 @@ function tickRoad(road: RoadState): void {
   road.match = matchTo(road.match, road.match.tick + 1);
   markMatch(road, road.match);
   if (!road.match.over) return;
+  if (road.sparring) return endSpar(road, road.match);
   road.last = settle(road, road.match);
   road.phase = phase.result;
 }

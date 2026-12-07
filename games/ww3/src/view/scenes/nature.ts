@@ -11,11 +11,21 @@ import {
   TorusGeometry,
 } from "three";
 
-import { frontAngle, fronts, ring, toRing } from "../../world/street.ts";
+import {
+  avenueHalf,
+  court,
+  courts,
+  frontAngle,
+  fronts,
+  frontSpan,
+  plaza,
+  walkable,
+} from "../../world/town-map.ts";
 import { clay, glow, ownClay } from "../clay.ts";
+import { pick } from "../../world/pick.ts";
 
-// Nature for the hometown: trees of soft clay (a trunk and three lumps of leaves, each tree its own size and green), drawn many at a
-// time, swaying a little in the night breeze, all round the ring; and the park among the fronts.
+// Nature for the town: trees of soft clay (a trunk and three lumps of leaves, each tree its own size and green), drawn many at a time,
+// swaying a little in the night breeze, all over town; and Hodl Park in the Parkland.
 
 export interface Trees {
   readonly group: Group;
@@ -86,20 +96,25 @@ export function createTrees(
   return { group, update };
 }
 
-// The park in the ring's fronts at `angle`, `span` radians wide: a lawn running back from the pavement with its own trees, a pond and
-// benches, a hedge of soft clay to either side, flower beds along its edge, and on the pavement at its gate the ring of standing stones
-// round a mat, lit by two lanterns, where the player meditates.
-export function createPark(
-  angle: number,
-  span: number,
-): { readonly group: Group; update(time: number): void } {
+// Hodl Park in its court: a lawn behind the door with its own trees, a pond and benches, a hedge either side, flower beds along its
+// edge, and at its gate (the door) the ring of standing stones round a mat, lit by two lanterns, where the player meditates.
+export function createPark(at: number): {
+  readonly group: Group;
+  update(time: number): void;
+} {
   const park = new Group();
-  const at = (radius: number, turn = 0): readonly [number, number] =>
-    toRing(angle + turn, radius);
+  const where = pick(courts, pick(fronts, at).court);
+  park.position.set(where.x, 0, where.z);
+  const angle = frontAngle(at);
+  const span = frontSpan * 1.6;
+  const spot = (radius: number, turn = 0): readonly [number, number] => [
+    Math.cos(angle + turn) * radius,
+    Math.sin(angle + turn) * radius,
+  ];
   const lawn = new Mesh(
     new RingGeometry(
-      ring.facade - 0.4,
-      ring.facade + 10,
+      court.face - 1.6,
+      court.face + 9,
       24,
       1,
       -(angle + span / 2),
@@ -108,11 +123,12 @@ export function createPark(
     clay("#2f5a30", { prints: 0.12 }),
   );
   lawn.rotation.x = -Math.PI / 2;
-  lawn.position.y = 0.03;
+  lawn.position.y = 0.05;
   lawn.receiveShadow = true;
   park.add(lawn);
-  for (const side of [-1, 1]) {
-    const [hx, hz] = at(ring.facade + 4, (side * span) / 2);
+  // A hedge along the park's far side (the near side is open to the avenue).
+  for (const side of [-1]) {
+    const [hx, hz] = spot(court.face + 3, (side * span) / 2);
     const hedge = new Mesh(
       new CapsuleGeometry(0.45, 7, 6, 12),
       ownClay("#2a5a2a", { prints: 0.15 }),
@@ -122,7 +138,7 @@ export function createPark(
     hedge.rotation.z = -(angle + (side * span) / 2);
     park.add(hedge);
   }
-  const [sx, sz] = at(ring.doors);
+  const [sx, sz] = spot(court.door);
   const stones = new Mesh(
     new TorusGeometry(1.1, 0.05, 6, 40),
     glow("#7ff0e0", 1.2),
@@ -149,15 +165,15 @@ export function createPark(
   );
   mat.position.set(sx, 0.16, sz);
   park.add(mat);
-  const [px, pz] = at(ring.facade + 5, span / 5);
+  const [px, pz] = spot(court.face + 4, span / 5);
   const pond = new Mesh(
     new CylinderGeometry(1.8, 1.8, 0.05, 28),
     glow("#2a6a9a", 0.5),
   );
-  pond.position.set(px, 0.05, pz);
+  pond.position.set(px, 0.07, pz);
   park.add(pond);
   for (const turn of [-span / 4, span / 3]) {
-    const [bx, bz] = at(ring.facade + 2.4, turn);
+    const [bx, bz] = spot(court.face + 1.5, turn);
     const bench = new Mesh(
       new CapsuleGeometry(0.2, 1.3, 4, 10),
       clay("#6a4a30", { prints: 0.1 }),
@@ -168,40 +184,37 @@ export function createPark(
     park.add(bench);
   }
   for (let bed = 0; bed < 12; bed += 1) {
-    const [fx, fz] = at(
-      ring.facade + 0.4,
+    const [fx, fz] = spot(
+      court.face - 1.2,
       -span / 2 + 0.06 + (bed / 11) * (span - 0.12),
     );
     const flower = new Mesh(
       new SphereGeometry(0.13, 8, 6),
-      glow(
-        ["#ff7ab0", "#f2c74a", "#c9b6ff", "#ff9a3a"][bed % 4] ?? "#ff7ab0",
-        0.6,
-      ),
+      glow(pick(["#ff7ab0", "#f2c74a", "#c9b6ff", "#ff9a3a"], bed % 4), 0.6),
     );
     flower.position.set(fx, 0.25, fz);
     park.add(flower);
   }
   for (const side of [-1, 1]) {
-    const [lx, lz] = at(ring.doors + 0.6, side * 0.1);
-    const post = new Mesh(
+    const [lx, lz] = spot(court.door + 0.6, side * 0.16);
+    const pole = new Mesh(
       new CylinderGeometry(0.05, 0.05, 1.8, 6),
       clay("#3a3440", { prints: 0.05 }),
     );
-    post.position.set(lx, 0.9, lz);
+    pole.position.set(lx, 0.9, lz);
     const lantern = new Mesh(
       new SphereGeometry(0.16, 10, 8),
       glow("#ffd27a", 2.2),
     );
     lantern.position.set(lx, 1.85, lz);
-    park.add(post, lantern);
+    park.add(pole, lantern);
   }
   const trees = createTrees(
     [
-      [...at(ring.facade + 3.5, -span / 3), 1.5],
-      [...at(ring.facade + 7, span / 4), 1.3],
-      [...at(ring.facade + 8.5, -span / 8), 1.8],
-      [...at(ring.facade + 3, span / 2.6), 1.1],
+      [...spot(court.face + 3.5, -span / 3), 1.5],
+      [...spot(court.face + 7, span / 4), 1.3],
+      [...spot(court.face + 8, -span / 8), 1.8],
+      [...spot(court.face + 2.5, span / 2.6), 1.1],
     ],
     4,
   );
@@ -209,31 +222,34 @@ export function createPark(
   return { group: park, update: trees.update };
 }
 
-// Trees round the ring: in the gaps between the fronts, along the inner pavement, round the spire in the plaza, and a ridge of tall
-// ones behind the roofs.
-export const ringTrees = (): readonly (readonly [number, number, number])[] => {
-  const gap = (Math.PI * 2) / fronts.length;
-  return [
-    ...fronts.map(
-      (_, at) =>
-        [...toRing(frontAngle(at) + gap / 2, ring.facade - 0.3), 0.9] as const,
-    ),
-    ...Array.from(
-      { length: 12 },
-      (_, at) =>
-        [...toRing(at * (Math.PI / 6) + 0.26, ring.plaza + 1.3), 0.7] as const,
-    ),
-    ...Array.from(
-      { length: 6 },
-      (_, at) => [...toRing(at * (Math.PI / 3), 7.2), 0.8] as const,
-    ),
-    ...Array.from(
-      { length: 30 },
-      (_, at) =>
-        [
-          ...toRing(at * (Math.PI / 15), 34 + (at % 3) * 3),
-          2.2 + (at % 4) * 0.4,
-        ] as const,
-    ),
-  ];
+// Trees round the town: a ring in the plaza round the spire, rows along both sides of every avenue, and woods in the belts of land
+// between the districts (thickest round the Parkland and the Wilds).
+export const townTrees = (): readonly (readonly [number, number, number])[] => {
+  const out: [number, number, number][] = [];
+  for (let at = 0; at < 10; at += 1) {
+    const turn = (at / 10) * Math.PI * 2 + 0.3;
+    out.push([Math.cos(turn) * 9, Math.sin(turn) * 9, 0.7]);
+  }
+  for (const one of courts)
+    for (let step = 0; step < 4; step += 1)
+      for (const side of [-1, 1]) {
+        const along = plaza.edge + 4 + step * 4.2;
+        const across = side * (avenueHalf + 1.4);
+        out.push([
+          Math.cos(one.angle) * along - Math.sin(one.angle) * across,
+          Math.sin(one.angle) * along + Math.cos(one.angle) * across,
+          0.75,
+        ]);
+      }
+  for (let at = 0; at < 70; at += 1) {
+    const turn = at * 2.399;
+    const radius = 31 + ((at * 37) % 45);
+    const x = Math.cos(turn) * radius;
+    const z = Math.sin(turn) * radius;
+    const clearOfCourts = courts.every(
+      (one) => Math.hypot(x - one.x, z - one.z) > court.face + 9,
+    );
+    if (clearOfCourts && !walkable(x, z)) out.push([x, z, 1 + (at % 4) * 0.25]);
+  }
+  return out;
 };

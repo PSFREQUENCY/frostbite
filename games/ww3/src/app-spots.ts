@@ -1,4 +1,4 @@
-import { roster } from "./roster/index.ts";
+import { homeNames, roster } from "./roster/index.ts";
 import { homes } from "./rules/fighter-types.ts";
 import { flowDays, perDay } from "./rules/road/flow.ts";
 import { phase, type RoadState } from "./rules/road/types.ts";
@@ -41,7 +41,19 @@ export function promptFor(
   const front = fronts[spot.at];
   if (front === undefined) return null;
   const finale = road.week >= 5;
-  if (front.kind === "home") return [townWords.goHome, true];
+  if (front.kind === "home")
+    return front.which === homeOf(road)
+      ? [townWords.goHome, true]
+      : [
+          `${homeNames[homes[front.which] ?? ""] ?? front.sign} · ${townWords.theirs}`,
+          false,
+        ];
+  if (front.kind === "park" && front.which === 1)
+    return road.sparred === road.day
+      ? [townWords.sparredToday, false]
+      : [townWords.spar, true];
+  if (front.kind === "park" && front.which === 2)
+    return [townWords.hover, true];
   if (front.kind === "park")
     return road.calm >= perDay
       ? [townWords.rested, false]

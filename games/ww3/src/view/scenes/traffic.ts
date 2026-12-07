@@ -8,7 +8,7 @@ import {
   type Object3D,
 } from "three";
 
-import { ring } from "../../world/street.ts";
+import { plaza } from "../../world/town-map.ts";
 import { glow, metal, ownClay } from "../clay.ts";
 
 // The traffic round the hometown, as in Degen Dungeon, every vehicle rounded and floating: hover cars in the sky lane over the hover
@@ -150,7 +150,7 @@ export function createTraffic(): Traffic {
         bob: 0.15,
         body: hoverCar(colour, 1.4 + (at % 2) * 0.5),
         height: 3.4 + (at % 2) * 0.8,
-        radius: ring.lane - 1.5 + (at % 3) * 1.4,
+        radius: plaza.ring - 1.5 + (at % 3) * 1.4,
         speed: (at % 2 === 0 ? 1 : -1) * (0.22 + at * 0.03),
         start: at * 1.3,
       }),
@@ -159,7 +159,7 @@ export function createTraffic(): Traffic {
       bob: 0.2,
       body: bike(),
       height: 3.0,
-      radius: ring.lane,
+      radius: plaza.ring,
       speed: 0.42,
       start: 2,
     },
@@ -167,15 +167,15 @@ export function createTraffic(): Traffic {
       bob: 0.1,
       body: hoverCar("#2fd3c7", 4),
       height: 4.6,
-      radius: ring.lane + 1,
+      radius: plaza.ring + 1,
       speed: -0.12,
       start: 4,
     },
     {
       bob: 0.02,
       body: tram(),
-      height: 7.2,
-      radius: ring.facade + 4,
+      height: 10.2,
+      radius: 38,
       speed: 0.09,
       start: 0,
     },
@@ -183,7 +183,7 @@ export function createTraffic(): Traffic {
       bob: 0.4,
       body: drone(),
       height: 8,
-      radius: ring.plaza + 2,
+      radius: 14,
       speed: 0.3,
       start: 1,
     },
@@ -191,15 +191,15 @@ export function createTraffic(): Traffic {
       bob: 0.4,
       body: drone(),
       height: 9.5,
-      radius: ring.doors - 2,
+      radius: 32,
       speed: -0.26,
       start: 3.5,
     },
     {
       bob: 0.8,
       body: blimp(),
-      height: 30,
-      radius: 34,
+      height: 42,
+      radius: 70,
       speed: 0.04,
       start: 0.5,
     },
@@ -207,23 +207,19 @@ export function createTraffic(): Traffic {
   for (const mover of movers) group.add(mover.body);
   // The sky tram's rail: a glowing ring on slim columns.
   const rail = new Mesh(
-    new TorusGeometry(ring.facade + 4, 0.12, 6, 120),
+    new TorusGeometry(38, 0.12, 6, 120),
     glow("#7ff0e0", 1.4),
   );
   rail.rotation.x = Math.PI / 2;
-  rail.position.y = 6.3;
+  rail.position.y = 9.3;
   group.add(rail);
   for (let post = 0; post < 16; post += 1) {
-    const angle = (post / 16) * Math.PI * 2;
+    const angle = ((post + 0.5) / 16) * Math.PI * 2;
     const column = new Mesh(
-      new CylinderGeometry(0.12, 0.18, 6.3, 8),
+      new CylinderGeometry(0.12, 0.18, 9.3, 8),
       metal("#3a3f4a"),
     );
-    column.position.set(
-      Math.cos(angle) * (ring.facade + 4),
-      3.15,
-      Math.sin(angle) * (ring.facade + 4),
-    );
+    column.position.set(Math.cos(angle) * 38, 4.65, Math.sin(angle) * 38);
     group.add(column);
   }
   return {

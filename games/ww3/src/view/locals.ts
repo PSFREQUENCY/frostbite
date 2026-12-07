@@ -2,10 +2,12 @@ import { roster } from "../roster/index.ts";
 import { homes } from "../rules/fighter-types.ts";
 import { neighbourSpots } from "../world/street.ts";
 import type { Act } from "./body/animate.ts";
+import { danceAt } from "./dances.ts";
 import type { Scene3 } from "./scene3.ts";
 
-// The locals in the scenes away from the matches: three neighbours from the player's own hometown standing about on its street (who turn
-// to face the player and wave when they come near), and in a store its keeper behind the counter and a regular browsing.
+// The locals in the scenes away from the matches: three neighbours from the player's own hometown standing about in town (who turn to
+// face the player and wave when they come near), in a store its keeper behind the counter and a regular browsing, and in the Dance
+// Studio the teacher dancing each step alongside the player.
 
 export type Solo = Exclude<Scene3, { kind: "empty" | "entrance" | "match" }>;
 
@@ -39,6 +41,14 @@ export function localsOf(now: Solo): readonly (readonly [string, number])[] {
           ] as const,
       );
   }
+  if (now.kind === "studio") {
+    // Each dance has its own teacher.
+    const teacher = pickable.filter((w) => w.fighter.index !== now.fighter)[
+      (now.dance * 53 + 17) % (pickable.length - 1)
+    ];
+    const index = teacher?.fighter.index ?? 0;
+    return [[`local:studio:${String(index)}`, index]];
+  }
   if (now.kind !== "store") return [];
   return [0, 1].map((at) => {
     const index =
@@ -56,7 +66,10 @@ const noticeAt = 3.2;
 
 export function placeLocals(now: Solo, local: Local, time: number): void {
   localsOf(now).forEach(([key, fighter], at) => {
-    if (now.kind === "town") {
+    if (now.kind === "studio") {
+      const step = danceAt(now.dance, time - now.started);
+      local(key, fighter, step.act, step.shift + 1.3, -0.9, 0);
+    } else if (now.kind === "town") {
       const [x, z] = neighbourSpots[at] ?? [0, -4.4];
       const walker = now.walker;
       const near =

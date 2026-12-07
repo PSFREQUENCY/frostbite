@@ -29,6 +29,7 @@ export const townWords = {
   gymOnly: "Pick a gym and walk in.",
   enter: "Enter",
   goHome: "Go home",
+  theirs: "someone else's place",
   out: "Back to the street",
   counter: "Order at the counter",
   tv: "Watch TAPE-369",
@@ -40,6 +41,13 @@ export const townWords = {
   storesShut: "Shut until you have trained",
   done: "Done",
   meditate: "Meditate",
+  spar: "Spar · a practice match, once a day",
+  sparredToday: "Sparred today: sleep at home first",
+  sparWon: "SPAR WON",
+  sparLost: "GOOD SPAR",
+  hover: "Ride the bowl",
+  hoverPark: "HOVER PARK",
+  hoverLine: "On your board: K steps off, G rides you on",
   calmToday: "calm today",
   rested: "Three calm today: sleep at home to end the day",
   sleep: "Sleep (ends the day)",
@@ -56,7 +64,7 @@ export const townWords = {
   streakKept: "days in a row",
   streakLost: "The streak starts again",
   howTo:
-    "Arrows or WASD walk · J or Enter uses · G or tap the hint to walk there",
+    "Arrows or WASD walk · J uses · K rides the hoverboard · G or tap the hint to go there",
   tvLine: "TAPE-369 is on again. Nobody knows who keeps rewinding it.",
 } as const;
 

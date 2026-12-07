@@ -1,9 +1,13 @@
 import type { AppOptions, Shared } from "./app-live.ts";
+import { createNews } from "./app-news.ts";
+import { mapSize, mapToTown } from "./ui/minimap.ts";
+import { createRoute, nearest } from "./app-route.ts";
+import { spar } from "./rules/road/spar.ts";
 import { daysLine, homeOf, neighbourName, promptFor } from "./app-spots.ts";
 import { homeNames, roster } from "./roster/index.ts";
 import { noStick } from "./rules/constants.ts";
 import { homes } from "./rules/fighter-types.ts";
-import { calmFrom, flowDays, meditate, sleep } from "./rules/road/flow.ts";
+import { meditate, sleep } from "./rules/road/flow.ts";
 import { enterShop, shopping } from "./rules/road/shop.ts";
 import { phase, type RoadState } from "./rules/road/types.ts";
 import type { Session } from "./session.ts";
@@ -11,23 +15,9 @@ import { createOverlay, counterCard, rankOf } from "./ui/explore.ts";
 import { blingOn } from "./ui/road.ts";
 import { chatter, tips, townWords, weekBeats } from "./ui/town-words.ts";
 import { words } from "./ui/words.ts";
-import {
-  doorAt,
-  frontAngle,
-  frontOf,
-  fronts,
-  rooms,
-  spotAt,
-  turnTo,
-} from "./world/street.ts";
-import {
-  createWalker,
-  inside,
-  lookOf,
-  outside,
-  walk,
-  walkTo,
-} from "./world/walker.ts";
+import { doorAt, frontOf, fronts, rooms, spotAt } from "./world/street.ts";
+import { nearestDoor } from "./world/town-map.ts";
+import { createWalker, inside, north, outside, walk } from "./world/walker.ts";
 
 // The hometown as a place to walk, for the Road's walking screens (the week's story, the high street, picking a gym): the stick walks
 // the player round the ring, the use button goes through the door or talks to the neighbour in front of them, and going through a door
@@ -44,6 +34,8 @@ export interface Explorer {
   back(): void;
   // Walks the player to the next place to go (the hint at the foot, or G).
   go(): void;
+  // Steps on or off the hoverboard (K).
+  board(): void;
   reset(): void;
 }
 
@@ -54,15 +46,29 @@ export function createExplorer(options: AppOptions, shared: Shared): Explorer {
   let session: Session | null = null;
   let road: RoadState | null = null;
   let week = 0;
-  let day = 1;
   let pendingGym = -1;
   let talked = -1;
-  let wasMeditating = false;
-  let heading = -1;
+  const route = createRoute();
+  let arrived = -99;
+  const homeFront = (now: RoadState): number => frontOf("home", homeOf(now));
   const overlay = createOverlay(
     () => explorer.use(),
     () => explorer.go(),
   );
+  const news = createNews(overlay);
+  // Tapping the small map walks to the door nearest where it was tapped.
+  overlay.map.root.addEventListener("click", (event) => {
+    if (road === null || walker.where !== "town") return;
+    const box = overlay.map.root.getBoundingClientRect();
+    const stretch = box.width > 0 ? mapSize / box.width : 1;
+    const [tx, tz] = mapToTown(
+      (event.clientX - box.left) * stretch,
+      (event.clientY - box.top) * stretch,
+      walker.x,
+      walker.z,
+    );
+    route.to(walker, nearestDoor(tx, tz));
+  });
   const choose = (choice: number): boolean =>
     session?.choose(choice).ok === true;
   // The fronts with a beacon: the gyms all week, the shuttle on Genesis Mania night.
@@ -76,16 +82,25 @@ export function createExplorer(options: AppOptions, shared: Shared): Explorer {
   const leave = (): void =>
     outside(
       walker,
-      walker.where === "home"
-        ? frontOf("home", 0)
+      walker.where === "home" && road !== null
+        ? homeFront(road)
         : frontOf("store", walker.store),
     );
   const enterFront = (now: RoadState, at: number): void => {
     const front = fronts[at];
     if (front === undefined) return;
-    if (front.kind === "home") return inside(walker, "home");
+    if (front.kind === "home") {
+      if (front.which === homeOf(now)) inside(walker, "home");
+      return;
+    }
     if (front.kind === "park") {
-      choose(meditate);
+      if (front.which === 1) {
+        news.sparring(now.xp);
+        choose(spar);
+      } else if (front.which === 2) {
+        walker.board = true;
+        overlay.banner(townWords.hoverPark, townWords.hoverLine, 4);
+      } else choose(meditate);
       return;
     }
     if (front.kind === "store") {
@@ -106,7 +121,8 @@ export function createExplorer(options: AppOptions, shared: Shared): Explorer {
   };
   const show = (now: RoadState, sitting: boolean, time: number): void => {
     const stroll = {
-      look: lookOf(walker),
+      board: walker.board,
+      look: north,
       moving: walker.moving,
       sitting,
       x: walker.x,
@@ -121,48 +137,16 @@ export function createExplorer(options: AppOptions, shared: Shared): Explorer {
         ? { ...base, kind: "store", store: walker.store }
         : walker.where === "home"
           ? { ...base, kind: "home", tier: now.home }
-          : { ...base, home: homeOf(now), kind: "town", lit },
+          : { ...base, arrived, home: homeOf(now), kind: "town", lit },
     );
   };
-  // The nearest place to head for.
-  const nearestLit = (now: RoadState): number => {
-    const here = Math.atan2(walker.z, walker.x);
-    return litFor(now).reduce((best, at) =>
-      Math.abs(turnTo(here, frontAngle(at))) <
-      Math.abs(turnTo(here, frontAngle(best)))
-        ? at
-        : best,
-    );
-  };
-  // Which way round the ring the next place is (right on the screen goes round one way), and the key that walks there.
+  // Which way the next place to go is (north up, as on the map), and the key that walks there.
   const hintFor = (now: RoadState): string => {
     if (walker.where !== "town") return "";
-    const at = nearestLit(now);
-    const turn = turnTo(Math.atan2(walker.z, walker.x), frontAngle(at));
-    return `${turn < 0 ? "←" : "→"} ${fronts[at]?.sign ?? ""} · G`;
+    const next = nearest(walker.x, walker.z, litFor(now));
+    return `${next.arrow} ${fronts[next.at]?.sign ?? ""} · G`;
   };
   // News after a meditation or a night's sleep.
-  const afterwards = (now: RoadState): void => {
-    if (wasMeditating && now.drill !== null)
-      overlay.banner(
-        calmFrom(now.drill) ? townWords.calm : townWords.restless,
-        daysLine(now),
-        3,
-      );
-    wasMeditating = false;
-    if (now.day === day) return;
-    day = now.day;
-    if (now.flow === 1 && now.streak === flowDays)
-      overlay.banner(townWords.flowEarned, townWords.flowLine, 6);
-    else
-      overlay.banner(
-        `${townWords.day} ${String(now.day)}`,
-        now.streak > 0
-          ? `${String(now.streak)} ${townWords.streakKept}`
-          : townWords.streakLost,
-        3,
-      );
-  };
   const explorer: Explorer = {
     back() {
       overlay.counter(null);
@@ -176,23 +160,24 @@ export function createExplorer(options: AppOptions, shared: Shared): Explorer {
         if (choose(gym)) return false;
       }
       if (!walking.includes(now.phase)) return false;
-      afterwards(now);
+      news.after(now);
       if (now.week !== week) {
         week = now.week;
-        outside(walker, frontOf("home", 0));
+        route.stop(walker);
+        outside(walker, homeFront(now));
         const me = roster[now.fighter]?.name ?? "";
         const town = homeNames[homes[homeOf(now)] ?? ""] ?? "";
-        if (week === 1)
+        if (week === 1) {
+          arrived = time;
           overlay.banner(rankOf(now), `${me} ${townWords.arrives} ${town}`, 5);
-        else
+        } else
           overlay.banner(`${words.week(week)}`, weekBeats[week - 1] ?? "", 4);
       }
       overlay.tick(dt);
       if (!overlay.open() && !options.paused()) {
         const stick = options.hands.stick();
-        if (stick !== noStick || walker.where !== "town") heading = -1;
-        if (heading < 0) walk(walker, stick, dt);
-        else if (walkTo(walker, frontAngle(heading), dt)) heading = -1;
+        if (stick !== noStick || walker.where !== "town") route.stop(walker);
+        if (!route.step(walker, dt)) walk(walker, stick, dt);
         const room = walker.where === "town" ? null : rooms[walker.where];
         if (
           room !== null &&
@@ -229,18 +214,24 @@ export function createExplorer(options: AppOptions, shared: Shared): Explorer {
       shared.mode = overlay.open() ? "off" : "walk";
       return true;
     },
+    board() {
+      route.stop(walker);
+      walker.board = !walker.board;
+    },
     go() {
-      if (road !== null && walker.where === "town") heading = nearestLit(road);
+      if (road !== null && walker.where === "town")
+        route.to(walker, nearest(walker.x, walker.z, litFor(road)).at);
     },
     reset() {
-      heading = -1;
+      news.reset();
+      route.stop(walker);
+      walker.board = false;
       week = 0;
-      day = 1;
       pendingGym = -1;
       overlay.counter(null);
     },
     sit(now, time) {
-      wasMeditating = true;
+      news.meditating();
       const [x, z] = doorAt(frontOf("park", 0));
       walker.where = "town";
       walker.x = x;

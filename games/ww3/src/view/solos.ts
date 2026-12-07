@@ -21,6 +21,7 @@ export interface Sets {
   readonly gate: Gate;
   readonly home: Home;
   readonly stores: Stores;
+  readonly studio: { update(time: number): void };
   readonly town: Town;
 }
 
@@ -36,31 +37,52 @@ export type Place = (
   yaw?: number,
 ) => void;
 
+// Arriving in town: the camera drops from high over the whole town to the player's start pad, ending where the follow shot begins.
+const arrival = 3.6;
+function arrivalShot(walker: Stroll, since: number): Shot {
+  const k = 1 - (1 - Math.max(0, since) / arrival) ** 3;
+  const end = new Vector3(walker.x, 7.2, walker.z + 4.1);
+  return {
+    from: new Vector3(walker.x * 0.4, 70, walker.z * 0.4 + 40).lerp(end, k),
+    kind: "fly",
+    look: new Vector3(0, 0, 0).lerp(
+      new Vector3(walker.x, 0.9, walker.z - 5.3),
+      Math.min(1, k * 1.3),
+    ),
+  };
+}
+
 // The walker in place, and the camera following them from overhead: higher on the street, closer indoors.
 function strolling(walker: Stroll, place: Place, indoors: boolean): Shot {
   place(
     walker.sitting === true
       ? { pose: "meditate", snap: 0.5 }
-      : walker.moving
-        ? { gait: 1, pose: "stand" }
-        : { pose: "stand" },
+      : walker.board === true
+        ? // On the hoverboard: a rider's crouch, legs still (gait -1), carried a hand's width up.
+          { gait: -1, lift: 0.24, pose: "ride", snap: 0.6 }
+        : walker.moving
+          ? { gait: 1, pose: "stand" }
+          : { pose: "stand" },
     walker.x,
     walker.z,
     0,
     walker.yaw,
   );
   const lead = walker.moving ? 1.1 : 0.3;
+  const sitting = walker.sitting === true;
+  // Outdoors the camera looks well ahead (north) so the fronts round the courts are in the picture, not just the ground.
+  const ahead = sitting || indoors ? 0 : 2.6;
   return {
     at: new Vector3(walker.x, 0, walker.z),
-    back: walker.sitting === true ? 3.4 : indoors ? 4.8 : 6.2,
+    back: sitting ? 3.4 : indoors ? 4.8 : 8.6,
     from: new Vector3(-Math.cos(walker.look), 0, -Math.sin(walker.look)),
     kind: "follow",
     lead: new Vector3(
       Math.sin(walker.yaw) * lead,
       0,
-      Math.cos(walker.yaw) * lead * 0.6,
+      Math.cos(walker.yaw) * lead * 0.6 - ahead,
     ),
-    up: walker.sitting === true ? 2.4 : indoors ? 4.4 : 6.6,
+    up: sitting ? 2.4 : indoors ? 4.4 : 7.2,
   };
 }
 
@@ -104,27 +126,22 @@ export function soloShot(
         up: -3.4,
       };
     }
-    case "town":
+    case "town": {
       sets.town.set(now.home);
       sets.town.light(now.lit ?? []);
       sets.town.update(time);
-      if (now.walker !== undefined) return strolling(now.walker, place, false);
-      {
-        const [hx, hz] = doorAt(0);
-        place(
-          { mix: breathe(1), next: "point", pose: "stand" },
-          hx * 0.9,
-          hz * 0.9,
-          0,
-          Math.atan2(-hx, -hz),
-        );
-        return {
-          at: new Vector3(hx * 0.92, 1.4, hz * 0.92),
-          back: -7.5,
-          kind: "wide",
-          up: 1.6,
-        };
-      }
+      const walker = now.walker ?? {
+        look: -Math.PI / 2,
+        moving: false,
+        x: doorAt(0)[0],
+        yaw: 0,
+        z: doorAt(0)[1],
+      };
+      sets.town.near(walker.x, walker.z);
+      const shot = strolling(walker, place, false);
+      const since = time - (now.arrived ?? -99);
+      return since < arrival ? arrivalShot(walker, since) : shot;
+    }
     case "store":
       sets.stores.set(now.store);
       sets.stores.update(time);
@@ -152,12 +169,15 @@ export function soloShot(
         up: 0.5,
       };
     case "studio": {
+      // In the Dance Studio, on its light-up square, the teacher dancing the same steps alongside.
+      sets.studio.update(time);
       const step = danceAt(now.dance, time - now.started);
-      place(step.act, ringX + step.shift, ringZ, step.turn);
+      place(step.act, step.shift - 0.9, -0.4, step.turn, 0);
       return {
-        at: new Vector3(ringX, 0, ringZ),
-        kind: "close",
-        turn: Math.sin(time * 0.3) * 0.4,
+        at: new Vector3(0.2, 1.3, -0.4),
+        back: 6.8 + Math.sin(time * 0.3) * 0.6,
+        kind: "wide",
+        up: 1.2,
       };
     }
   }

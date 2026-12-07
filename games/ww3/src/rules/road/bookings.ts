@@ -34,7 +34,7 @@ function spot(names: readonly string[], taken: ReadonlySet<number>): number {
   return idOf(names[0] ?? "");
 }
 
-function homeFolk(fighter: number): readonly number[] {
+export function homeFolk(fighter: number): readonly number[] {
   const self = fighterAt(fighter);
   const legend = self.tier === "legend";
   return fighters
@@ -89,7 +89,7 @@ const cpu = (fighter: number, team: number, level: number): Entrant => ({
   team,
 });
 
-function you(road: RoadState, team: number): Entrant {
+export function you(road: RoadState, team: number): Entrant {
   const boost: [number, number, number, number, number] = [...road.boost];
   if (road.street) boost[0] -= 1;
   boost[4] += road.gear;

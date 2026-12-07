@@ -14,7 +14,7 @@ import { openingWords } from "../src/ui/town-words.ts";
 afterEach(closeGame);
 
 // WW3's page, bundled and run against a simulated platform: it connects, says plainly when it cannot draw the arena in 3D, and still
-// plays: the opening, the Fate Gate, a Road's first week with its $DUN receipt, and a walk into a store to order at its counter.
+// plays: the opening, the Fate Gate, a Road's first week with its $DUN receipt, and a ride across town to a gym on G.
 
 const click = (window: GameWindow, label: string | RegExp): boolean => {
   const found = [...window.document.querySelectorAll("button")].find(
@@ -56,7 +56,7 @@ describe("WW3, bundled and run against a simulated platform", () => {
     expect(byId(window, "badges")?.textContent).toContain("/36");
   });
 
-  it("skips to the Fate Gate, lets fate choose, starts the Road with a signing bonus, and walks into a store to order", async () => {
+  it("skips to the Fate Gate, lets fate choose, starts the Road with a signing bonus, and rides across town to a gym", async () => {
     const recorded = recordingRuns();
     const { window } = await play({ best: 0 }, {}, { runs: recorded.runs });
     installFakeAudio(window);
@@ -77,26 +77,20 @@ describe("WW3, bundled and run against a simulated platform", () => {
     expect(byId(window, "money")?.textContent).toBe("$DUN 500");
     expect(byId(window, "receipt")?.textContent).toContain("Signing bonus");
     expect(useLabel(window)).toBe("Go home");
+    // A step down the street on the stick, then G rides the hoverboard across town to the nearest gym.
+    await holdUntil(window, ["ArrowDown"], () => false, 300);
     expect(
-      await holdUntil(window, ["ArrowRight"], () =>
-        useLabel(window).includes("GM Café"),
+      await holdUntil(
+        window,
+        ["KeyG"],
+        () => useLabel(window).startsWith("Train at"),
+        20_000,
       ),
     ).toBe(true);
     enter();
-    await settle(150);
-    await holdUntil(window, ["ArrowUp"], () => false, 1_800);
-    expect(
-      await holdUntil(window, ["ArrowRight"], () =>
-        useLabel(window).includes("counter"),
-      ),
-    ).toBe(true);
-    enter();
-    await settle(150);
-    expect(click(window, /Gas Latte/)).toBe(true);
-    await settle(200);
-    expect(byId(window, "money")?.textContent).toBe("$DUN 440");
-    expect(byId(window, "receipt")?.textContent).toContain("Gas Latte");
-  });
+    await settle(400);
+    expect(byId(window, "ui")?.textContent).not.toContain("Go home");
+  }, 40_000);
 
   it("keeps the world feed going beside the arena", async () => {
     const { window } = await play();

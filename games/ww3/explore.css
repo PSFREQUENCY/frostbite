@@ -173,6 +173,8 @@
   block-size: 8.25rem;
   border-radius: 50%;
   border: 2px solid rgb(242 199 74 / 60%);
+  cursor: pointer;
+  pointer-events: auto;
 }
 .days {
   color: #7ff0e0;

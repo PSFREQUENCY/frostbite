@@ -72,7 +72,18 @@ Training is four gyms: three drills (Proof-of-Work Gym, Zero-Knowledge Dojo, Sma
 raises stats, and the **Dance Studio**, where a lesson teaches one of 69 dances in three tiers, eight steps on the beat; three stars
 masters it, and three mastered make signature moves for the showdown.
 
-**$DUN** is the in-game currency, earned in purses, bets and picks and spent on the hometown's **high street**: the GM Café (a Gas Latte
+**The town.** One town of six districts round a central plaza (Downtown, the Strip, the Waterfront, the Parkland, the Farmland and the
+Undercity), joined by a ring road and six avenues. Each of the 13 hometowns is a start pad in one of them (a farm by Satoshi Falls, the
+Exchange Tower's penthouse, a bench in the Parkland, stairs down to the Undercity, a houseboat, a beach hut, container lofts, a vault
+bunker...), and every wrestler starts at their own. The camera looks north from behind the player, so every building stands on its
+court's north side facing south. Walking, the hoverboard and tap-to-walk are view only: going through a door makes the choice the Road
+records, so walking changes nothing a replay checks. Three parks: Hodl Park (meditation: three calm a day, six days in a row, earns
+**Flow State**, a once-a-match shield when down or behind), the **Sparring Grounds** (a practice singles match against someone from home
+once a day, for 40 experience if won and 20 if not; no Clout, purse, bet or belt, and the momentum carried to the next match is kept),
+and the **Hover Park** (a bowl for the board). Drafts for the owners: the district names and what stands in each, the sparring
+experience, the once-a-day limits, the Flow State numbers.
+
+**$DUN** is the in-game currency, earned in purses, bets and picks and spent in the town's stores: the GM Café (a Gas Latte
 for momentum), the Mempool Arcade (a practice cabinet for XP), the Drip Shop (five tiers of gear, each a step of bling), Tape Rental
 (TAPE-369 for Clout) and Block Realty (four homes up to the penthouse; a better home is better rest, worth momentum each week). Every
 payment in or out shows live as a receipt. Side bets are props on your own match (win, finisher win, submission win, quick win) at 1x to
@@ -85,16 +96,16 @@ The score is **Legacy**: Clout earned on the Road plus a tenth of the $DUN and p
 three-belt champions arrive by jet, rocket or UFO, and the cinematic entrances (Legends, anyone holding a belt) add flames, wild fans and
 a grab at the camera that cracks the fourth wall.
 
-**The world.** The hometown's street and the stores are full of locals going about their day, the TVs everywhere play the TAPE-369 tape,
+**The world.** The town and the stores are full of locals going about their day, the TVs everywhere play the TAPE-369 tape,
 and a feed in the corner tells what the rest of WW3's wrestlers are up to. That feed is made up from the roster as it goes: the frame has
 no network, so no other players are connected, and nothing in the feed changes a run.
 
-## Milestones (35, all replay-checked)
+## Milestones (36, all replay-checked)
 
-Road (31): golden invite, first finisher, first submission win, kick out, reversal, top-rope dive, perfect drill, all four gyms, the tag
+Road (32): golden invite, first finisher, first submission win, kick out, reversal, top-rope dive, perfect drill, all four gyms, the tag
 titles, the scramble, the cage, the street fight, inspection passed, enforcers beaten, the Gas Fee ladder, the Main Event, three belts in
 one Road, a 10x bet won, back from liquidation, both picks right, untouchable win, quick win, Iron-Node hat-trick, Legacy 2,500 and 5,000,
-the Moon Shot, laid to rest, a dance mastered, three signature dances, the penthouse, full drip. Exhibition (4): first win, scramble
+the Moon Shot, laid to rest, a dance mastered, three signature dances, the penthouse, full drip, Flow State. Exhibition (4): first win, scramble
 survivor, cage escape, ladder climb. Each shows as a brilliant coin with confetti that flies into the counter (the flashy badges effect).
 
 ## Look

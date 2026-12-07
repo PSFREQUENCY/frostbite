@@ -1,10 +1,19 @@
 import { step } from "../rules/geometry.ts";
-import { doorAt, ring, rooms, turnTo, type Where } from "./street.ts";
+import { doorAt, rooms, walkable, type Where } from "./street.ts";
+import { aroundCourt, court, frontAngle, fronts } from "./town-map.ts";
+import { pick } from "./pick.ts";
 
-// The player walking: where they are (the ring of the town, inside a store, at home), which way they face (a yaw, as the bodies turn),
-// and whether they are moving. The stick walks them as the camera sees it: in town the camera stands toward the plaza looking out at
-// the fronts, so up walks toward the fronts, down toward the plaza, and left and right go round the ring, which never ends; indoors up
-// walks toward the back wall.
+// A point on the line through a front's door from its court's middle, `by` metres further out (negative: in toward the middle).
+export const aroundDoor = (
+  front: number,
+  by: number,
+): readonly [number, number] =>
+  aroundCourt(pick(fronts, front).court, frontAngle(front), court.door + by);
+
+// The player walking: where they are (the town, inside a store, at home), which way they face (a yaw, as the bodies turn), whether they
+// are moving, and whether they ride their hoverboard. The camera looks north from behind and above them everywhere, so up on the stick
+// walks north (-z) and right walks east (+x), as on the small map. In town they walk wherever the map lets them and slide along its
+// edges; indoors the room's walls hold them.
 
 export interface Walker {
   where: Where;
@@ -13,16 +22,35 @@ export interface Walker {
   z: number;
   yaw: number;
   moving: boolean;
+  board: boolean;
 }
 
-export const walkSpeed = 3.4;
+export const walkSpeed = 4;
+export const boardSpeed = 10;
 
-// Which way the camera looks from behind the walker (an angle in the ground plane: x is cos, z is sin).
-export const lookOf = (walker: Walker): number =>
-  walker.where === "town" ? Math.atan2(walker.z, walker.x) : -Math.PI / 2;
+// Which way the camera looks from behind the walker (an angle in the ground plane: x is cos, z is sin): always north.
+export const north = -Math.PI / 2;
+const paceOf = (walker: Walker, dt: number): number =>
+  (walker.board ? boardSpeed : walkSpeed) * Math.min(dt, 0.25);
+
+// Moves the walker by (dx, dz) as far as the place allows: in town, along whichever of the two directions stays on the map.
+function stepBy(walker: Walker, dx: number, dz: number): void {
+  if (walker.where !== "town") {
+    const box = rooms[walker.where];
+    walker.x = Math.max(box.minX, Math.min(box.maxX, walker.x + dx));
+    walker.z = Math.max(box.minZ, Math.min(box.maxZ, walker.z + dz));
+    return;
+  }
+  if (walkable(walker.x + dx, walker.z + dz)) {
+    walker.x += dx;
+    walker.z += dz;
+  } else if (walkable(walker.x + dx, walker.z)) walker.x += dx;
+  else if (walkable(walker.x, walker.z + dz)) walker.z += dz;
+}
 
 export function createWalker(): Walker {
   const made: Walker = {
+    board: false,
     moving: false,
     store: 0,
     where: "town",
@@ -40,50 +68,31 @@ export function walk(walker: Walker, stick: number, dt: number): void {
     return;
   }
   const [sx, sz] = step(stick);
-  const look = lookOf(walker);
-  // Right on the screen and up the screen, in the ground plane.
-  const rx = -Math.sin(look);
-  const rz = Math.cos(look);
-  const dx = (rx * sx - Math.cos(look) * sz) / 1_000;
-  const dz = (rz * sx - Math.sin(look) * sz) / 1_000;
-  const pace = walkSpeed * Math.min(dt, 0.25);
-  let x = walker.x + dx * pace;
-  let z = walker.z + dz * pace;
-  if (walker.where === "town") {
-    const radius = Math.max(ring.inner, Math.min(ring.outer, Math.hypot(x, z)));
-    const angle = Math.atan2(z, x);
-    x = Math.cos(angle) * radius;
-    z = Math.sin(angle) * radius;
-  } else {
-    const box = rooms[walker.where];
-    x = Math.max(box.minX, Math.min(box.maxX, x));
-    z = Math.max(box.minZ, Math.min(box.maxZ, z));
-  }
-  walker.x = x;
-  walker.z = z;
+  const pace = paceOf(walker, dt);
+  const dx = (sx / 1_000) * pace;
+  const dz = (sz / 1_000) * pace;
+  stepBy(walker, dx, dz);
   walker.yaw = Math.atan2(dx, dz);
   walker.moving = true;
 }
 
-// Tap to walk: steps the walker round the ring toward the door at `angle`, along the shortest way, and true once they stand at it.
-export function walkTo(walker: Walker, angle: number, dt: number): boolean {
-  const here = Math.atan2(walker.z, walker.x);
-  const radius = Math.hypot(walker.x, walker.z);
-  const turn = turnTo(here, angle);
-  const out = ring.doors - 0.4 - radius;
-  const left = Math.hypot(turn * radius, out);
+// Tap to walk: steps the walker straight toward (x, z), and true once they stand there.
+export function walkTo(
+  walker: Walker,
+  x: number,
+  z: number,
+  dt: number,
+): boolean {
+  const left = Math.hypot(x - walker.x, z - walker.z);
   if (left < 0.3) {
     walker.moving = false;
     return true;
   }
-  const share = Math.min(walkSpeed * Math.min(dt, 0.25), left) / left;
-  const along = here + turn * share;
-  const reach = radius + out * share;
-  const x = Math.cos(along) * reach;
-  const z = Math.sin(along) * reach;
-  walker.yaw = Math.atan2(x - walker.x, z - walker.z);
-  walker.x = x;
-  walker.z = z;
+  const share = Math.min(paceOf(walker, dt), left) / left;
+  const dx = (x - walker.x) * share;
+  const dz = (z - walker.z) * share;
+  stepBy(walker, dx, dz);
+  walker.yaw = Math.atan2(dx, dz);
   walker.moving = true;
   return false;
 }
@@ -105,11 +114,11 @@ export function arrive(
   walker.moving = false;
 }
 
-// Out on the pavement in front of a front's door, facing the plaza.
+// Out in front of a front's door, facing away from it.
 export function outside(walker: Walker, front: number): void {
   const [x, z] = doorAt(front);
-  const inward = Math.atan2(-x, -z);
-  arrive(walker, "town", x * 0.95, z * 0.95, inward);
+  const [ax, az] = aroundDoor(front, -1.2);
+  arrive(walker, "town", ax, az, Math.atan2(ax - x, az - z));
 }
 
 // In through the door of a room, facing in.

@@ -10,6 +10,8 @@ export interface Stroll {
   readonly moving: boolean;
   // Sitting to meditate rather than standing or walking.
   readonly sitting?: boolean;
+  // Riding the hoverboard.
+  readonly board?: boolean;
 }
 
 // What the show can be asked to put on screen: nothing; the opening's flight over the town to the Fate Gate (from `started` seconds into
@@ -38,6 +40,8 @@ export type Scene3 =
       readonly walker?: Stroll;
       // The fronts with a beacon over their doors.
       readonly lit?: readonly number[];
+      // When the player arrived in town (seconds), for the flight down to their start pad.
+      readonly arrived?: number;
     }
   | {
       readonly kind: "store";
@@ -72,4 +76,6 @@ export type Scene3 =
       readonly match: MatchState;
       readonly blings: readonly number[];
       readonly dances: readonly number[];
+      // A spar, wrestled in the Sparring Grounds' rings out in the town rather than in the arena.
+      readonly outdoors?: boolean;
     };

@@ -280,6 +280,7 @@ export function createApp(options: AppOptions): App {
       if (shared.screen === "opening") return openGate();
       if (shared.screen === "run" && shared.mode === "walk") {
         if (button === 0) runner.explorer.use();
+        else if (button === 1) runner.explorer.board();
         return;
       }
       if (shared.screen === "entrance") {

@@ -25,7 +25,7 @@ const once = (
 export const ww3Game = defineGame({
   capabilities: ["milestone:claim", "run:submit"],
   description:
-    "A toon wrestling RPG of 256 crypto-parody wrestlers, from 3 ft critters to 6 ft giants. Take the Road from your hometown (or let the 21-symbol Fate Gate pick for you) to the Main Event at Genesis Mania: train in four gyms, master 69 dances in the Dance Studio, earn $DUN for gear and a better home, bet on yourself, and wrestle across three round rings joined by electric fences that short out. The big screens carry the live market: a pump drops green candles for the Moon Shot, a crash drops red candles and FUD tears, a world panic drops a coffin. Every milestone is checked by replaying your run.",
+    "A toon wrestling RPG of 256 crypto-parody wrestlers, from 3 ft critters to 6 ft giants. Let the 21-symbol Fate Gate pick your wrestler (or choose), start as a newbie at your hometown's pad in a town of six districts, and take the Road to the Main Event at Genesis Mania: walk or ride a hoverboard across town, train in four gyms, master 69 dances in the Dance Studio, spar in the park, meditate for Flow State, earn $DUN for gear and a better home, bet on yourself, and wrestle across three round rings joined by electric fences that short out. The big screens carry the live market: a pump drops green candles for the Moon Shot, a crash drops red candles and FUD tears, a world panic drops a coffin. Every milestone is checked by replaying your run.",
   id: "ww3",
   launch: { mode: "embedded" },
   milestones: [
@@ -257,7 +257,7 @@ export const ww3Game = defineGame({
     replay: {
       id: "ww3",
       sha256:
-        "d55a4afc66f369731fb11f037409cfd1408952305c1ff8e7a7e8f49ef7b8e159",
+        "3f6d30acb823d9902ec5fa165f7591b0385860418d7f18adb2f1f48dedad8474",
       version: 1,
     },
   },

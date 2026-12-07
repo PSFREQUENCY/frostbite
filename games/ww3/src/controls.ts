@@ -133,10 +133,12 @@ export function createHands(target: Window, options: HandsOptions): Hands {
         const hint = document.createElement("kbd");
         hint.textContent = key;
         made.append(fight);
-        if (index === 0) {
+        // While walking the town: use what is in front, or ride the hoverboard.
+        const walking = ["Use", "Board"][index];
+        if (walking !== undefined) {
           const walk = document.createElement("span");
           walk.className = "walk";
-          walk.textContent = "Use";
+          walk.textContent = walking;
           made.append(walk);
         }
         made.append(hint);

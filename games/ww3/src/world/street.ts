@@ -1,65 +1,30 @@
-// The hometown as a place to walk: a ring boulevard that goes all the way round and comes back to where it started, with one ring of
-// curved fronts facing in from its outer pavement (home, the five stores, the park, the four gyms and the Genesis Shuttle), each with a
-// door (the park's is its ring of standing stones, where the player meditates); a hover lane round the middle; and a plaza at the
-// centre under the town's spire. Also the room inside a store or the home, and every spot where something can be done: a door, a
-// neighbour to talk to, the counter, the TV, the bed, the way back out. The view builds the town from this, and the page walks it, so
-// the two always agree. None of it is in the rules: walking decides nothing; going through a door makes the choice the Road records.
+// The town as a place to walk (the map itself, its districts and their fronts, is `town-map.ts`; finding the way across it is
+// `paths.ts`): the rooms inside a store or the home, and every spot where something can be done: a door, a neighbour to talk to, the
+// counter, the TV, the bed, the way back out. The view builds the town from these, and the page walks it, so the two always agree. None
+// of it is in the rules: walking decides nothing; going through a door makes the choice the Road records.
+
+import { aroundCourt, courts, doorAt, fronts } from "./town-map.ts";
+import { pick } from "./pick.ts";
+
+export {
+  court,
+  courts,
+  doorAt,
+  frontAngle,
+  frontOf,
+  fronts,
+  frontSpan,
+  gymSigns,
+  padSigns,
+  plaza,
+  storeNames,
+  walkable,
+  type Court,
+  type District,
+  type Front,
+} from "./town-map.ts";
 
 export type Where = "town" | "store" | "home";
-
-export const storeNames = [
-  "GM CAFÉ",
-  "MEMPOOL ARCADE",
-  "DRIP SHOP",
-  "TAPE RENTAL",
-  "BLOCK REALTY",
-] as const;
-export const gymSigns = [
-  "POW GYM",
-  "ZK DOJO",
-  "CONTRACT LAB",
-  "DANCE STUDIO",
-] as const;
-
-export interface Front {
-  readonly kind: "home" | "store" | "park" | "gym" | "shuttle";
-  // Which store or gym (0 for the others).
-  readonly which: number;
-  readonly sign: string;
-}
-
-export const fronts: readonly Front[] = [
-  { kind: "home", sign: "HOME", which: 0 },
-  ...storeNames.map((sign, which) => ({ kind: "store" as const, sign, which })),
-  { kind: "park", sign: "HODL PARK", which: 0 },
-  ...gymSigns.map((sign, which) => ({ kind: "gym" as const, sign, which })),
-  { kind: "shuttle", sign: "GENESIS SHUTTLE", which: 0 },
-];
-
-// The ring: the fronts' faces on a circle this far out, the pavement in front of them, the hover lane, the inner pavement and the
-// plaza. Distances are metres from the centre.
-export const ring = {
-  doors: 20.6,
-  facade: 22,
-  inner: 6,
-  lane: 16,
-  outer: 21.4,
-  plaza: 10,
-} as const;
-const step = (Math.PI * 2) / fronts.length;
-
-// The angle of a front's middle (home faces the camera's first view, at the bottom of the map).
-export const frontAngle = (at: number): number => Math.PI / 2 + at * step;
-export const frontSpan = step * 0.8;
-export const toRing = (
-  angle: number,
-  radius: number,
-): readonly [number, number] =>
-  [Math.cos(angle) * radius, Math.sin(angle) * radius] as const;
-export const doorAt = (at: number): readonly [number, number] =>
-  toRing(frontAngle(at), ring.doors);
-export const frontOf = (kind: Front["kind"], which: number): number =>
-  fronts.findIndex((front) => front.kind === kind && front.which === which);
 
 export interface Bounds {
   readonly minX: number;
@@ -68,16 +33,18 @@ export interface Bounds {
   readonly maxZ: number;
 }
 
-// The rooms, as boxes; the town is the ring between `ring.inner` and `ring.outer`.
+// The rooms, as boxes (the town is wherever `walkable` says).
 export const rooms: Readonly<Record<Exclude<Where, "town">, Bounds>> = {
   home: { maxX: 5.8, maxZ: 4.4, minX: -5.8, minZ: -1.2 },
   store: { maxX: 5.6, maxZ: 4.4, minX: -5.6, minZ: -1.6 },
 };
 
-// Where the hometown's three neighbours stand on the pavement, between the fronts: by the café, by the Tape Rental's TVs, by the gyms.
+// Where three wrestlers from the player's hometown hang about town: on the plaza, on the Strip, and in the Parkland.
 export const neighbourSpots: readonly (readonly [number, number])[] = [
-  1, 4, 8,
-].map((at) => toRing(frontAngle(at) + step / 2, ring.doors - 0.4));
+  [-7, 15],
+  aroundCourt(1, pick(courts, 1).angle + Math.PI * 0.8, 6),
+  aroundCourt(3, pick(courts, 3).angle - Math.PI * 0.75, 6),
+];
 
 export type Spot =
   | { readonly kind: "front"; readonly at: number }

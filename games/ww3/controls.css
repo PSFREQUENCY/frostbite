@@ -73,7 +73,6 @@
 }
 .pad-button .walk,
 .moves.walk .pad-button .fight,
-.moves.walk .pad-button.b1,
 .moves.walk .pad-button.b2 {
   display: none;
 }

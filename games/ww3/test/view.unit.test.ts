@@ -88,6 +88,32 @@ describe("the show", () => {
       run(show, { bling: 1, fighter, hover, kind: "gate", opened }, 1.2);
     for (const home of [0, 2, 4])
       run(show, { bling: 0, fighter, home, kind: "town" }, 1.5);
+    // Walking the town: standing, walking, riding the board, sitting to meditate, and arriving from the sky; then the opening's flight.
+    const strolls = [
+      { look: -Math.PI / 2, moving: false, x: 0, yaw: 0, z: 16 },
+      { look: -Math.PI / 2, moving: true, x: 0, yaw: 1, z: -6 },
+      { board: true, look: -Math.PI / 2, moving: true, x: 43, yaw: 2, z: -20 },
+      { look: -Math.PI / 2, moving: false, sitting: true, x: 0, yaw: 3, z: 40 },
+    ] as const;
+    for (const walker of strolls)
+      run(
+        show,
+        { bling: 0, fighter, home: 9, kind: "town", lit: [1, 7], walker },
+        0.6,
+      );
+    run(
+      show,
+      {
+        arrived: 0,
+        bling: 0,
+        fighter,
+        home: 3,
+        kind: "town",
+        walker: strolls[0],
+      },
+      4.2,
+    );
+    run(show, { kind: "opening", started: 0 }, 10.4);
     for (let store = 0; store < storeNames.length; store += 1)
       run(show, { bling: 2, fighter, kind: "store", store }, 1);
     for (const tier of [0, 1, 2, 3, 4])
@@ -214,6 +240,24 @@ describe("the show", () => {
     show.set({ kind: "empty" });
     show.frame(1 / 15, time + 1, 0);
     expect(show.flash()[1]).toHaveLength(3);
+  });
+
+  it("wrestles a spar out in the Sparring Grounds, with the town moved under the ring and the arena hidden", () => {
+    const match = fight(matchKind.singles, stip.none, [
+      "freddy-frost",
+      "brotha-bynance",
+    ]);
+    run(
+      show,
+      { blings: [0, 0], dances: [0, 0], kind: "match", match, outdoors: true },
+      0.5,
+    );
+    const town = scene.getObjectByName("town");
+    expect(town?.visible).toBe(true);
+    expect(town?.position.length()).toBeGreaterThan(10);
+    run(show, { blings: [0, 0], dances: [0, 0], kind: "match", match }, 0.3);
+    expect(town?.visible).toBe(false);
+    expect(town?.position.length()).toBe(0);
   });
 
   it("builds lighter on the lowest step, and draws no live screen there", () => {

@@ -26,6 +26,10 @@ import type { Scene3 } from "./scene3.ts";
 import { createGate, type Gate } from "./scenes/gate.ts";
 import { createHome, type Home } from "./scenes/home.ts";
 import { createTown, type Town } from "./scenes/town.ts";
+import { createBoard } from "./board.ts";
+import { deck } from "./arena/layout.ts";
+import { createStudioRoom } from "./scenes/dance-studio.ts";
+import { sparringAt } from "./scenes/sparring.ts";
 import { createStores, type Stores } from "./scenes/stores.ts";
 import { openingPlace } from "./opening.ts";
 import { localsOf, soloShot, type Sets } from "./solos.ts";
@@ -67,7 +71,17 @@ export function createShow(
   const home: Home = createHome(tapes);
   const town: Town = createTown(tapes);
   const stores: Stores = createStores(tapes);
-  world.add(arena.group, gate.group, home.group, town.group, stores.group);
+  const board = createBoard();
+  const studio = createStudioRoom();
+  world.add(
+    arena.group,
+    gate.group,
+    home.group,
+    town.group,
+    stores.group,
+    studio.group,
+    board.group,
+  );
   const effects: Effects = createEffects(world);
   const rig: Rig = createRig(camera);
   const cast: Cast = createCast(world, quality);
@@ -82,7 +96,9 @@ export function createShow(
     heat: 0.2,
   };
   const broadcast = createBroadcast(scene, arena.screens);
-  const sets: Sets = { gate, home, stores, town };
+  const sets: Sets = { gate, home, stores, studio, town };
+  // A spar is wrestled in the Sparring Grounds: the town moves under the match so the grounds' rings sit where the arena's do.
+  const [sparX, sparZ] = sparringAt();
   let showing: Scene3 = { kind: "empty" };
   let clock = 0;
   let around: readonly Vector3[] = [];
@@ -142,11 +158,20 @@ export function createShow(
       const now = showing;
       const kind =
         now.kind === "opening" ? openingPlace(time - now.started) : now.kind;
-      arena.group.visible = !["gate", "home", "store", "town"].includes(kind);
+      const outdoors = now.kind === "match" && now.outdoors === true;
+      arena.group.visible =
+        !outdoors &&
+        !["gate", "home", "store", "studio", "town"].includes(kind);
       gate.group.visible = kind === "gate";
       home.group.visible = kind === "home";
       stores.group.visible = kind === "store";
-      town.group.visible = kind === "town";
+      studio.group.visible = kind === "studio";
+      town.group.visible = kind === "town" || outdoors;
+      if (outdoors) {
+        town.group.position.set(-sparX, -deck, -sparZ);
+        town.update(time);
+      } else town.group.position.set(0, 0, 0);
+      board.update(now, time);
       for (const tape of tapes) tape.update(dt);
       if (kind !== "entrance") entrance.hide();
       if (

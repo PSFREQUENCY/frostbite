@@ -1,104 +1,119 @@
 import { describe, expect, it } from "vitest";
 
+import { arrowTo, createRoute, nearest } from "../src/app-route.ts";
+import { homes } from "../src/rules/fighter-types.ts";
+import { clear, routeTo } from "../src/world/paths.ts";
+import { rooms, spotAt } from "../src/world/street.ts";
 import {
-  daysLine,
-  homeOf,
-  neighbourName,
-  promptFor,
-} from "../src/app-spots.ts";
-import { idOf } from "../src/rules/fighters.ts";
-import { choose, startRoad } from "../src/rules/road/road.ts";
-import { phase, type RoadState } from "../src/rules/road/types.ts";
-import { townWords } from "../src/ui/town-words.ts";
-import {
+  court,
+  courts,
+  districtAt,
   doorAt,
-  frontAngle,
   frontOf,
   fronts,
-  neighbourSpots,
-  ring,
-  rooms,
-  spotAt,
-  turnTo,
-} from "../src/world/street.ts";
+  nearestDoor,
+  plaza,
+  slotsOf,
+  walkable,
+} from "../src/world/town-map.ts";
 import {
+  aroundDoor,
+  boardSpeed,
   createWalker,
   inside,
-  lookOf,
   outside,
   walk,
-  walkTo,
   walkSpeed,
+  walkTo,
 } from "../src/world/walker.ts";
 
-// The hometown as a place to walk: a ring that goes all the way round, its doors and neighbours, walking it as the camera sees it, the
-// tap-to-walk that follows the ring, and what each spot offers on the Road as it stands.
+// The town as a map: six districts round the spire with a start pad for every hometown, three parks, the stores, the gyms and the
+// shuttle; where a walker can go (and slides along the edges where they cannot); the way across town between any two doors; and the
+// tap-to-walk that rides it.
 
 const right = 0;
 const up = 2;
 const down = 6;
-const onTheRoad = (): RoadState => {
-  const road = startRoad(9);
-  expect(choose(road, idOf("freddy-frost"))).toBeNull();
-  return road;
-};
 
-describe("the ring town", () => {
-  it("has a front for home, five stores, the park, four gyms and the shuttle, each with a door on the ring", () => {
-    expect(fronts.map((front) => front.kind)).toEqual([
-      "home",
-      ...Array<string>(5).fill("store"),
-      "park",
-      ...Array<string>(4).fill("gym"),
-      "shuttle",
-    ]);
-    for (let at = 0; at < fronts.length; at += 1) {
-      const [x, z] = doorAt(at);
-      expect(Math.hypot(x, z)).toBeCloseTo(ring.doors);
-      expect(spotAt("town", x, z)).toEqual({ at, kind: "front" });
-    }
-    expect(frontOf("gym", 3)).toBe(10);
+describe("the town map", () => {
+  it("has a start pad for every hometown, five stores, four gyms, three parks and the shuttle, each with its own door", () => {
+    const count = (kind: string): number =>
+      fronts.filter((front) => front.kind === kind).length;
+    expect(count("home")).toBe(homes.length);
+    expect(count("store")).toBe(5);
+    expect(count("gym")).toBe(4);
+    expect(count("park")).toBe(3);
+    expect(count("shuttle")).toBe(1);
+    homes.forEach((_, which) =>
+      expect(frontOf("home", which)).toBeGreaterThanOrEqual(0),
+    );
     expect(frontOf("gym", 9)).toBe(-1);
-    for (const [at, [x, z]] of neighbourSpots.entries())
-      expect(spotAt("town", x, z)).toEqual({ at, kind: "neighbour" });
-    expect(spotAt("town", 0, 0)).toBeNull();
-    expect(spotAt("store", 2.6, -1.4)).toEqual({ kind: "counter" });
-    expect(spotAt("home", -4, -0.9)).toEqual({ kind: "bed" });
-    expect(spotAt("home", -0.2, -1)).toEqual({ kind: "tv" });
-    expect(spotAt("home", 0, 4.2)).toEqual({ kind: "exit" });
-    expect(turnTo(0.1, Math.PI * 2 - 0.1)).toBeCloseTo(-0.2);
-    expect(turnTo(Math.PI * 2 - 0.1, 0.1)).toBeCloseTo(0.2);
+    fronts.forEach((front, at) => {
+      expect(front.slot).toBeLessThan(slotsOf(front.court).length);
+      const [x, z] = doorAt(at);
+      expect(walkable(x, z)).toBe(true);
+      expect(spotAt("town", x, z)).toEqual({ at, kind: "front" });
+      expect(nearestDoor(x, z)).toBe(at);
+      expect(districtAt(x, z)).toBe(courts[front.court]);
+    });
   });
 
-  it("walks round the ring for ever on right, out to the fronts on up and in to the plaza on down", () => {
+  it("lets a walker onto the plaza, the ring, the avenues and the courts, but not into the spire or out over the land", () => {
+    expect(walkable(0, 0)).toBe(false);
+    expect(walkable(0, -plaza.ring)).toBe(true);
+    expect(walkable(0, -40)).toBe(true);
+    expect(walkable(10, -40)).toBe(false);
+    expect(walkable(0, -court.far)).toBe(true);
+    expect(walkable(80, 80)).toBe(false);
+    expect(districtAt(0, 0)).toBeNull();
+  });
+
+  it("finds a way between any two doors, in straight steps a walker can take", () => {
+    for (const from of [0, 7, 13, 20]) {
+      const start = doorAt(from);
+      fronts.forEach((_, to) => {
+        const way = routeTo(start, to);
+        expect(way.points.at(-1)).toEqual(doorAt(to));
+        let here = start;
+        for (const point of way.points) {
+          expect(clear(here, point)).toBe(true);
+          here = point;
+        }
+        expect(way.length).toBeLessThan(200);
+      });
+    }
+    expect(routeTo(doorAt(1), 2).points).toHaveLength(1);
+  });
+});
+
+describe("walking the town", () => {
+  it("walks north on up and east on right, slides along the edges, and rides the board faster", () => {
     const walker = createWalker();
-    const start = Math.atan2(walker.z, walker.x);
-    expect(start).toBeCloseTo(frontAngle(0));
+    outside(walker, frontOf("park", 0));
+    const { x, z } = walker;
+    walk(walker, up, 0.2);
+    expect(walker.z).toBeCloseTo(z - walkSpeed * 0.2);
+    walk(walker, right, 0.2);
+    expect(walker.x).toBeCloseTo(x + walkSpeed * 0.2);
     walk(walker, 8, 0.2);
     expect(walker.moving).toBe(false);
-    let travelled = 0;
-    let last = start;
-    for (let frame = 0; frame < 400; frame += 1) {
-      walk(walker, right, 0.2);
-      const now = Math.atan2(walker.z, walker.x);
-      travelled += turnTo(last, now);
-      last = now;
-    }
-    expect(travelled).toBeGreaterThan(Math.PI * 2);
-    expect(walker.moving).toBe(true);
-    for (let frame = 0; frame < 60; frame += 1) walk(walker, up, 1);
-    expect(Math.hypot(walker.x, walker.z)).toBeCloseTo(ring.outer);
-    for (let frame = 0; frame < 60; frame += 1) walk(walker, down, 1);
-    expect(Math.hypot(walker.x, walker.z)).toBeCloseTo(ring.inner);
-    expect(lookOf(walker)).toBeCloseTo(Math.atan2(walker.z, walker.x));
+    walker.board = true;
+    const before = walker.x;
+    walk(walker, right, 0.2);
+    expect(walker.x - before).toBeCloseTo(boardSpeed * 0.2);
+    for (let frame = 0; frame < 200; frame += 1) walk(walker, right, 0.25);
+    expect(walkable(walker.x, walker.z)).toBe(true);
+    walker.x = 0.5;
+    walker.z = 6;
+    for (let frame = 0; frame < 30; frame += 1) walk(walker, up + 1, 0.25);
+    expect(Math.hypot(walker.x, walker.z)).toBeGreaterThanOrEqual(plaza.spire);
   });
 
-  it("keeps the walker inside a room's walls, looking in", () => {
+  it("keeps the walker inside a room's walls, and puts them outside a door facing away from it", () => {
     const walker = createWalker();
     inside(walker, "store", 3);
     expect(walker.where).toBe("store");
     expect(walker.store).toBe(3);
-    expect(lookOf(walker)).toBeCloseTo(-Math.PI / 2);
     for (let frame = 0; frame < 40; frame += 1) walk(walker, up + 1, 1);
     expect(walker.z).toBe(rooms.store.minZ);
     expect(walker.x).toBe(rooms.store.minX);
@@ -107,68 +122,44 @@ describe("the ring town", () => {
     expect(walker.z).toBe(rooms.home.maxZ);
     outside(walker, 4);
     expect(walker.where).toBe("town");
+    const [ax, az] = aroundDoor(4, -1.2);
+    expect(walker.x).toBeCloseTo(ax);
+    expect(walker.z).toBeCloseTo(az);
     expect(spotAt("town", walker.x, walker.z)).toEqual({
       at: 4,
       kind: "front",
     });
   });
 
-  it("walks to a door the short way round, at walking pace, and stops there", () => {
+  it("walks a route door to door on the board, then steps off it as it was", () => {
     const walker = createWalker();
-    const park = frontOf("park", 0);
-    const gym = frontOf("gym", 3);
+    outside(walker, frontOf("home", 0));
+    const route = createRoute();
+    expect(route.step(walker, 0.1)).toBe(false);
+    route.to(walker, frontOf("gym", 3));
+    expect(route.going()).toBe(true);
+    expect(walker.board).toBe(true);
     let frames = 0;
-    while (!walkTo(walker, frontAngle(gym), 0.1) && frames < 500) frames += 1;
-    expect(spotAt("town", walker.x, walker.z)).toEqual({
-      at: gym,
-      kind: "front",
-    });
-    const arc = Math.abs(turnTo(frontAngle(0), frontAngle(gym))) * ring.doors;
-    expect(frames * walkSpeed * 0.1).toBeGreaterThan(arc * 0.9);
-    expect(frames * walkSpeed * 0.1).toBeLessThan(arc * 1.2);
-    expect(walker.moving).toBe(false);
-    expect(walkTo(walker, frontAngle(park), 0.1)).toBe(false);
-    expect(walker.moving).toBe(true);
-  });
-});
-
-describe("what each spot offers", () => {
-  it("names the doors, the people and the rooms' spots, and says when one is shut", () => {
-    const road = onTheRoad();
-    const front = (at: number) => promptFor({ at, kind: "front" }, road);
-    expect(promptFor(null, road)).toBeNull();
-    expect(front(99)).toBeNull();
-    expect(front(0)).toEqual([townWords.goHome, true]);
-    expect(front(1)?.[0]).toContain("GM Café");
-    expect(front(frontOf("park", 0))?.[1]).toBe(true);
-    expect(front(frontOf("gym", 0))?.[0]).toContain(townWords.trainAt);
-    expect(front(frontOf("shuttle", 0))).toEqual([
-      townWords.shuttleLater,
-      false,
-    ]);
-    for (const kind of ["counter", "tv", "bed", "exit"] as const)
-      expect(promptFor({ kind }, road)?.[1]).toBe(true);
-    expect(promptFor({ at: 0, kind: "neighbour" }, road)?.[0]).toContain(
-      neighbourName(road, 0),
-    );
-    road.calm = 3;
-    expect(front(frontOf("park", 0))).toEqual([townWords.rested, false]);
-    road.phase = phase.gym;
-    expect(front(1)?.[1]).toBe(false);
-    road.week = 5;
-    expect(front(frontOf("gym", 0))).toEqual([townWords.gymsShut, false]);
-    expect(front(frontOf("shuttle", 0))).toEqual([townWords.shuttle, true]);
+    while (route.step(walker, 0.1) && frames < 2_000) frames += 1;
+    expect(walker.board).toBe(false);
+    const [x, z] = doorAt(frontOf("gym", 3));
+    expect(Math.hypot(walker.x - x, walker.z - z)).toBeLessThan(0.5);
+    route.to(walker, frontOf("park", 2));
+    route.stop(walker);
+    expect(route.going()).toBe(false);
+    expect(walker.board).toBe(false);
+    expect(walkTo(walker, x, z, 0.1)).toBe(true);
+    const [px, pz] = doorAt(frontOf("park", 2));
+    expect(walkTo(walker, px, pz, 0.1)).toBe(false);
   });
 
-  it("says how the days and the Flow streak are going, and finds the wrestler's hometown and neighbours", () => {
-    const road = onTheRoad();
-    expect(daysLine(road)).toContain(townWords.flowStreak);
-    road.flow = 1;
-    expect(daysLine(road)).toContain(townWords.flowReady);
-    expect(homeOf(road)).toBeGreaterThanOrEqual(0);
-    expect(neighbourName(road, 0)).not.toBe("");
-    expect(neighbourName(road, 99)).toBe("");
-    road.fighter = -5;
-    expect(homeOf(road)).toBe(0);
+  it("points the way north up, and picks the shortest walk among the places to go", () => {
+    expect(arrowTo(0, 0, [0, -5])).toBe("↑");
+    expect(arrowTo(0, 0, [5, 0])).toBe("→");
+    expect(arrowTo(0, 0, [-5, 5])).toBe("↙");
+    const park = frontOf("park", 0);
+    const [x, z] = doorAt(park);
+    const best = nearest(x, z, [frontOf("gym", 0), park, frontOf("store", 0)]);
+    expect(best.at).toBe(park);
   });
 });
