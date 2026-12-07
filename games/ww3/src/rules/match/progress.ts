@@ -1,4 +1,5 @@
 import {
+  grappleButton,
   groundReach,
   runReach,
   strikeReach,
@@ -128,7 +129,9 @@ function tieTick(match: MatchState, index: number, self: Wrestler): void {
     beginToss(match, self.other, index, kindIndex("armdrag"));
     return void emit(match, event.reversal, self.other);
   }
-  if (self.timer <= 0) finishTieUp(match, index);
+  // A throw asked for with Grapple goes as soon as the held one's chance to reverse has passed.
+  const asked = self.queued === grappleButton && self.timer <= tieUpTicks - 4;
+  if (self.timer <= 0 || asked) finishTieUp(match, index);
 }
 
 function tossTick(match: MatchState, index: number, self: Wrestler): void {

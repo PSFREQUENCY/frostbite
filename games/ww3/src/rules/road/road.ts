@@ -35,6 +35,13 @@ import {
   shopping,
   startDun,
 } from "./shop.ts";
+import {
+  breathPress,
+  breathTick,
+  meditate,
+  sleep,
+  streetChoice,
+} from "./flow.ts";
 import { booking, phase, type RoadState } from "./types.ts";
 
 // The Road's moves from one screen to the next. A choice is a number whose meaning depends on the screen: the wrestler on the first,
@@ -46,7 +53,9 @@ export function startRoad(seed: number): RoadState {
     bet: -1,
     booking: booking.none,
     boost: [0, 0, 0, 0, 0],
+    calm: 0,
     clout: 0,
+    day: 1,
     drill: null,
     dun: 0,
     ended: false,
@@ -54,6 +63,7 @@ export function startRoad(seed: number): RoadState {
     fated: false,
     fighter: -1,
     flags: 0,
+    flow: 0,
     gear: 0,
     gyms: 0,
     home: 0,
@@ -66,10 +76,12 @@ export function startRoad(seed: number): RoadState {
     passed: false,
     phase: phase.select,
     picks: -1,
+    resume: phase.story,
     rng: startState(seed),
     score: 0,
     stars: 0,
     stick: noStick,
+    streak: 0,
     street: false,
     tick: 0,
     undercard: [],
@@ -146,6 +158,9 @@ export function endRoad(road: RoadState): void {
 
 // A choice made on the screen the Road is on: refused when it is not one of that screen's.
 export function choose(road: RoadState, choice: number): string | null {
+  const onStreet = road.phase === phase.story || road.phase === phase.shop;
+  if (onStreet && (choice === meditate || choice === sleep))
+    return streetChoice(road, choice);
   switch (road.phase) {
     case phase.select:
       if (choice >= fateBase && choice < fateBase + fateSymbols) {
@@ -222,6 +237,7 @@ export function choose(road: RoadState, choice: number): string | null {
 // One tick of the Road: a drill or a match moves on; every other screen waits for a choice.
 function tickRoad(road: RoadState): void {
   road.tick += 1;
+  if (road.phase === phase.meditate) return breathTick(road);
   if (road.phase === phase.drill && road.drill !== null) {
     drillTick(road.drill);
     if (road.drill.tick < drillTicks) return;
@@ -247,7 +263,10 @@ export function roadTo(road: RoadState, tick: number): RoadState {
   if (road.tick >= tick) return road;
   const next = copyRoad(road);
   while (next.tick < tick) {
-    const live = next.phase === phase.drill || next.phase === phase.match;
+    const live =
+      next.phase === phase.drill ||
+      next.phase === phase.match ||
+      next.phase === phase.meditate;
     if (!live) {
       next.tick = tick;
       break;
@@ -264,6 +283,10 @@ export function stickOn(road: RoadState, direction: number): void {
 }
 
 export function pressOn(road: RoadState, button: number): string | null {
+  if (road.phase === phase.meditate && road.drill !== null) {
+    breathPress(road.drill);
+    return null;
+  }
   if (road.phase === phase.drill && road.drill !== null) {
     drillPress(road.drill, button, road.stick);
     return null;

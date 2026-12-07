@@ -151,6 +151,9 @@ describe("the Fate Gate's panel", () => {
       },
       onHover: (symbol) => hovered.push(symbol),
       onPick: (symbol) => picked.push(symbol),
+      onSelf: () => {
+        backs += 1;
+      },
     });
     for (const key of ["left", "up", "right", "down", "jump"]) gate.key(key);
     expect(gate.hover()).toBe(
@@ -232,7 +235,12 @@ describe("the Road's card", () => {
     for (const now of Object.values(phase)) {
       road.phase = now;
       const made = roadCard(road, cards);
-      if (now === phase.select || now === phase.match || now === phase.drill)
+      if (
+        now === phase.select ||
+        now === phase.match ||
+        now === phase.drill ||
+        now === phase.meditate
+      )
         continue;
       expect(made?.classList.contains("low")).toBe(true);
     }

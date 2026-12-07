@@ -16,6 +16,8 @@ export interface GateOptions {
   readonly onHover: (symbol: number) => void;
   readonly onPick: (symbol: number) => void;
   readonly onBack: () => void;
+  // Choosing a wrestler oneself instead.
+  readonly onSelf: () => void;
 }
 
 const across = 7;
@@ -49,7 +51,7 @@ export function createGatePanel(options: GateOptions): GatePanel {
   const actions = el("div", "actions");
   actions.append(
     button(words.back, options.onBack),
-    button(gateWords.pick, options.onBack, "choice"),
+    button(gateWords.pick, options.onSelf, "choice"),
   );
   root.append(
     el("h2", "", gateWords.title),

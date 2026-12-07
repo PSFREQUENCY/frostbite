@@ -9,6 +9,10 @@ import {
 import type { Drill } from "../rules/road/types.ts";
 import { event, mode, type MatchState } from "../rules/match/types.ts";
 import { bar, el, setBar } from "./dom.ts";
+import { breathView } from "./breath.ts";
+import { grappleTip, thrownBy } from "./grapple.ts";
+import { townWords } from "./town-words.ts";
+import { breathGym, breathTicks } from "../rules/road/flow.ts";
 import { danceWindow, studio } from "../rules/road/dance.ts";
 import {
   dances,
@@ -45,7 +49,8 @@ export function createHud(): Hud {
   let callLeft = 0;
   let lastShown = 0;
   const holding = el("p", "holding");
-  root.append(holding);
+  const tip = el("p", "grapple-tip");
+  root.append(holding, tip);
   const say = (text: string, hot = false): void => {
     call.textContent = text;
     call.className = hot ? "callout hot" : "callout";
@@ -79,6 +84,9 @@ export function createHud(): Hud {
         else if (kind === event.tap) say(`${who} taps out!`, true);
         else if (kind === event.elimination) say(`${who} is eliminated!`, true);
         else if (kind === event.bell) say("DING DING DING!", true);
+        else if (kind === event.slam) say(thrownBy(match, code % 16));
+        else if (kind === event.flow)
+          say(`${who}: ${townWords.flowEarned}!`, true);
         else chaos(kind, who);
       }
     },
@@ -88,11 +96,17 @@ export function createHud(): Hud {
       clock.textContent = "";
       call.textContent = "";
       holding.textContent = "";
+      tip.textContent = "";
       built = -1;
     },
     drill(drill, gym) {
       plates.replaceChildren();
       built = -1;
+      if (gym === breathGym) {
+        clock.textContent = `${townWords.meditate} · ${String(Math.max(0, Math.ceil((breathTicks - drill.tick) / 30)))}s`;
+        drillBox.replaceChildren(breathView(drill));
+        return;
+      }
       const left = Math.max(0, Math.ceil((drillTicks - drill.tick) / 30));
       clock.textContent = `${words.gyms[gym]?.[0] ?? ""} · ${String(left)}s · reps ${String(drill.score)}`;
       drillBox.replaceChildren();
@@ -179,6 +193,7 @@ export function createHud(): Hud {
         setBar(plate.children[3] ?? null, w.momentum / fullMomentum);
         plate.classList.toggle("ready", w.momentum >= fullMomentum);
         plate.classList.toggle("out", w.mode === mode.out);
+        plate.classList.toggle("flowing", w.flowing > 0);
       });
       const mine = match.wrestlers[0];
       const held =
@@ -187,6 +202,8 @@ export function createHud(): Hud {
         held === null || held === undefined
           ? ""
           : `${words.holding}: ${held[0]} · ${held[1]}`;
+      const tipped = grappleTip(match);
+      if (tip.textContent !== tipped) tip.textContent = tipped;
       const seconds = Math.floor(match.tick / 30);
       if (seconds !== lastShown) {
         lastShown = seconds;

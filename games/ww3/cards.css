@@ -136,3 +136,14 @@
 .card.low p {
   margin-block: 0.25rem;
 }
+/* Each answer on a card shows its number key. */
+.card .actions {
+  counter-reset: answer;
+}
+.card .actions button {
+  counter-increment: answer;
+}
+.card .actions button::before {
+  content: counter(answer) " · ";
+  opacity: 0.55;
+}

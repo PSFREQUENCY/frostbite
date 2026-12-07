@@ -1,4 +1,11 @@
-import { Group, Mesh, RingGeometry, Vector3 } from "three";
+import {
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  RingGeometry,
+  SphereGeometry,
+  Vector3,
+} from "three";
 
 import { roster, type Wrestler } from "../roster/index.ts";
 import { parseLook } from "../roster/looks.ts";
@@ -53,6 +60,8 @@ interface Extras {
   readonly hands: Group;
   readonly halo: Mesh;
   readonly coffin: Group;
+  // Flow State's shield of calm: a glowing sphere round the body.
+  readonly shield: Mesh;
 }
 
 export function createMatchView(world: Group, cast: Cast): MatchView {
@@ -68,8 +77,17 @@ export function createMatchView(world: Group, cast: Cast): MatchView {
     halo.rotation.x = -Math.PI / 2;
     const coffin = itemModel(item.coffin);
     coffin.scale.setScalar(3);
-    world.add(hands, halo, coffin);
-    const made = { coffin, halo, hands };
+    const shield = new Mesh(
+      new SphereGeometry(1.1, 24, 16),
+      new MeshBasicMaterial({
+        color: "#7ff0e0",
+        depthWrite: false,
+        opacity: 0.26,
+        transparent: true,
+      }),
+    );
+    world.add(hands, halo, coffin, shield);
+    const made = { coffin, halo, hands, shield };
     extras[index] = made;
     return made;
   };
@@ -120,6 +138,9 @@ export function createMatchView(world: Group, cast: Cast): MatchView {
         extra.halo.visible = w.armour > 0;
         extra.halo.position.set(shown.x, 0.03, shown.z);
         extra.halo.rotation.z = time * 2;
+        extra.shield.visible = w.flowing > 0;
+        extra.shield.position.set(shown.x, 1 + shown.lift, shown.z);
+        extra.shield.scale.setScalar(1 + Math.sin(time * 6) * 0.06);
         const rest = (resting.get(index) ?? -9) > time && w.mode === mode.down;
         extra.coffin.visible = rest;
         if (rest) extra.coffin.position.set(shown.x, 0.02, shown.z);

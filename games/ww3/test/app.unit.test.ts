@@ -1,31 +1,43 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 
+import { openingLength } from "../src/app-opening.ts";
 import { revealSeconds } from "../src/app.ts";
 import { noStick } from "../src/rules/constants.ts";
 import { phase } from "../src/rules/road/types.ts";
+import { gateWords } from "../src/ui/feed-words.ts";
 import { words } from "../src/ui/words.ts";
-import { driveApp, flush, type Driven } from "./support/app-driver.ts";
+import { openingCut } from "../src/view/opening.ts";
+import { driveApp, flush, walkOn, type Driven } from "./support/app-driver.ts";
 
-// The app's screens played in jsdom, as a player clicks and presses them: the title, the select screen, the Fate Gate and its reveal,
-// an exhibition from setup to the card after it, and a Road played start to finish by clicking what each card offers.
+// The app's screens played in jsdom, as a player clicks and presses them: the opening's flight to the Fate Gate, the title, the select
+// screen, fate's reveal, an exhibition from setup to the card after it, and a Road played start to finish, walking the hometown to each
+// gym and clicking what each card offers.
 
 const text = (driven: Driven): string => driven.ui.textContent ?? "";
 const leaving: readonly string[] = [words.back, words.home, words.again];
+const has = (driven: Driven, selector: string): boolean =>
+  driven.ui.querySelector(selector) !== null;
 
-// Plays on until the run is over: between live stretches it clicks the cards' choices by turns (never back or out), and while a match
-// or drill is live it steers round and mashes the buttons.
+// Plays on until the run is over: on the hometown's walking screens it walks to the next gym and goes in; between live stretches it
+// clicks the cards' choices by turns (never back or out); and while a match or drill is live it steers round and mashes the buttons.
 async function playOut(driven: Driven, limit: number): Promise<number> {
   let turn = 0;
   let roll = 99;
   for (let step = 0; step < limit && driven.finished.length === 0; step += 1) {
+    turn += 1;
+    if (driven.mode === "walk") {
+      walkOn(driven);
+      await flush();
+      driven.run(1);
+      continue;
+    }
     const choices = driven
       .buttons()
       .filter(
         (button) =>
           !button.disabled && !leaving.includes(button.textContent ?? ""),
       );
-    turn += 1;
     roll = (Math.imul(roll, 1_103_515_245) + 12_345) >>> 0;
     if (choices.length > 0) choices[(roll >>> 8) % choices.length]?.click();
     else {
@@ -39,26 +51,46 @@ async function playOut(driven: Driven, limit: number): Promise<number> {
 }
 
 describe("the app", () => {
-  it("opens on the title and walks the select screen with its keys", async () => {
+  it("opens with a flight over the hometown to the Fate Gate, which leads to the title and the select screen", () => {
     const driven = driveApp(null);
+    driven.run(1);
+    expect(has(driven, ".opening.stage0")).toBe(true);
+    driven.run(Math.ceil(openingCut * 5) + 1);
+    expect(has(driven, ".opening.stage1")).toBe(true);
+    driven.run(Math.ceil((openingLength - openingCut) * 5) + 1);
+    expect(has(driven, ".gate")).toBe(true);
+    driven.app.key("back");
     driven.run(1);
     expect(text(driven)).toContain(words.road);
     driven.app.key("enter");
     driven.run(1);
-    expect(driven.ui.querySelector(".detail")).not.toBeNull();
+    expect(has(driven, ".detail")).toBe(true);
     for (const key of ["right", "right", "left", "down", "up", "back"])
       driven.app.key(key);
     driven.run(1);
-    expect(text(driven)).toContain(words.road);
-    await flush();
+    expect(has(driven, ".gate")).toBe(true);
+    expect(driven.click(gateWords.pick)).toBe(true);
+    driven.run(1);
+    expect(has(driven, ".detail")).toBe(true);
   });
 
-  it("lets fate choose at the gate, plays the reveal, and starts a Road there", async () => {
+  it("skips the opening by a key or a press", () => {
+    for (const skip of [
+      (driven: Driven) => driven.app.key("left"),
+      (driven: Driven) => driven.app.press(1),
+    ]) {
+      const driven = driveApp(null);
+      driven.run(1);
+      skip(driven);
+      driven.run(1);
+      expect(has(driven, ".gate")).toBe(true);
+    }
+  });
+
+  it("lets fate choose at the gate, plays the reveal, and starts a Road in the hometown", async () => {
     const driven = driveApp(null);
     driven.run(1);
-    expect(driven.click(words.road)).toBe(true);
-    driven.run(1);
-    expect(driven.click(/fate/i)).toBe(true);
+    driven.app.key("enter");
     driven.run(1);
     for (const key of ["right", "down", "left", "up"]) driven.app.key(key);
     driven.app.key("enter");
@@ -69,11 +101,13 @@ describe("the app", () => {
     driven.run(2);
     expect(driven.roads.at(-1)?.phase).toBe(phase.story);
     expect(driven.roads.at(-1)?.fated).toBe(true);
+    expect(has(driven, ".explore")).toBe(true);
+    expect(driven.mode).toBe("walk");
   });
 
-  it("lets fate pick an exhibition wrestler too, and the gate can be left", async () => {
+  it("lets fate pick an exhibition wrestler too, and the gate can be left", () => {
     const driven = driveApp(null);
-    driven.run(1);
+    driven.title();
     driven.click(words.exhibition);
     driven.run(1);
     expect(driven.buttons().length).toBeGreaterThan(3);
@@ -83,8 +117,14 @@ describe("the app", () => {
     driven.run(1);
     driven.app.key("back");
     driven.run(1);
+    expect(driven.buttons().some((b) => b.textContent === words.fight)).toBe(
+      true,
+    );
+    driven.click(/change/i);
+    driven.run(1);
     driven.click(/fate/i);
     driven.run(1);
+    driven.app.key("enter");
     driven.app.key("enter");
     driven.run(Math.ceil(revealSeconds * 5) + 2);
     expect(
@@ -92,42 +132,50 @@ describe("the app", () => {
     ).toBe(true);
   });
 
-  it("skips an entrance and fate's reveal by a key or a press, and ignores presses when nothing is live", async () => {
+  it("picks a card's answers by their numbers", () => {
+    const driven = driveApp(null);
+    driven.title();
+    driven.app.key("2");
+    driven.run(1);
+    expect(driven.buttons().some((b) => b.textContent === words.fight)).toBe(
+      true,
+    );
+    driven.app.key("9");
+    driven.run(1);
+    expect(text(driven)).not.toContain(words.road);
+  });
+
+  it("cuts an entrance short by a key or a press, and ignores presses when nothing is live", async () => {
     const driven = driveApp(null, 21, true);
     driven.run(1);
     driven.app.press(0);
-    driven.app.key("left");
-    driven.click(words.road);
-    driven.run(1);
-    driven.click(/fate/i);
     driven.run(1);
     driven.app.press(0);
     driven.app.key("enter");
     await flush();
     driven.run(1);
-    driven.app.press(1);
+    driven.app.key("enter");
     driven.run(1);
     expect(driven.roads.at(-1)?.phase).toBe(phase.story);
-    driven.app.key("left");
-    // On through the week's cards to the first match's entrance, which a key cuts short.
-    let skipped = false;
-    for (let step = 0; step < 400 && !skipped; step += 1) {
-      if (driven.ui.querySelector(".banner") !== null) {
-        driven.app.key("enter");
+    let cut = 0;
+    for (let step = 0; step < 400 && cut < 2; step += 1) {
+      if (has(driven, ".banner")) {
+        if (cut === 0) driven.app.key("enter");
+        else driven.app.press(2);
+        cut += 1;
         driven.run(1);
-        driven.app.press(2);
-        skipped = true;
-      } else driven.buttons()[0]?.click();
+      } else if (driven.mode === "walk") walkOn(driven);
+      else driven.buttons()[0]?.click();
       await flush();
       driven.run(1);
     }
-    expect(skipped).toBe(true);
+    expect(cut).toBe(2);
     expect(driven.sounds.length).toBeGreaterThan(0);
   });
 
   it("plays an exhibition from its setup to the card after it, and again", async () => {
     const driven = driveApp(null, 11);
-    driven.run(1);
+    driven.title();
     driven.click(words.exhibition);
     driven.run(1);
     for (const label of [/Triple/, /Ladder/, /Singles/, /No stipulation/])
@@ -153,10 +201,12 @@ describe("the app", () => {
     ).toBe(true);
   });
 
-  it("plays a whole Road through its cards, from the select screen to the card after the Main Event", async () => {
+  it("plays a whole Road, walking the hometown to each gym, from the select screen to the card after the Main Event", async () => {
     const driven = driveApp(null, 3);
-    driven.run(1);
+    driven.title();
     driven.click(words.road);
+    driven.run(1);
+    driven.click(gateWords.pick);
     driven.run(1);
     driven.click(words.choose);
     await flush();

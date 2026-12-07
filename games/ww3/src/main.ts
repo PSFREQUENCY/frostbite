@@ -20,6 +20,7 @@ import {
 import { roster } from "./roster/index.ts";
 import { exhibitionMilestoneBits } from "./rules/exhibition.ts";
 import { roadMilestones } from "./rules/road/flags.ts";
+import { createStats } from "./ui/stats.ts";
 import { createBadges } from "./ui/badges.ts";
 import { createHud } from "./ui/hud.ts";
 import { createReceipts } from "./ui/receipts.ts";
@@ -54,7 +55,7 @@ const status = element("status", "p");
 const note = element("note", "p");
 const canvas = element("screen", "canvas");
 const ui = element("ui", "div");
-const pad = element("pad", "div");
+const pad = element("moves", "div");
 const startButton = element("start", "button");
 const pauseButton = element("pause", "button");
 const earnedList = element("earned", "ul");
@@ -114,6 +115,9 @@ function listEarned(ids: readonly string[]): void {
 }
 
 const earnedNow: string[] = [];
+// The stats at the side of the picture, with a sound as one rises.
+const stats = createStats(() => sound.sfx("power"));
+arena.append(stats.root);
 const receipts = createReceipts(money, receipt, (gain) =>
   sound.sfx(gain ? "coinIn" : "coinOut"),
 );
@@ -125,8 +129,14 @@ const hands = createHands(window, {
   press: (button) => app.press(button),
 });
 hands.pad(pad);
+// A click or tap on the picture gives the game the keyboard, so the keys work in a framed page too.
+arena.addEventListener("pointerdown", () => window.focus());
 const app = createApp({
   bling: (fighter) => saved.bling[fighter] ?? 0,
+  controls(mode) {
+    pad.classList.toggle("fight", mode === "fight");
+    pad.classList.toggle("walk", mode === "walk");
+  },
   earned(id) {
     earnedNow.push(id);
     listEarned(earnedNow);
@@ -159,6 +169,7 @@ const app = createApp({
     money.textContent =
       road === null ? "" : `$DUN ${road.dun.toLocaleString("en-US")}`;
     receipts.show(road, time);
+    stats.update(road, !live);
   },
   music(fighter) {
     const wrestler = fighter === null ? undefined : roster[fighter];

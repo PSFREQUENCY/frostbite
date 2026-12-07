@@ -1,41 +1,64 @@
 import {
-  BoxGeometry,
+  CircleGeometry,
   CylinderGeometry,
   Group,
   Mesh,
   MeshBasicMaterial,
+  OctahedronGeometry,
   PlaneGeometry,
+  RingGeometry,
+  SphereGeometry,
 } from "three";
 
-import { lettering, paintedTexture } from "../canvas.ts";
+import {
+  doorAt,
+  frontAngle,
+  frontOf,
+  fronts,
+  frontSpan,
+  ring,
+  toRing,
+} from "../../world/street.ts";
 import { clay, glow, metal, ownClay } from "../clay.ts";
 import { createFolk, type Path } from "../folk.ts";
 import type { Tape } from "../vhs.ts";
-import { storeNames } from "./stores.ts";
+import {
+  archShape,
+  createSpire,
+  curvedWall,
+  faceIn,
+  neonSign,
+  tower,
+} from "./architecture.ts";
+import { createPark, createTrees, ringTrees } from "./nature.ts";
+import { createTraffic } from "./traffic.ts";
 
-// The wrestler's hometown at night, alive: a high street of painted shopfronts under flickering neon (the GM Café, the Mempool Arcade,
-// the Drip Shop, the Tape Rental with a wall of nine TVs all playing TAPE-369, Block Realty), street lamps, a billboard for the big
-// show, townsfolk walking the pavements and stopping at the windows, and hover-cars gliding down the road. Each hometown paints the
-// street its own colours.
+// The wrestler's hometown at night, alive and walkable all the way round: a ring boulevard of soft, curved, futuristic fronts under
+// flickering neon (home, the GM Café, the Mempool Arcade, the Drip Shop, the Tape Rental with nine TVs all playing TAPE-369, Block
+// Realty, Hodl Park, the four gyms and the Genesis Shuttle), each with an arched door, round windows, and towers like stones stood
+// on end behind it; a gold beacon spins over the doors that move the week on. In the middle, the plaza and its spire wound with light.
+// Trees everywhere, lamps round the pavement, townsfolk walking it, and traffic of every kind going round overhead. Each hometown
+// paints its fronts its own colours.
 
 export interface Town {
   readonly group: Group;
   // Which hometown's colours (the rules' home number).
   set(home: number): void;
+  // Which fronts (by number in `fronts`) carry a beacon.
+  light(lit: readonly number[]): void;
   update(time: number): void;
 }
 
-const signs = storeNames;
-
-// The pavement's walkers: up and down the shopfronts, some stopping a while at a window.
-const walkers: readonly Path[] = Array.from({ length: 26 }, (_, index) => {
-  const lane = index % 3 === 0 ? -5.2 : index % 3 === 1 ? -4.2 : -3.7;
-  const from = -15 + ((index * 7) % 13);
+// The walkers: short stretches of the outer and inner pavements, there and back, some stopping a while.
+const walkers: readonly Path[] = Array.from({ length: 40 }, (_, index) => {
+  const outer = index % 3 !== 0;
+  const radius = outer ? ring.doors - 1 - (index % 2) * 0.7 : ring.plaza + 1.1;
+  const angle = index * 0.61;
   return {
-    from: [from, lane],
+    from: toRing(angle, radius),
     pause: index % 4 === 0 ? 5 : 1.2,
     speed: 0.7 + (index % 5) * 0.18,
-    to: [from + 8 + (index % 6) * 2, lane + (index % 4 === 0 ? -0.4 : 0)],
+    to: toRing(angle + (outer ? 0.28 : 0.45), radius),
   };
 });
 const tints = [
@@ -47,141 +70,193 @@ const tints = [
   "#1f4a4a",
   "#5a4a1f",
 ] as const;
+const rings = ["#7ff0e0", "#ff7ab0", "#f2c74a", "#c9b6ff"] as const;
+const doorGlow = {
+  gym: "#ff5a4a",
+  home: "#ffd27a",
+  park: "#7ff0e0",
+  shuttle: "#7ff0e0",
+  store: "#ffb0d8",
+} as const;
 
-function neon(text: string, colour: string): Mesh {
-  const texture = paintedTexture(256, 64, (ink, width, height) => {
-    ink.fillStyle = "#0b0716";
-    ink.fillRect(0, 0, width, height);
-    lettering(
-      ink,
-      text,
-      width / 2,
-      height / 2,
-      30,
-      colour,
-      "Impact, sans-serif",
-    );
-  });
-  return new Mesh(
-    new PlaneGeometry(2.6, 0.65),
-    new MeshBasicMaterial({ color: "#ffffff", fog: false, map: texture }),
-  );
-}
+// A part flat on the ground, facing up.
+const flat = <T extends Mesh>(part: T, y: number): T => {
+  part.rotation.x = -Math.PI / 2;
+  part.position.y = y;
+  part.receiveShadow = true;
+  return part;
+};
 
 export function createTown(tapes: readonly Tape[]): Town {
   const group = new Group();
-  const street = new Mesh(
-    new PlaneGeometry(40, 30),
-    clay("#26222c", { prints: 0.05 }),
-  );
-  street.rotation.x = -Math.PI / 2;
-  street.receiveShadow = true;
-  group.add(street);
-  const walk = new Mesh(
-    new BoxGeometry(40, 0.15, 3),
-    clay("#4a4650", { prints: 0.05 }),
-  );
-  walk.position.set(0, 0.07, -4.5);
-  group.add(walk);
-  const folk = createFolk(walkers, 5);
-  group.add(folk.mesh);
-  const cars = [0, 1, 2].map((at) => {
-    const car = new Group();
-    const body = new Mesh(
-      new BoxGeometry(2.2, 0.5, 1),
-      ownClay(["#e0464a", "#3fb4e8", "#f2c74a"][at] ?? "#e0464a", {
-        prints: 0.03,
-      }),
+  const ground = (
+    inner: number,
+    outer: number,
+    colour: string,
+    y: number,
+  ): Mesh =>
+    flat(
+      new Mesh(
+        new RingGeometry(inner, outer, 120),
+        clay(colour, { prints: 0.05 }),
+      ),
+      y,
     );
-    const canopy = new Mesh(new BoxGeometry(1, 0.4, 0.8), glow("#9fdcff", 0.8));
-    canopy.position.set(-0.2, 0.42, 0);
-    const under = new Mesh(new BoxGeometry(1.8, 0.05, 0.8), glow("#ff7ab0", 2));
-    under.position.y = -0.3;
-    car.add(body, canopy, under);
-    group.add(car);
-    return car;
-  });
+  group.add(
+    flat(
+      new Mesh(new CircleGeometry(60, 64), clay("#26222c", { prints: 0.05 })),
+      0,
+    ),
+    ground(ring.doors - 2.4, ring.facade + 0.2, "#4a4650", 0.02),
+    ground(ring.plaza, ring.plaza + 2.4, "#4a4650", 0.02),
+    flat(
+      new Mesh(
+        new CircleGeometry(ring.plaza, 64),
+        clay("#5a5468", { prints: 0.08 }),
+      ),
+      0.02,
+    ),
+    flat(
+      new Mesh(
+        new RingGeometry(ring.lane - 0.06, ring.lane + 0.06, 120),
+        glow("#7ff0e0", 0.8),
+      ),
+      0.03,
+    ),
+  );
+  const folk = createFolk(walkers, 5);
+  const trees = createTrees(ringTrees(), 2);
+  const spire = createSpire();
+  const traffic = createTraffic();
+  group.add(folk.mesh, trees.group, spire.group, traffic.group);
   const neons: Mesh[] = [];
-  const paints = signs.map((_, at) =>
+  const beacons: Mesh[] = [];
+  const growing: { update(time: number): void }[] = [trees, spire, traffic];
+  const paints = fronts.map((_, at) =>
     ownClay(tints[at % tints.length] ?? "#3a1f5a", { prints: 0.06 }),
   );
-  signs.forEach((text, at) => {
-    const x = -12 + at * 5.6;
-    const front = new Mesh(new BoxGeometry(5.4, 7 + (at % 3), 3), paints[at]);
-    front.position.set(x, (7 + (at % 3)) / 2, -7.5);
-    front.castShadow = true;
-    group.add(front);
-    const sign = neon(text, at % 2 === 0 ? "#ff7ab0" : "#7ff0e0");
-    sign.position.set(x, 4.2, -5.98);
-    group.add(sign);
-    neons.push(sign);
-    if (text === "TAPE RENTAL") return;
-    const window = new Mesh(
-      new PlaneGeometry(3.6, 2),
-      glow(at % 2 === 0 ? "#ffd27a" : "#9fd8ff", 0.7),
+  const place = (
+    part: Mesh,
+    angle: number,
+    radius: number,
+    y: number,
+  ): void => {
+    const [x, z] = toRing(angle, radius);
+    part.position.set(x, y, z);
+    faceIn(part, angle);
+    group.add(part);
+  };
+  fronts.forEach((front, at) => {
+    const angle = frontAngle(at);
+    const paint = paints[at] ?? ownClay("#3a1f5a");
+    const beacon = new Mesh(new OctahedronGeometry(0.32), glow("#f2c74a", 3));
+    const [bx, bz] = doorAt(at);
+    beacon.position.set(bx, 3.4, bz);
+    beacon.visible = false;
+    group.add(beacon);
+    beacons.push(beacon);
+    const sign = neonSign(
+      front.sign,
+      at % 2 === 0 ? "#ff7ab0" : "#7ff0e0",
+      4.2,
     );
-    window.position.set(x, 1.6, -5.98);
-    group.add(window);
+    neons.push(sign);
+    if (front.kind === "park") {
+      const park = createPark(angle, frontSpan);
+      group.add(park.group);
+      growing.push(park);
+      place(sign, angle, ring.facade + 0.5, 3);
+      return;
+    }
+    const tall = 6.5 + (at % 3) * 1.5;
+    group.add(curvedWall(angle, frontSpan, ring.facade, tall, paint));
+    place(sign, angle, ring.facade - 0.08, 3.75);
+    const wide = front.kind === "shuttle";
+    place(
+      new Mesh(archShape(wide ? 3 : 2, 2.9), glow(doorGlow[front.kind], 1.4)),
+      angle,
+      ring.facade - 0.05,
+      0,
+    );
+    place(
+      new Mesh(
+        archShape(wide ? 2.6 : 1.6, 2.6),
+        clay("#120a1c", { prints: 0 }),
+      ),
+      angle,
+      ring.facade - 0.07,
+      0.02,
+    );
+    for (const side of [-1, 1]) {
+      if (front.kind === "store" && front.which === 3 && side < 0) continue;
+      const window = new Mesh(
+        new CircleGeometry(0.9, 24),
+        glow(at % 2 === 0 ? "#ffd27a" : "#9fd8ff", 0.7),
+      );
+      place(window, angle + side * 0.11, ring.facade - 0.08, 2.4);
+    }
+    const [tx, tz] = toRing(
+      angle + ((at % 2) - 0.5) * 0.12,
+      ring.facade + 4 + (at % 3),
+    );
+    group.add(
+      tower(
+        tx,
+        tz,
+        tall + 6 + (at % 4) * 4,
+        paint,
+        rings[at % rings.length] ?? "#7ff0e0",
+      ),
+    );
   });
-  // The electronics shop window: a wall of nine TVs.
+  // The Tape Rental's window: a wall of nine TVs left of its door.
+  const rental = frontAngle(frontOf("store", 3)) - 0.12;
   for (let row = 0; row < 3; row += 1)
     for (let col = 0; col < 3; col += 1) {
-      const tape = tapes[(row + col) % tapes.length];
-      const set = new Mesh(new BoxGeometry(0.95, 0.75, 0.3), metal("#18181c"));
-      set.position.set(4.8 + (col - 1) * 1.05, 0.8 + row * 0.85, -5.7);
-      group.add(set);
+      const turn = rental + (col - 1) * 0.045;
+      const set = new Mesh(new SphereGeometry(0.5, 12, 8), metal("#18181c"));
+      set.scale.set(1, 0.8, 0.4);
+      place(set, turn, ring.facade - 0.3, 0.8 + row * 0.85);
       const screen = new Mesh(
-        new PlaneGeometry(0.82, 0.62),
+        new PlaneGeometry(0.72, 0.56),
         new MeshBasicMaterial({
           color: "#ffffff",
           fog: false,
-          map: tape?.texture ?? null,
+          map: tapes[(row + col) % tapes.length]?.texture ?? null,
         }),
       );
-      screen.position.set(set.position.x, set.position.y, -5.54);
-      group.add(screen);
+      place(screen, turn, ring.facade - 0.52, 0.8 + row * 0.85);
     }
-  for (const x of [-9, -3, 3, 9]) {
-    const pole = new Mesh(
-      new CylinderGeometry(0.06, 0.08, 4.2, 8),
-      metal("#3a3f4a"),
-    );
-    pole.position.set(x, 2.1, -3.2);
-    group.add(pole);
-    const lamp = new Mesh(
-      new CylinderGeometry(0.25, 0.12, 0.3, 10),
-      glow("#ffe2a8", 2.4),
-    );
-    lamp.position.set(x, 4.25, -3.2);
-    group.add(lamp);
-  }
-  const billboard = paintedTexture(512, 256, (ink, width, height) => {
-    ink.fillStyle = "#1a0a2a";
-    ink.fillRect(0, 0, width, height);
-    lettering(ink, "WW3", width / 2, height / 2 - 30, 110, "#f2c74a");
-    lettering(ink, "GENESIS MANIA", width / 2, height / 2 + 70, 44, "#efe3c8");
+  // Lamps flanking every door, against the fronts, clear of the walk.
+  fronts.forEach((_, at) => {
+    for (const side of [-1, 1]) {
+      const [x, z] = toRing(frontAngle(at) + side * 0.2, ring.facade - 0.6);
+      const pole = new Mesh(
+        new CylinderGeometry(0.06, 0.08, 4.2, 8),
+        metal("#3a3f4a"),
+      );
+      pole.position.set(x, 2.1, z);
+      const light = new Mesh(
+        new SphereGeometry(0.28, 12, 10),
+        glow("#ffe2a8", 2.4),
+      );
+      light.position.set(x, 4.3, z);
+      group.add(pole, light);
+    }
   });
-  const board = new Mesh(
-    new PlaneGeometry(7, 3.5),
-    new MeshBasicMaterial({ color: "#ffffff", fog: false, map: billboard }),
-  );
-  board.position.set(-2, 11.5, -9);
-  group.add(board);
   return {
     group,
+    light(lit) {
+      beacons.forEach((beacon, at) => {
+        beacon.visible = lit.includes(at);
+      });
+    },
     update(time) {
       folk.update(time);
-      cars.forEach((car, at) => {
-        const span = 44;
-        const x =
-          ((((time * (5 + at * 2) + at * 15) % span) + span) % span) - span / 2;
-        const toward = at % 2 === 0 ? 1 : -1;
-        car.position.set(
-          toward * x,
-          1.4 + Math.sin(time * 2 + at) * 0.12,
-          -2.9 + at * 0.45,
-        );
-        car.rotation.y = toward > 0 ? 0 : Math.PI;
+      for (const part of growing) part.update(time);
+      beacons.forEach((beacon, at) => {
+        beacon.position.y = 3.4 + Math.sin(time * 3 + at) * 0.18;
+        beacon.rotation.y = time * 2;
       });
       // A sign now and then stutters, the way old neon does.
       neons.forEach((sign, at) => {

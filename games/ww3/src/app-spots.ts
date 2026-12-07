@@ -1,0 +1,74 @@
+import { roster } from "./roster/index.ts";
+import { homes } from "./rules/fighter-types.ts";
+import { flowDays, perDay } from "./rules/road/flow.ts";
+import { phase, type RoadState } from "./rules/road/types.ts";
+import { storeWords } from "./ui/feed-words.ts";
+import { townWords } from "./ui/town-words.ts";
+import { words } from "./ui/words.ts";
+import { fronts, type Spot } from "./world/street.ts";
+
+// What each spot in the hometown offers on the Road as it stands: the words on the use button and whether it can be used now; and
+// the neighbours' names, and the line that says how the days and the Flow streak are going.
+
+export const homeOf = (road: RoadState): number =>
+  Math.max(
+    0,
+    homes.findIndex((home) => home === roster[road.fighter]?.fighter.home),
+  );
+
+export function neighbourName(road: RoadState, at: number): string {
+  const home = homes[homeOf(road)];
+  const neighbours = roster.filter(
+    (w) =>
+      w.fighter.tier !== "npc" &&
+      w.fighter.home === home &&
+      w.fighter.index !== road.fighter,
+  );
+  return neighbours[at]?.name ?? "";
+}
+
+export function promptFor(
+  spot: Spot | null,
+  road: RoadState,
+): readonly [string, boolean] | null {
+  if (spot === null) return null;
+  if (spot.kind === "neighbour")
+    return [`${townWords.talk} ${neighbourName(road, spot.at)}`, true];
+  if (spot.kind === "counter") return [townWords.counter, true];
+  if (spot.kind === "tv") return [townWords.tv, true];
+  if (spot.kind === "bed") return [townWords.sleep, true];
+  if (spot.kind === "exit") return [townWords.out, true];
+  const front = fronts[spot.at];
+  if (front === undefined) return null;
+  const finale = road.week >= 5;
+  if (front.kind === "home") return [townWords.goHome, true];
+  if (front.kind === "park")
+    return road.calm >= perDay
+      ? [townWords.rested, false]
+      : [
+          `${townWords.meditate} · ${String(road.calm)}/${String(perDay)} ${townWords.calmToday}`,
+          true,
+        ];
+  if (front.kind === "store") {
+    const name = storeWords[front.which]?.[0] ?? front.sign;
+    return road.phase === phase.gym
+      ? [`${name}: ${townWords.storesShut}`, false]
+      : [`${townWords.enter} ${name}`, true];
+  }
+  if (front.kind === "gym")
+    return finale
+      ? [townWords.gymsShut, false]
+      : [
+          `${townWords.trainAt} ${words.gyms[front.which]?.[0] ?? front.sign}`,
+          true,
+        ];
+  return finale ? [townWords.shuttle, true] : [townWords.shuttleLater, false];
+}
+
+// The day, today's calm and the Flow streak (or that Flow State is ready).
+export function daysLine(road: RoadState): string {
+  const today = `${townWords.day} ${String(road.day)} · ${townWords.calm} ${String(road.calm)}/${String(perDay)}`;
+  return road.flow === 1
+    ? `${today} · ${townWords.flowReady}`
+    : `${today} · ${townWords.flowStreak} ${String(road.streak)}/${String(flowDays)}`;
+}

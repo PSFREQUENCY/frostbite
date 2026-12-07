@@ -18,6 +18,12 @@ import {
 import { fateBase } from "../../src/rules/fate.ts";
 import { danceWindow, studio } from "../../src/rules/road/dance.ts";
 import { cueOpen, liftAt, liftHalfWidth } from "../../src/rules/road/drills.ts";
+import {
+  breathAt,
+  meditate,
+  perDay,
+  sleep,
+} from "../../src/rules/road/flow.ts";
 import { buy, enterShop, shopping } from "../../src/rules/road/shop.ts";
 import { roadTo } from "../../src/rules/road/road.ts";
 import { affordable, noBet } from "../../src/rules/road/settle.ts";
@@ -43,6 +49,8 @@ export interface RoadPlan {
   readonly flyer?: boolean;
   // Drill presses land on one chance in this many.
   readonly drillEvery?: number;
+  // Days to meditate three times and sleep, in the first week, before anything else (six earn Flow State).
+  readonly meditateDays?: number;
   readonly stopAt?: number;
 }
 
@@ -88,6 +96,8 @@ function choiceFor(state: RoadState, plan: RoadPlan): number {
         ? idOf(plan.fighter)
         : fateBase + plan.fate;
     case phase.story:
+      if (state.week === 1 && state.day <= (plan.meditateDays ?? 0))
+        return state.calm < perDay ? meditate : sleep;
       return wants(state, plan) === null ? 0 : enterShop;
     case phase.shop:
       return wants(state, plan) ?? shopping.leave;
@@ -137,7 +147,11 @@ export function playRoad(seed: number, plan: RoadPlan): Played {
   };
   let turn = 0;
   while (!state.ended && state.tick < (plan.stopAt ?? 60_000)) {
-    if (state.phase === phase.drill) {
+    if (state.phase === phase.meditate && state.drill !== null) {
+      // A press as each breath turns.
+      if (state.drill.tick === breathAt(state.drill.at)) play({ button: 0 });
+      state = roadTo(state, state.tick + 1);
+    } else if (state.phase === phase.drill) {
       const move = drillPlay(state, plan);
       if (move !== null) play(move);
       state = roadTo(state, state.tick + 1);

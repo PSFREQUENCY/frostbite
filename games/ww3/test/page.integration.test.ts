@@ -16,8 +16,12 @@ describe("the page's keys, pause and sound", () => {
     return { audio, press, stored, window };
   };
 
-  it("opens the select screen on Enter and walks it with the arrows", async () => {
+  it("skips the opening on Enter, leaves the gate on Escape, opens the select screen on Enter and walks it with the arrows", async () => {
     const { press, window } = await driver();
+    press("Enter");
+    await settle(100);
+    press("Escape");
+    await settle(100);
     press("Enter");
     await settle(100);
     const name = () => window.document.querySelector(".detail h3")?.textContent;
@@ -41,14 +45,15 @@ describe("the page's keys, pause and sound", () => {
   });
 
   it("clicks its picks with a sound", async () => {
-    const { audio, window } = await driver();
+    const { audio, press, window } = await driver();
     window.dispatchEvent(new window.PointerEvent("pointerdown"));
+    press("Enter");
     await settle(50);
     const before = audio.oscillators.length;
-    const road = [...window.document.querySelectorAll("button")].find(
-      (button) => button.textContent === "Road to Genesis Mania",
+    const own = [...window.document.querySelectorAll("button")].find(
+      (button) => button.textContent === "Choose your own wrestler",
     );
-    road?.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+    own?.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
     await settle(100);
     const choose = [...window.document.querySelectorAll("button")].find(
       (button) => button.textContent === "Choose",

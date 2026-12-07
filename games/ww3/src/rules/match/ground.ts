@@ -67,12 +67,13 @@ export function startHold(
   index: number,
   target: number,
   finishing: boolean,
+  kind = -1,
 ): void {
   const self = pair(match, index, target, mode.holding, mode.held);
   const victim = wrestlerAt(match, target);
   if (self === null || victim === null) return;
   self.finishing = finishing;
-  self.move = finishing ? self.finisher : self.hold;
+  self.move = finishing ? self.finisher : kind >= 0 ? kind : self.hold;
   self.pressure = finishing ? Math.floor((tapAt(victim) * 2) / 5) : 0;
 }
 

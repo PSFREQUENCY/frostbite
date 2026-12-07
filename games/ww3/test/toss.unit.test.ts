@@ -56,7 +56,7 @@ const kinds = (match: MatchState): number[] =>
   match.events.map((code) => Math.floor(code / 16));
 
 describe("the throws", () => {
-  it("throw the signature toward the rival, whip away, and suplex otherwise", () => {
+  it("throw the signature toward the rival, whip away, and suplex with no push", () => {
     const toward = tied();
     const you = toward.wrestlers[0];
     if (you === undefined) throw new Error("no wrestler");
@@ -73,14 +73,13 @@ describe("the throws", () => {
     expect(away.wrestlers[1]?.mode).toBe(mode.whipped);
     expect(kinds(away)).toContain(event.whip);
 
-    for (const stick of [2, 8]) {
-      const side = tied();
-      const sideYou = side.wrestlers[0];
-      if (sideYou === undefined) throw new Error("no wrestler");
-      sideYou.stick = stick;
-      finishTieUp(side, 0);
-      expect(sideYou.move).toBe(kindIndex("suplex"));
-    }
+    const none = tied();
+    const noneYou = none.wrestlers[0];
+    if (noneYou === undefined) throw new Error("no wrestler");
+    noneYou.stick = 8;
+    noneYou.pow = 12;
+    finishTieUp(none, 0);
+    expect(noneYou.move).toBe(kindIndex("suplex"));
   });
 
   it("are reversed into an arm drag when the rival is too heavy, and by the held one's own reversal", () => {

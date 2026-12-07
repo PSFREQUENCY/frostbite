@@ -114,6 +114,7 @@ export function useItem(
 export function itemsTick(match: MatchState): void {
   match.wrestlers.forEach((wrestler, index) => {
     if (wrestler.armour > 0) wrestler.armour -= 1;
+    if (wrestler.flowing > 0) wrestler.flowing -= 1;
     if (wrestler.mode !== mode.idle || wrestler.item >= 0) return;
     const at = match.items.findIndex(({ x, z }) =>
       within(wrestler.x, wrestler.z, x, z, itemReach),

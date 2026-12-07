@@ -1,4 +1,10 @@
-import { bufferTicks, grappleButton, noStick } from "../constants.ts";
+import {
+  bufferTicks,
+  grappleButton,
+  noStick,
+  specialButton,
+  tieUpTicks,
+} from "../constants.ts";
 import { kindIndex } from "../kinds.ts";
 import { think } from "./ai.ts";
 import { act } from "./attack.ts";
@@ -11,7 +17,9 @@ import { itemsTick } from "./items.ts";
 import { gweiRopes, separate, walk } from "./locomotion.ts";
 import { progress } from "./progress.ts";
 import { emit, isOut, wrestlerAt } from "./shared.ts";
-import { beginToss, reverseTieUp } from "./toss.ts";
+import { clinchStrike } from "./clinch.ts";
+import { canFlow, enterFlow } from "./flow.ts";
+import { beginToss, reverseTieUp, startFinisher } from "./toss.ts";
 import { event, mode, type MatchState } from "./types.ts";
 
 // One tick of a match, and what the player's stick and buttons do to it. Everything changes a copy: the state handed in is never
@@ -98,6 +106,15 @@ export function withButton(
     button === grappleButton &&
     next.tick >= self.reverseFrom &&
     next.tick <= self.reverseUntil;
+  // Flow State lifts a downed wrestler straight back up.
+  if (
+    self.mode === mode.down &&
+    button === specialButton &&
+    canFlow(next, index)
+  ) {
+    enterFlow(next, index);
+    return next;
+  }
   switch (self.mode) {
     case mode.pinned:
     case mode.held:
@@ -108,6 +125,16 @@ export function withButton(
       break;
     case mode.tieHeld:
       if (reversal) reverseTieUp(next, index);
+      break;
+    // In the clinch: Strike knees the rival, Grapple throws as soon as the reversal window has passed, Special with full momentum goes
+    // straight to the finisher.
+    case mode.tieLead:
+      if (button === grappleButton) {
+        self.queued = grappleButton;
+        self.queuedUntil = next.tick + tieUpTicks;
+      } else if (button === specialButton && self.momentum >= 1_000)
+        startFinisher(next, index, self.other);
+      else clinchStrike(next, index);
       break;
     case mode.tossed:
       if (reversal && self.other >= 0) {

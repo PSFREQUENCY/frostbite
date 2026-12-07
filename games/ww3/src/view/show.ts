@@ -27,6 +27,7 @@ import { createGate, type Gate } from "./scenes/gate.ts";
 import { createHome, type Home } from "./scenes/home.ts";
 import { createTown, type Town } from "./scenes/town.ts";
 import { createStores, type Stores } from "./scenes/stores.ts";
+import { openingPlace } from "./opening.ts";
 import { localsOf, soloShot, type Sets } from "./solos.ts";
 import { createTape, type Tape } from "./vhs.ts";
 
@@ -94,14 +95,24 @@ export function createShow(
     z: number,
     dt: number,
     turn = 0,
+    yaw: number | null = null,
   ): void => {
     const wrestler = roster[fighter];
     if (wrestler === undefined) return;
     const actor = cast.actor(key, wrestler, bling);
+    if (yaw !== null) {
+      let delta = (yaw - actor.yaw) % (Math.PI * 2);
+      if (delta > Math.PI) delta -= Math.PI * 2;
+      if (delta < -Math.PI) delta += Math.PI * 2;
+      actor.yaw += delta * (1 - Math.exp(-dt * 12));
+    }
     cast.move(actor, act, x, z, null, dt, clock, turn);
   };
+  // Scenes with nobody of the player's in them: the opening, and the Fate Gate before fate has chosen.
+  const nobody = (next: Scene3): boolean =>
+    next.kind === "opening" || (next.kind === "gate" && next.opened < 0);
   const keyOf = (next: Scene3): string =>
-    next.kind === "match" || next.kind === "empty"
+    next.kind === "match" || next.kind === "empty" || next.kind === "opening"
       ? next.kind
       : `solo:${String(next.fighter)}:${String(next.bling)}`;
   // Who is in a scene: a change of it is the one thing that makes or lets go of bodies.
@@ -110,8 +121,8 @@ export function createShow(
       ? `match:${next.match.wrestlers.map((w) => String(w.fighter)).join(",")}:${next.blings.join(",")}`
       : next.kind === "entrance"
         ? `entrance:${String(next.fighter)}`
-        : next.kind === "empty"
-          ? "empty"
+        : next.kind === "empty" || nobody(next)
+          ? next.kind
           : `${keyOf(next)}|${localsOf(next)
               .map(([key]) => key)
               .join(",")}`;
@@ -129,7 +140,8 @@ export function createShow(
       clock = time;
       let shot: Shot = { kind: "ring" };
       const now = showing;
-      const kind = now.kind;
+      const kind =
+        now.kind === "opening" ? openingPlace(time - now.started) : now.kind;
       arena.group.visible = !["gate", "home", "store", "town"].includes(kind);
       gate.group.visible = kind === "gate";
       home.group.visible = kind === "home";
@@ -146,8 +158,10 @@ export function createShow(
         shot = soloShot(
           now,
           sets,
-          (act, x, z, turn) =>
-            solo(key, now.fighter, now.bling, act, x, z, dt, turn),
+          (act, x, z, turn, yaw) => {
+            if (now.kind !== "opening")
+              solo(key, now.fighter, now.bling, act, x, z, dt, turn, yaw);
+          },
           (local, fighter, act, x, z, yaw) => {
             const wrestler = roster[fighter];
             if (wrestler === undefined) return;
@@ -234,7 +248,7 @@ export function createShow(
         arena.props.set(0);
         if (next.kind === "entrance")
           keys.add(`entrance:${String(next.fighter)}`);
-        else if (next.kind !== "empty") {
+        else if (next.kind !== "empty" && !nobody(next)) {
           keys.add(keyOf(next));
           for (const [key] of localsOf(next)) keys.add(key);
         }

@@ -12,6 +12,17 @@ export type Shot =
   | { readonly kind: "finisher"; readonly at: Vector3 }
   // Grabbed: right up against a face, shaking in their hands.
   | { readonly kind: "grab"; readonly at: Vector3 }
+  // Walking: from overhead and behind the walker at `at` (the way `from` points, flat), leaning a little the way they are heading.
+  | {
+      readonly kind: "follow";
+      readonly at: Vector3;
+      readonly lead: Vector3;
+      readonly from: Vector3;
+      readonly back: number;
+      readonly up: number;
+    }
+  // A flight on a set path: the camera exactly at `from`, looking at `look`.
+  | { readonly kind: "fly"; readonly from: Vector3; readonly look: Vector3 }
   // A set piece framed whole: looking at `at` from `back` metres in front and `up` above.
   | {
       readonly kind: "wide";
@@ -44,14 +55,22 @@ export function createRig(camera: PerspectiveCamera): Rig {
         let spread = 0;
         for (const point of around)
           spread = Math.max(spread, point.distanceTo(centre));
-        const distance = Math.min(17, Math.max(7.8, 6.8 + spread * 1.5));
-        wantLook.set(centre.x * 0.8, 1.3, centre.z * 0.75);
+        // Overhead and following: the player counts twice in where the camera looks, and it drifts a little side to side.
+        const you = around[0];
+        if (you !== undefined)
+          centre
+            .multiplyScalar(around.length)
+            .add(you)
+            .divideScalar(around.length + 1);
+        const distance = Math.min(16, Math.max(7.4, 6.4 + spread * 1.4));
+        wantLook.set(centre.x, 0.9, centre.z - 0.6);
         wantPosition.set(
-          centre.x * 0.45,
-          2 + distance * 0.16,
-          centre.z * 0.35 + distance,
+          centre.x + Math.sin(time * 0.21) * 1.6,
+          2.8 + distance * 0.42,
+          centre.z + distance * 0.8,
         );
-        wantFov = 34;
+        wantFov = 36;
+        rate = 3.4;
       } else if (shot.kind === "entrance") {
         wantLook.copy(shot.at).add(new Vector3(0, 1.2, 0));
         wantPosition
@@ -67,6 +86,24 @@ export function createRig(camera: PerspectiveCamera): Rig {
         wantFov = 30;
         rate = 6;
         shaking = Math.max(shaking, 0.45);
+      } else if (shot.kind === "follow") {
+        wantLook
+          .copy(shot.at)
+          .add(shot.lead)
+          .addScaledVector(shot.from, -0.8)
+          .add(new Vector3(0, 0.9, 0));
+        wantPosition
+          .copy(shot.at)
+          .add(shot.lead)
+          .addScaledVector(shot.from, shot.back)
+          .add(new Vector3(0, shot.up, 0));
+        wantFov = 42;
+        rate = 3.6;
+      } else if (shot.kind === "fly") {
+        wantLook.copy(shot.look);
+        wantPosition.copy(shot.from);
+        wantFov = 46;
+        rate = 1_000;
       } else if (shot.kind === "wide") {
         wantLook.copy(shot.at);
         wantPosition

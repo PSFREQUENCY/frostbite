@@ -1,4 +1,12 @@
-import { overCard, setupCard, titleCard, type Setup } from "./app-cards.ts";
+import {
+  answerByNumber,
+  opponents,
+  overCard,
+  setupCard,
+  titleCard,
+  type Setup,
+} from "./app-cards.ts";
+import { openingCard, openingLength, openingStage } from "./app-opening.ts";
 import { createRunner, type AppOptions, type Shared } from "./app-live.ts";
 import { roster, type Wrestler } from "./roster/index.ts";
 import { sizes } from "./rules/exhibition.ts";
@@ -10,9 +18,10 @@ import { createGatePanel, type GatePanel } from "./ui/gate.ts";
 import { createPicker, type Picker } from "./ui/select.ts";
 import { words } from "./ui/words.ts";
 
-// The game's screens and what moves between them: the title, the select screen and the Fate Gate (with fate's reveal), the
-// exhibition's setup, the run (its entrances, matches, drills and the Road's cards, in `app-live.ts`), and the card after a run. It
-// owns the run's session; the page (`main.ts`) joins it to the platform, the sound and the frame.
+// The game's screens and what moves between them: the opening's flight to the Fate Gate (where a Road begins), the menu, the select
+// screen and fate's reveal, the exhibition's setup, the run (its walkable hometown, entrances, matches, drills and the Road's cards, in
+// `app-live.ts`), and the card after a run. It owns the run's session; the page (`main.ts`) joins it to the platform, the sound and the
+// frame.
 
 export type { AppOptions } from "./app-live.ts";
 
@@ -37,6 +46,8 @@ export function createApp(options: AppOptions): App {
   const setup: Setup = { fighters: [0, 1], kind: matchKind.singles, stip: 0 };
   let drawn = "";
   let clock = 0;
+  let openedAt = -1;
+  const nameOf = (at: number): string => roster[at]?.name ?? "";
   const unlocked = (w: Wrestler): boolean =>
     w.fighter.tier !== "legend" || options.legends();
   const shared: Shared = {
@@ -49,28 +60,18 @@ export function createApp(options: AppOptions): App {
     },
     entranceEnds: 0,
     lessonAt: 0,
+    mode: "off",
     runId: null,
-    screen: "title",
+    screen: "opening",
     session: null,
     storeAt: 2,
   };
   const { draw } = shared;
+  const banner = (text: string): void =>
+    draw(`banner-${text}`, () => el("p", "banner", text));
   const runner = createRunner(options, shared);
-  const others = (count: number, avoid: number): number[] => {
-    const pool = roster.filter(
-      (w) =>
-        w.fighter.tier !== "npc" && w.fighter.index !== avoid && unlocked(w),
-    );
-    const out: number[] = [];
-    while (out.length < count && pool.length > 0) {
-      const [taken] = pool.splice(
-        Math.floor(options.random() * pool.length),
-        1,
-      );
-      if (taken !== undefined) out.push(taken.fighter.index);
-    }
-    return out;
-  };
+  const others = (count: number, avoid: number): number[] =>
+    opponents(count, avoid, unlocked, options.random);
   const begin = async (cabinet: Cabinet): Promise<void> => {
     const started = await options.startRun(cabinet);
     shared.runId = started.runId;
@@ -86,7 +87,11 @@ export function createApp(options: AppOptions): App {
     shared.screen = "gate";
     picker = null;
     gate = createGatePanel({
-      onBack: () => openPicker(pickFor),
+      onBack: () => {
+        gate = null;
+        shared.screen = pickFor === "road" ? "title" : "setup";
+      },
+      onSelf: () => openPicker(pickFor),
       onHover: (symbol) => {
         hovered = symbol;
       },
@@ -118,8 +123,9 @@ export function createApp(options: AppOptions): App {
     picker = createPicker({
       bling: options.bling,
       onBack: () => {
-        shared.screen = purpose === "road" ? "title" : "setup";
         picker = null;
+        if (purpose === "road") openGate();
+        else shared.screen = "setup";
       },
       onBrowse: (index) => {
         browsed = index;
@@ -145,6 +151,7 @@ export function createApp(options: AppOptions): App {
   return {
     frame(dt, time) {
       clock = time;
+      shared.mode = "off";
       options.money(
         shared.session?.road() ?? null,
         time,
@@ -154,14 +161,13 @@ export function createApp(options: AppOptions): App {
         runner.frame(shared.session, dt, time);
       else if (shared.screen === "entrance") {
         if (time >= shared.entranceEnds) shared.screen = "run";
-        draw("entrance", () =>
-          el(
-            "p",
-            "banner",
-            roster[shared.session?.match()?.wrestlers[0]?.fighter ?? 0]?.name ??
-              "",
-          ),
-        );
+        banner(nameOf(shared.session?.match()?.wrestlers[0]?.fighter ?? 0));
+      } else if (shared.screen === "opening") {
+        if (openedAt < 0) openedAt = time;
+        const stage = openingStage(time - openedAt);
+        draw(`opening-${String(stage)}`, () => openingCard(stage));
+        show?.set({ kind: "opening", started: openedAt });
+        if (time - openedAt >= openingLength) openGate();
       } else if (shared.screen === "pick" && picker !== null) {
         const shown = picker;
         draw(`pick-${pickFor}`, () => shown.root);
@@ -181,13 +187,7 @@ export function createApp(options: AppOptions): App {
           opened: -1,
         });
       } else if (shared.screen === "fate") {
-        draw(`fate-${String(fateFighter)}`, () =>
-          el(
-            "p",
-            "banner",
-            `${words.fate}: ${roster[fateFighter]?.name ?? ""}`,
-          ),
-        );
+        banner(`${words.fate}: ${nameOf(fateFighter)}`);
         show?.set({
           bling: options.bling(fateFighter),
           fighter: fateFighter,
@@ -227,7 +227,10 @@ export function createApp(options: AppOptions): App {
             () => {
               const road = shared.session?.cabinet === "road";
               shared.screen = road ? "title" : "setup";
-              if (road) openPicker("road");
+              if (road) {
+                pickFor = "road";
+                openGate();
+              }
             },
             () => {
               shared.screen = "title";
@@ -241,15 +244,30 @@ export function createApp(options: AppOptions): App {
               setup.fighters = [browsed, ...others(1, browsed)];
               shared.screen = "setup";
             },
-            road: () => openPicker("road"),
+            road: () => {
+              pickFor = "road";
+              openGate();
+            },
           }),
         );
         show?.set({ bling: 3, fighter: browsed, kind: "select" });
       }
       show?.frame(dt, time, shared.acc);
+      options.controls(shared.mode);
     },
     key(name) {
-      if (shared.screen === "pick") picker?.key(name);
+      if (answerByNumber(ui, name)) return;
+      if (shared.screen === "opening") openGate();
+      else if (
+        shared.screen === "run" &&
+        shared.mode !== "fight" &&
+        name === "enter"
+      )
+        runner.explorer.use();
+      else if (shared.screen === "run" && name === "back")
+        runner.explorer.back();
+      else if (shared.screen === "run" && name === "go") runner.explorer.go();
+      else if (shared.screen === "pick") picker?.key(name);
       else if (shared.screen === "gate") gate?.key(name);
       else if (name === "enter" && shared.screen === "title")
         openPicker("road");
@@ -259,6 +277,11 @@ export function createApp(options: AppOptions): App {
         fateAt = clock - revealSeconds;
     },
     press(button) {
+      if (shared.screen === "opening") return openGate();
+      if (shared.screen === "run" && shared.mode === "walk") {
+        if (button === 0) runner.explorer.use();
+        return;
+      }
       if (shared.screen === "entrance") {
         shared.entranceEnds = clock;
         return;

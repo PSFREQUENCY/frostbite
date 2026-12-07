@@ -100,6 +100,7 @@ function you(road: RoadState, team: number): Entrant {
     cpu: false,
     dances,
     fighter: road.fighter,
+    flow: road.flow === 1,
     level: 0,
     momentum: Math.min(1_000, road.momentum + showdown),
     team,

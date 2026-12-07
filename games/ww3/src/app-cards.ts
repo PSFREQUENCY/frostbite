@@ -1,4 +1,4 @@
-import { roster } from "./roster/index.ts";
+import { roster, type Wrestler } from "./roster/index.ts";
 import { sizes } from "./rules/exhibition.ts";
 import { matchKind, type MatchKind } from "./rules/match/types.ts";
 import type { Session } from "./session.ts";
@@ -112,4 +112,31 @@ export function overCard(
     button(words.again, again, "primary"),
     button(words.home, home),
   ]);
+}
+
+// Opponents for an exhibition: `count` wrestlers picked at random from the unlocked roster, never `avoid`.
+export function opponents(
+  count: number,
+  avoid: number,
+  unlocked: (wrestler: Wrestler) => boolean,
+  random: () => number,
+): number[] {
+  const pool = roster.filter(
+    (w) => w.fighter.tier !== "npc" && w.fighter.index !== avoid && unlocked(w),
+  );
+  const out: number[] = [];
+  while (out.length < count && pool.length > 0) {
+    const [taken] = pool.splice(Math.floor(random() * pool.length), 1);
+    if (taken !== undefined) out.push(taken.fighter.index);
+  }
+  return out;
+}
+
+// A number key picks that answer on the card on screen (as in Degen Dungeon); true if it was a number.
+export function answerByNumber(ui: HTMLElement, name: string): boolean {
+  if (!/^[1-9]$/.test(name)) return false;
+  ui.querySelectorAll<HTMLButtonElement>(".card .actions button")[
+    Number(name) - 1
+  ]?.click();
+  return true;
 }

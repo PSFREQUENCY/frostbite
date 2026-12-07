@@ -133,7 +133,7 @@ function onStanding(
   const close = within(self.x, self.z, target.x, target.z, grabReach);
   if (self.momentum >= 1_000 && close && roll(match, 100) < 70)
     return press(match, index, self, 2);
-  const grabs = self.style === "P" || self.style === "T" ? 45 : 30;
+  const grabs = self.style === "P" || self.style === "T" ? 70 : 52;
   const r = roll(match, 100);
   if (r < grabs && close) return press(match, index, self, 1);
   if (r >= 94 && self.style === "S" && self.momentum < 1_000)

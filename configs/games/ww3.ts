@@ -21,7 +21,7 @@ const once = (
   }) as const;
 
 // WW3: Crypto Championship Wrestling. Every name, title and line here is a draft for the owners. A milestone's id is one the game's code asks
-// the platform to unlock, decided by replaying the run: thirty-one on the Road (bits of its flags) and four in the exhibition.
+// the platform to unlock, decided by replaying the run: thirty-two on the Road (bits of its flags) and four in the exhibition.
 export const ww3Game = defineGame({
   capabilities: ["milestone:claim", "run:submit"],
   description:
@@ -214,6 +214,12 @@ export const ww3Game = defineGame({
       "Full Drip",
       "Buy all five tiers of gear at the Drip Shop.",
       "Chain, shades, logos, rings and the crown.",
+    ),
+    once(
+      "flow-state",
+      "Flow State",
+      "Meditate calmly three times a day for six days in a row on one Road.",
+      "A shield of calm, ready for one match at a time.",
     ),
     once(
       "exhibition-win",

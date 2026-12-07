@@ -1,3 +1,4 @@
+import { createExplorer, type Explorer } from "./app-explore.ts";
 import { cpuBling, dancesFor, roadScene, soundOf } from "./app-scene.ts";
 import type { EffectName } from "./audio.ts";
 import type { Hands } from "./controls.ts";
@@ -32,10 +33,20 @@ export interface AppOptions {
   readonly random: () => number;
   // The Road as it stands each frame (null outside one), for the $DUN receipts; and whether a match or drill is live.
   readonly money: (road: RoadState | null, time: number, live: boolean) => void;
+  // What the on-screen controls are for right now.
+  readonly controls: (mode: Shared["mode"]) => void;
 }
 
 export type Screen =
-  "title" | "pick" | "gate" | "fate" | "setup" | "run" | "entrance" | "over";
+  | "opening"
+  | "title"
+  | "pick"
+  | "gate"
+  | "fate"
+  | "setup"
+  | "run"
+  | "entrance"
+  | "over";
 
 // What the app and its run share: the screen, the run, and the clocks of the entrance and the drill.
 export interface Shared {
@@ -47,6 +58,8 @@ export interface Shared {
   lessonAt: number;
   // The high street's store on show (the Drip Shop first).
   storeAt: number;
+  // What the on-screen controls are for this frame: nothing, a fight (or a drill), or walking.
+  mode: "off" | "fight" | "walk";
   readonly draw: (key: string, build: () => HTMLElement | null) => void;
 }
 
@@ -56,11 +69,13 @@ export function createRunner(
 ): {
   readonly start: () => void;
   readonly frame: (running: Session, dt: number, time: number) => void;
+  readonly explorer: Explorer;
 } {
   const { hud, show } = options;
   let lastStick = noStick;
   let entranceFor = -1;
   let matchesSeen = 0;
+  const explorer = createExplorer(options, shared);
   const live = (dt: number): void => {
     const running = shared.session;
     if (running === null || options.paused()) return;
@@ -107,6 +122,7 @@ export function createRunner(
       return;
     }
     if (running.live()) {
+      shared.mode = "fight";
       live(dt);
       const now = running.match();
       if (now !== null) {
@@ -128,7 +144,8 @@ export function createRunner(
       } else if (road?.drill !== null && road?.drill !== undefined) {
         hud.drill(road.drill, road.drill.gym);
         if (road.drill.tick <= 1) shared.lessonAt = time;
-        show?.set(roadScene(road, shared.lessonAt, shared.storeAt));
+        if (road.phase === phase.meditate) explorer.sit(road, time);
+        else show?.set(roadScene(road, shared.lessonAt, shared.storeAt));
       }
       shared.draw("live", () => null);
       return;
@@ -139,6 +156,7 @@ export function createRunner(
       void options.finishRun(running, shared.runId);
       options.music(null);
     } else if (road !== null) {
+      if (explorer.frame(running, road, dt, time)) return;
       if (road.phase === phase.select) shared.draw("road-select", () => null);
       else
         shared.draw(
@@ -162,9 +180,11 @@ export function createRunner(
     }
   };
   return {
+    explorer,
     frame,
     start: () => {
       matchesSeen = 0;
+      explorer.reset();
     },
   };
 }

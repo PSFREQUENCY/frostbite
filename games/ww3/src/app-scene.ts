@@ -68,6 +68,7 @@ export function soundOf(code: number): EffectName | null {
   if (what === event.kickout || what === event.taunt || what === event.danceOff)
     return "crowd";
   if (what === event.zap || what === event.short) return "zap";
+  if (what === event.flow) return "power";
   if (what >= event.news && what < event.news + 16) return "news";
   if (what === event.used + item.green || what === event.used + item.coffin)
     return "finisher";

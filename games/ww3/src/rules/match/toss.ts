@@ -1,6 +1,7 @@
 import { clampToArena } from "../arena.ts";
-import { step, toward, turnBetween } from "../geometry.ts";
+import { step, toward } from "../geometry.ts";
 import { kindAt, kindIndex } from "../kinds.ts";
+import { throwFor, whipped } from "./clinch.ts";
 import { hurt, knockDown } from "./land.ts";
 import {
   emit,
@@ -78,22 +79,15 @@ function reverse(
   emit(match, event.reversal, defender);
 }
 
-// The end of a tie-up: the throw the leader chose (by the stick for the player: toward the other for the signature, away for a
-// whip into the ropes, neither for a suplex), or a reversal when the held one is too heavy to lift.
+// The end of a tie-up: the throw the leader chose (by the stick for the player, `clinch.ts`; picked at the tie-up for the computer),
+// or a reversal when the held one is too heavy to lift.
 export function finishTieUp(match: MatchState, index: number): void {
   const self = wrestlerAt(match, index);
   const victim = wrestlerAt(match, self?.other ?? -1);
   if (self === null || victim === null) return;
-  let kind = self.move;
-  if (!self.cpu) {
-    const facing = toward(victim.x - self.x, victim.z - self.z);
-    if (self.stick >= 8) kind = kindIndex("suplex");
-    else {
-      const turn = turnBetween(self.stick, facing);
-      kind = turn <= 1 ? self.toss : turn >= 3 ? -2 : kindIndex("suplex");
-    }
-  }
-  if (kind === -2) return whip(match, self, victim);
+  self.queued = -1;
+  const kind = self.cpu ? self.move : throwFor(self, victim, self.stick);
+  if (kind === whipped) return whip(match, self, victim);
   if (kindAt(kind).lift && !canLift(self, victim))
     return reverse(match, self.other, index, kindIndex("armdrag"));
   beginToss(match, index, self.other, kind);

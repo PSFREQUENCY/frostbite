@@ -9,6 +9,7 @@ export const phase = {
   gym: 3,
   inspect: 2,
   match: 9,
+  meditate: 14,
   over: 12,
   picks: 7,
   result: 10,
@@ -105,6 +106,13 @@ export interface RoadState {
   passed: boolean;
   match: MatchState | null;
   last: Outcome | null;
+  // Days lived on the Road (a sleep at home ends one), the calm meditations today, the days in a row with three, whether Flow State is
+  // earned (1), and the screen a meditation goes back to.
+  day: number;
+  calm: number;
+  streak: number;
+  flow: number;
+  resume: number;
   // Milestone flags, as bits (see milestones.ts), and the score once the Road is over.
   flags: number;
   score: number;

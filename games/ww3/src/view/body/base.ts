@@ -5,6 +5,7 @@ import { compile, grown, type Form } from "./field.ts";
 import { frameOf, toon, type Frame } from "./frame.ts";
 import { headOf, type HeadPlan } from "./heads.ts";
 import { legOf } from "./legs.ts";
+import { fingersOf, rigidInto } from "./fingers.ts";
 import { armOf, handOf } from "./limbs.ts";
 import { empty, melt, morph, type Built } from "./melt.ts";
 import { grows, plain, torsoOf, type Element, type Pass } from "./shape.ts";
@@ -52,6 +53,9 @@ function bodyOf(detail: number): Melted {
     melt(formsOf(grown(shape, plain), pass), pass, frame, detail, built);
     return built.positions.length;
   });
+  // The fingers last, rigid on their joints; they keep their size whatever the build.
+  for (const side of ["L", "R"] as const)
+    rigidInto(fingersOf(frame, side), detail, built);
   // Each pass's vertices move within their own pass's clay, so a hand never reaches for the body's skin.
   const deltas = grows.map((name) => {
     const into = new Float32Array(built.positions.length);

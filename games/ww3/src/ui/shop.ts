@@ -34,7 +34,7 @@ const sales = (
   [shopping.home, homePrices[road.home], 0],
 ];
 
-function offer(
+export function offer(
   road: RoadState,
   store: number,
   choose: (choice: number) => void,

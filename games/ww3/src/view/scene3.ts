@@ -1,9 +1,23 @@
 import type { MatchState } from "../rules/match/types.ts";
 
-// What the show can be asked to put on screen: nothing; a wrestler on the select screen, at the Fate Gate, in their hometown, inside one
-// of its stores, at home, or dancing a lesson in the main ring; an entrance; or a match.
+// The player walking a place (`src/world/walker.ts`): where, which way they face and the camera looks (yaws and ground angles), and
+// whether they are moving.
+export interface Stroll {
+  readonly x: number;
+  readonly z: number;
+  readonly yaw: number;
+  readonly look: number;
+  readonly moving: boolean;
+  // Sitting to meditate rather than standing or walking.
+  readonly sitting?: boolean;
+}
+
+// What the show can be asked to put on screen: nothing; the opening's flight over the town to the Fate Gate (from `started` seconds into
+// the show); a wrestler on the select screen, at the Fate Gate, in their hometown, inside one of its stores, at home (walking, when
+// `walker` is given), or dancing a lesson in the main ring; an entrance; or a match.
 export type Scene3 =
   | { readonly kind: "empty" }
+  | { readonly kind: "opening"; readonly started: number }
   | {
       readonly kind: "select";
       readonly fighter: number;
@@ -21,18 +35,23 @@ export type Scene3 =
       readonly fighter: number;
       readonly bling: number;
       readonly home: number;
+      readonly walker?: Stroll;
+      // The fronts with a beacon over their doors.
+      readonly lit?: readonly number[];
     }
   | {
       readonly kind: "store";
       readonly fighter: number;
       readonly bling: number;
       readonly store: number;
+      readonly walker?: Stroll;
     }
   | {
       readonly kind: "home";
       readonly fighter: number;
       readonly bling: number;
       readonly tier: number;
+      readonly walker?: Stroll;
     }
   | {
       readonly kind: "studio";

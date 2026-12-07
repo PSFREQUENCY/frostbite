@@ -14,6 +14,7 @@ const plans: readonly RoadPlan[] = [
     bookings: [0, 0, 0, 0],
     fighter: "freddy-frost",
     gyms: [2, 2, 2, 2],
+    meditateDays: 6,
     picks: 0,
     shop: [[], [], [], [], [2, 2, 2]],
   },

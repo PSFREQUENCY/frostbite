@@ -47,6 +47,7 @@ export function wrestlerFor(entrant: Entrant, x: number, z: number): Wrestler {
   return {
     cha: cha ?? 1,
     climbing: 0,
+    clinch: 0,
     combo: 0,
     comboTimer: 0,
     count: 0,
@@ -62,6 +63,8 @@ export function wrestlerFor(entrant: Entrant, x: number, z: number): Wrestler {
     finisher: kindIndex(fighter.finisher),
     finishers: 0,
     finishing: false,
+    flow: entrant.flow === true ? 1 : 0,
+    flowing: 0,
     health: Math.min(maxHealth, entrant.health ?? maxHealth),
     held: 0,
     armour: 0,

@@ -42,8 +42,13 @@ const menuKeys: Readonly<Record<string, string>> = {
   ArrowUp: "up",
   Enter: "enter",
   Escape: "back",
+  KeyG: "go",
   KeyP: "pause",
   NumpadEnter: "enter",
+  // A card's answers by number, as in Degen Dungeon.
+  ...Object.fromEntries(
+    [1, 2, 3, 4, 5, 6, 7, 8, 9].map((at) => [`Digit${String(at)}`, String(at)]),
+  ),
 };
 const ways: Readonly<Record<string, string>> = {
   ArrowDown: "down",
@@ -111,11 +116,30 @@ export function createHands(target: Window, options: HandsOptions): Hands {
       stickArea.addEventListener("pointercancel", release);
       const buttons = document.createElement("div");
       buttons.className = "pad-buttons";
-      ["Strike", "Grapple", "Special"].forEach((label, index) => {
+      // Each button says what it does in a fight (and, for the first, out walking), with its key beside it.
+      (
+        [
+          ["Strike", "J"],
+          ["Grapple", "K"],
+          ["Special", "L"],
+        ] as const
+      ).forEach(([label, key], index) => {
         const made = document.createElement("button");
         made.type = "button";
-        made.textContent = label;
         made.className = `pad-button b${String(index)}`;
+        const fight = document.createElement("span");
+        fight.className = "fight";
+        fight.textContent = label;
+        const hint = document.createElement("kbd");
+        hint.textContent = key;
+        made.append(fight);
+        if (index === 0) {
+          const walk = document.createElement("span");
+          walk.className = "walk";
+          walk.textContent = "Use";
+          made.append(walk);
+        }
+        made.append(hint);
         made.addEventListener("pointerdown", (event) => {
           event.preventDefault();
           options.press(index);

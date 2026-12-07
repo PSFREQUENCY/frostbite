@@ -16,6 +16,8 @@ import {
 } from "../constants.ts";
 import { toward, within } from "../geometry.ts";
 import { kindAt, kindIndex } from "../kinds.ts";
+import { holdFor, throwFor } from "./clinch.ts";
+import { canFlow, enterFlow } from "./flow.ts";
 import { startHold, startPin } from "./ground.ts";
 import { useItem } from "./items.ts";
 import { staggerFor } from "./land.ts";
@@ -200,10 +202,9 @@ function tieUp(match: MatchState, index: number, target: number): void {
     victim.cpu &&
     roll(match, 100) <
       Math.max(2, 6 + victim.tec * 3 + victim.level * 3 - self.tec * 2);
-  if (self.cpu) {
-    const pick = roll(match, 10);
-    self.move = pick < 5 ? self.toss : pick < 8 ? kindIndex("suplex") : -2;
-  }
+  self.clinch = 0;
+  // The computer picks its throw now, from the same table the player's stick picks from (a push or none).
+  if (self.cpu) self.move = throwFor(self, victim, roll(match, 9));
   spend(self, 40);
   emit(match, event.tieUp, index);
 }
@@ -223,7 +224,15 @@ function special(match: MatchState, index: number, self: Wrestler): void {
   );
   if (useItem(match, index, self)) return;
   const holds = match.stip !== stip.ladder && match.stip !== stip.gwei;
-  if (grounded >= 0 && holds) return startHold(match, index, grounded, false);
+  if (grounded >= 0 && holds)
+    return startHold(
+      match,
+      index,
+      grounded,
+      false,
+      holdFor(self, self.cpu ? roll(match, 9) : self.stick),
+    );
+  if (canFlow(match, index)) return enterFlow(match, index);
   self.mode = mode.taunt;
   self.timer = tauntTicks;
   self.running = false;

@@ -32,6 +32,7 @@ export const roadMilestones = [
   "signature-moves",
   "penthouse",
   "full-drip",
+  "flow-state",
 ] as const;
 export type RoadMilestone = (typeof roadMilestones)[number];
 

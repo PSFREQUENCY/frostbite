@@ -4,19 +4,14 @@ import { clay, glow } from "../clay.ts";
 import { createFolk, type Folk } from "../folk.ts";
 import { box, sign, stock } from "./stock.ts";
 import type { Tape } from "../vhs.ts";
+import { storeNames } from "../../world/street.ts";
 
 // Inside the stores on the high street, each stocked and busy: the GM Café (a counter and its machine, cups, cakes, tables and a queue),
 // the Mempool Arcade (rows of cabinets playing TAPE-369, a claw machine full of plushies, players at the sticks), the Drip Shop
 // (chains on the rail, shades on the stand, tees on mannequins, rings under glass, the crown on its plinth), the Tape Rental (walls of
 // tapes and the big TV) and Block Realty (a model of every home on its own plinth). Shoppers wander the aisles.
 
-export const storeNames = [
-  "GM CAFÉ",
-  "MEMPOOL ARCADE",
-  "DRIP SHOP",
-  "TAPE RENTAL",
-  "BLOCK REALTY",
-] as const;
+export { storeNames } from "../../world/street.ts";
 const walls = ["#5a2a1f", "#1f1a4a", "#3a1f5a", "#1f3a4a", "#2a4a3a"] as const;
 
 export interface Stores {

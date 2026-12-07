@@ -15,7 +15,7 @@ import {
 } from "./shape.ts";
 
 // The limbs of the clay wrestler: big toon arms bound 45 degrees out, with deltoids, biceps and forearms that bulk up; hands with a
-// palm, a thumb and four fingers in a finer pass of their own (so a fist reads); and legs with thighs, kneepads, calves and boots.
+// palm and the ball of the thumb in a finer pass of their own; and legs with thighs, kneepads, calves and boots.
 
 const turnOf = (frame: Frame, name: string): Quaternion => {
   const turn = new Quaternion();
@@ -114,7 +114,7 @@ export function armOf(frame: Frame, s: "L" | "R"): Element[] {
   ];
 }
 
-// The hand: a palm, the muscle under the thumb, the thumb and four fingers of three bones each, bound to their joints.
+// The hand's melted clay: the wrist, the palm and the muscle under the thumb (the fingers are rigid segments, in `fingers.ts`).
 export function handOf(frame: Frame, s: "L" | "R"): Element[] {
   const { arms, hands } = frame.proportions;
   const side = s === "L" ? 1 : -1;
@@ -158,35 +158,5 @@ export function handOf(frame: Frame, s: "L" | "R"): Element[] {
       hand,
     ),
   ];
-  for (const [finger, radius] of [
-    ["thumb", 0.011],
-    ["index", 0.0095],
-    ["middle", 0.0098],
-    ["ring", 0.0092],
-    ["pinky", 0.0082],
-  ] as const) {
-    const [first, second, third] = [1, 2, 3].map((joint) =>
-      jointAt(frame, `${finger}${String(joint)}${s}`),
-    );
-    if (first === undefined || second === undefined || third === undefined)
-      continue;
-    const tip = third
-      .clone()
-      .addScaledVector(
-        third.clone().sub(second).normalize(),
-        (finger === "thumb" ? 0.024 : 0.02) * hands,
-      );
-    [first, second, third].forEach((from, index) => {
-      const to = [second, third, tip][index] ?? tip;
-      out.push(
-        capsule(
-          from,
-          to,
-          radius * hands * (1 - index * 0.06),
-          skin([[`${finger}${String(index + 1)}${s}`, 1]], 6),
-        ),
-      );
-    });
-  }
   return out;
 }

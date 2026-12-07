@@ -81,6 +81,8 @@ export const event = {
   // (each with its kind added to the code: `used + item`, `grabbed + item`, `news + headline`, and who is 0 for a headline).
   short: 24,
   danceOff: 25,
+  // Flow State: a wrestler's shield of calm goes up.
+  flow: 26,
   used: 32,
   grabbed: 40,
   news: 48,
@@ -157,6 +159,8 @@ export interface Wrestler {
   running: boolean;
   sprint: boolean;
   combo: number;
+  // Knees and headbutts thrown in this tie-up.
+  clinch: number;
   comboTimer: number;
   // A button pressed while busy, kept for a few ticks, -1 for none.
   queued: number;
@@ -187,6 +191,9 @@ export interface Wrestler {
   item: number;
   uses: number;
   armour: number;
+  // Flow State: 0 not earned, 1 ready, 2 spent; and the ticks of shield left.
+  flow: number;
+  flowing: number;
   dances: number;
   moons: number;
   rests: number;
@@ -234,6 +241,8 @@ export interface Entrant {
   readonly health?: number;
   // Signature dances mastered (0 to 3).
   readonly dances?: number;
+  // Flow State earned (meditation on the Road): once this match.
+  readonly flow?: boolean;
 }
 
 export interface MatchSetup {
