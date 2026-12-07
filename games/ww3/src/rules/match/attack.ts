@@ -1,3 +1,4 @@
+import { doorAt, ladderAt, posts } from "../arena.ts";
 import {
   climbTicks,
   comboWindow,
@@ -5,7 +6,6 @@ import {
   doorTicks,
   grabReach,
   groundReach,
-  inside,
   ladderClimbTicks,
   ladderReach,
   postReach,
@@ -17,6 +17,8 @@ import {
 import { toward, within } from "../geometry.ts";
 import { kindAt, kindIndex } from "../kinds.ts";
 import { startHold, startPin } from "./ground.ts";
+import { useItem } from "./items.ts";
+import { staggerFor } from "./land.ts";
 import {
   emit,
   isDown,
@@ -36,15 +38,10 @@ import {
   type Wrestler,
 } from "./types.ts";
 
-// Where a ladder stands and where the cage door is, on the ring's floor.
-export const ladderAt: readonly [number, number] = [0, -1_500];
-export const doorAt: readonly [number, number] = [0, -inside];
-const posts: readonly (readonly [number, number])[] = [
-  [-inside, -inside],
-  [inside, -inside],
-  [inside, inside],
-  [-inside, inside],
-];
+// Where a ladder stands and where the cage door is (on the main ring's floor), and the turnbuckle posts round the three rings.
+export { doorAt, ladderAt } from "../arena.ts";
+// How close a rival must be to get caught up in a dance-off.
+export const danceReach = 1_600;
 
 const near = (self: Wrestler, reach: number) => (other: Wrestler) =>
   within(self.x, self.z, other.x, other.z, reach);
@@ -224,12 +221,26 @@ function special(match: MatchState, index: number, self: Wrestler): void {
     index,
     (other) => isDown(other) && near(self, groundReach)(other),
   );
+  if (useItem(match, index, self)) return;
   const holds = match.stip !== stip.ladder && match.stip !== stip.gwei;
   if (grounded >= 0 && holds) return startHold(match, index, grounded, false);
   self.mode = mode.taunt;
   self.timer = tauntTicks;
   self.running = false;
   emit(match, event.taunt, index);
+  if (self.dances > 0) danceOff(match, index, self);
+}
+
+// A taunt by someone with signature dances: every free rival close enough stops to watch.
+function danceOff(match: MatchState, index: number, self: Wrestler): void {
+  let caught = 0;
+  match.wrestlers.forEach((other, at) => {
+    if (other.team === self.team || other.mode !== mode.idle) return;
+    if (!within(self.x, self.z, other.x, other.z, danceReach)) return;
+    staggerFor(match, at, 10 + self.dances * 5);
+    caught += 1;
+  });
+  if (caught > 0) emit(match, event.danceOff, index);
 }
 
 // A button a free wrestler pressed: 0 strike, 1 grapple, 2 special.

@@ -27,22 +27,23 @@ export const shade = (hex: string, by: number): string => {
 };
 
 // Which of chest, belly, sleeve and forearm each top covers.
-const covers: Readonly<Record<Top, readonly [number, number, number, number]>> = {
-  apron: [1, 1, 0, 0],
-  armor: [1, 1, 1, 1],
-  bare: [0, 0, 0, 0],
-  crop: [1, 0, 0, 0],
-  gi: [1, 1, 1, 1],
-  hoodie: [1, 1, 1, 1],
-  jacket: [1, 1, 1, 1],
-  robe: [1, 1, 1, 1],
-  singlet: [1, 1, 0, 0],
-  suit: [1, 1, 1, 1],
-  tee: [1, 1, 1, 0],
-  tracksuit: [1, 1, 1, 1],
-  trench: [1, 1, 1, 1],
-  vest: [1, 1, 0, 0],
-};
+const covers: Readonly<Record<Top, readonly [number, number, number, number]>> =
+  {
+    apron: [1, 1, 0, 0],
+    armor: [1, 1, 1, 1],
+    bare: [0, 0, 0, 0],
+    crop: [1, 0, 0, 0],
+    gi: [1, 1, 1, 1],
+    hoodie: [1, 1, 1, 1],
+    jacket: [1, 1, 1, 1],
+    robe: [1, 1, 1, 1],
+    singlet: [1, 1, 0, 0],
+    suit: [1, 1, 1, 1],
+    tee: [1, 1, 1, 0],
+    tracksuit: [1, 1, 1, 1],
+    trench: [1, 1, 1, 1],
+    vest: [1, 1, 0, 0],
+  };
 // Which of thigh and shin each bottom covers.
 const legs: Readonly<Record<Bottom, readonly [number, number]>> = {
   hakama: [1, 1],
@@ -74,7 +75,8 @@ export function dressOf(look: Look): Dress {
   const [thigh, shin] = legs[look.bottom];
   const bottom = look.top === "singlet" ? main : second;
   const armour = look.top === "armor" ? 0.55 : 0;
-  const pick = (covered: number, colour: string): string => (covered > 0 ? colour : skin);
+  const pick = (covered: number, colour: string): string =>
+    covered > 0 ? colour : skin;
   const padded = look.bottom === "trunks" || look.bottom === "shorts";
   const colour: Record<Region, string> = {
     belly: pick(belly, main),
@@ -129,7 +131,17 @@ export function dressOf(look: Look): Dress {
     thigh: metalSkin,
     trunks: 0,
   };
-  return { accent, colour, dark: shade(main, 0.28), hair: look.hairColour, main, metal, second, skin, soft };
+  return {
+    accent,
+    colour,
+    dark: shade(main, 0.28),
+    hair: look.hairColour,
+    main,
+    metal,
+    second,
+    skin,
+    soft,
+  };
 }
 
 // How a wrestler is built, from their weight class, their style, their figure and their species: how broad, how feminine, how muscled

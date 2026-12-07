@@ -1,7 +1,7 @@
 import { Euler, Quaternion, Vector3 } from "three";
 
 import type { Body } from "./build.ts";
-import { at, joints } from "./joints.ts";
+import { at, clampJoint, joints } from "./joints.ts";
 import { poseOf, type Face, type Pose } from "./poses.ts";
 
 // A wrestler in motion. Each frame the match says what they are doing (an act: a pose, or two poses and how far from one to the other,
@@ -30,7 +30,14 @@ export interface Act {
 
 export interface Animator {
   // Moves the body on by `dt` seconds toward `act`, standing at `x`, `z` (metres) and facing `yaw` (radians).
-  update(dt: number, act: Act, x: number, z: number, yaw: number, time: number): void;
+  update(
+    dt: number,
+    act: Act,
+    x: number,
+    z: number,
+    yaw: number,
+    time: number,
+  ): void;
 }
 
 const fingers = ["thumb", "index", "middle", "ring", "pinky"] as const;
@@ -69,7 +76,12 @@ export function createAnimator(body: Body, seed: number): Animator {
     for (let index = 0; index < count * 3; index += 1) {
       const joint = Math.floor(index / 3);
       const from = (a.held[joint] ?? 0) > 0 ? (a.turns[index] ?? 0) : 0;
-      const to = b !== null && (b.held[joint] ?? 0) > 0 ? (b.turns[index] ?? 0) : b === null ? from : 0;
+      const to =
+        b !== null && (b.held[joint] ?? 0) > 0
+          ? (b.turns[index] ?? 0)
+          : b === null
+            ? from
+            : 0;
       turns[index] = from + (to - from) * t;
     }
   };
@@ -94,10 +106,21 @@ export function createAnimator(body: Body, seed: number): Animator {
         const swing = Math.sin(stride);
         const lean = gait > 1.5 ? 14 : 4;
         add("spine1", lean * deg, 0, 0);
-        for (const [side, sign] of [["L", 1], ["R", -1]] as const) {
+        for (const [side, sign] of [
+          ["L", 1],
+          ["R", -1],
+        ] as const) {
           const s = swing * sign;
           add(`hip${side}`, -s * (gait > 1.5 ? 42 : 26) * deg, 0, 0);
-          add(`knee${side}`, Math.max(0, Math.sin(stride * sign + Math.PI / 2 * sign)) * (gait > 1.5 ? 70 : 36) * deg + 8 * deg, 0, 0);
+          add(
+            `knee${side}`,
+            Math.max(0, Math.sin(stride * sign + (Math.PI / 2) * sign)) *
+              (gait > 1.5 ? 70 : 36) *
+              deg +
+              8 * deg,
+            0,
+            0,
+          );
           add(`shoulder${side}`, s * (gait > 1.5 ? 36 : 18) * deg, 0, 0);
           add(`elbow${side}`, -(gait > 1.5 ? 40 : 12) * deg, 0, 0);
         }
@@ -114,38 +137,76 @@ export function createAnimator(body: Body, seed: number): Animator {
       let closed = lids;
       if (blinking >= 0) {
         blinking += dt;
-        closed = Math.max(closed, 75 * Math.sin(Math.min(1, blinking / 0.16) * Math.PI));
+        closed = Math.max(
+          closed,
+          75 * Math.sin(Math.min(1, blinking / 0.16) * Math.PI),
+        );
         if (blinking > 0.16) blinking = -1;
       }
-      add("jaw", (jaw + (face === "yell" ? Math.sin(time * 18) * 4 : 0)) * deg, 0, 0);
+      add(
+        "jaw",
+        (jaw + (face === "yell" ? Math.sin(time * 18) * 4 : 0)) * deg,
+        0,
+        0,
+      );
       for (const side of ["L", "R"] as const) {
         add(`lid${side}`, closed * deg, 0, 0);
         add(`brow${side}`, 0, 0, (side === "L" ? -knit : knit) * deg);
       }
       // Fingers close by each hand's grip.
       const rate = 1 - Math.exp(-dt * 10);
-      hands[0] = (hands[0] ?? 0) + ((a.hands[0] + ((b?.hands[0] ?? a.hands[0]) - a.hands[0]) * t) - (hands[0] ?? 0)) * rate;
-      hands[1] = (hands[1] ?? 0) + ((a.hands[1] + ((b?.hands[1] ?? a.hands[1]) - a.hands[1]) * t) - (hands[1] ?? 0)) * rate;
-      for (const [side, grip, sign] of [["L", hands[0] ?? 0, 1], ["R", hands[1] ?? 0, -1]] as const)
+      hands[0] =
+        (hands[0] ?? 0) +
+        (a.hands[0] +
+          ((b?.hands[0] ?? a.hands[0]) - a.hands[0]) * t -
+          (hands[0] ?? 0)) *
+          rate;
+      hands[1] =
+        (hands[1] ?? 0) +
+        (a.hands[1] +
+          ((b?.hands[1] ?? a.hands[1]) - a.hands[1]) * t -
+          (hands[1] ?? 0)) *
+          rate;
+      for (const [side, grip, sign] of [
+        ["L", hands[0] ?? 0, 1],
+        ["R", hands[1] ?? 0, -1],
+      ] as const)
         for (const finger of fingers)
           for (const part of [1, 2, 3]) {
-            const bend = finger === "thumb" ? [40, 50, 40][part - 1] ?? 0 : [80, 95, 70][part - 1] ?? 0;
-            add(`${finger}${String(part)}${side}`, 0, 0, -bend * grip * sign * deg);
+            const bend =
+              finger === "thumb"
+                ? ([40, 50, 40][part - 1] ?? 0)
+                : ([80, 95, 70][part - 1] ?? 0);
+            add(
+              `${finger}${String(part)}${side}`,
+              0,
+              0,
+              -bend * grip * sign * deg,
+            );
           }
-      // Every joint eases toward its turn from rest.
+      // Every joint eases toward its turn from rest, held inside its limits so no blend of poses and stride bends a body the wrong way.
       const snap = 1 - Math.exp(-dt * 9 * (act.snap ?? 1.4));
       for (let index = 0; index < count; index += 1) {
         const bone = bones[index];
         const rest = frame.rest[index];
-        if (bone === undefined || rest === undefined) continue;
-        euler.set(turns[index * 3] ?? 0, turns[index * 3 + 1] ?? 0, turns[index * 3 + 2] ?? 0);
+        const spec = joints[index];
+        if (bone === undefined || rest === undefined || spec === undefined)
+          continue;
+        euler.set(
+          ...clampJoint(
+            spec,
+            turns[index * 3] ?? 0,
+            turns[index * 3 + 1] ?? 0,
+            turns[index * 3 + 2] ?? 0,
+          ),
+        );
         turn.setFromEuler(euler);
         wanted.copy(rest).multiply(turn);
         bone.quaternion.slerp(wanted, snap);
       }
       // The whole body: dropped into the pose's crouch, laid down or flung, and turned to face its way.
       const settle = 1 - Math.exp(-dt * 8 * (act.snap ?? 1.4));
-      drop += ((a.drop + ((b?.drop ?? a.drop) - a.drop) * t) - drop) * settle;
+      drop += (a.drop + ((b?.drop ?? a.drop) - a.drop) * t - drop) * settle;
       lie += ((act.lie ?? 0) - lie) * (1 - Math.exp(-dt * 10));
       lift += ((act.lift ?? 0) - lift) * (1 - Math.exp(-dt * 16));
       spin += ((act.spin ?? 0) - spin) * (1 - Math.exp(-dt * 16));
@@ -157,7 +218,15 @@ export function createAnimator(body: Body, seed: number): Animator {
       const hips = 0.95 * height;
       pivot.set(0, hips, 0).applyQuaternion(pitch).applyQuaternion(heading);
       const flat = Math.abs(Math.sin(tilt));
-      group.position.set(x, hips - pivot.y - drop * height * (1 - flat) + lift - (hips - 0.14) * flat, z);
+      group.position.set(
+        x,
+        hips -
+          pivot.y -
+          drop * height * (1 - flat) +
+          lift -
+          (hips - 0.14) * flat,
+        z,
+      );
       group.position.x += 0 - pivot.x;
       group.position.z += 0 - pivot.z;
       if (body.held !== null) body.held.visible = act.carry ?? false;

@@ -1,27 +1,51 @@
 import { setUpSound } from "@frostbite/game-sdk/audio/setup";
 import { createGameClient, GameHostError } from "@frostbite/game-sdk/client";
 import { createPause, pauseCopy } from "@frostbite/game-sdk/pause";
-import { connectToPlatform, sendRun, type PlatformPlay } from "@frostbite/game-sdk/play";
+import {
+  connectToPlatform,
+  sendRun,
+  type PlatformPlay,
+} from "@frostbite/game-sdk/play";
 
 import { createApp } from "./app.ts";
 import { effects, themeTrack, track } from "./audio.ts";
 import { createHands } from "./controls.ts";
-import { freshSave, plain, restoreSave, savedWith, type Saved } from "./progress.ts";
+import {
+  freshSave,
+  plain,
+  restoreSave,
+  savedWith,
+  type Saved,
+} from "./progress.ts";
 import { roster } from "./roster/index.ts";
-import { blingOn } from "./ui/road.ts";
+import { exhibitionMilestoneBits } from "./rules/exhibition.ts";
+import { roadMilestones } from "./rules/road/flags.ts";
+import { createBadges } from "./ui/badges.ts";
 import { createHud } from "./ui/hud.ts";
+import { createReceipts } from "./ui/receipts.ts";
+import { createWorldFeed } from "./ui/world.ts";
+import { blingOn } from "./ui/road.ts";
 import { words } from "./ui/words.ts";
-import { createLadder, qualityAt, startingQuality } from "./view/quality.ts";
+import {
+  createLadder,
+  isSoftware,
+  qualityAt,
+  startingQuality,
+} from "./view/quality.ts";
 import { createShow, type Show } from "./view/show.ts";
-import { createStage, isSoftware } from "./view/stage.ts";
+import { createStage } from "./view/stage.ts";
 import { sparkleTime } from "./view/clay.ts";
 
 // The page of the game: it draws, it plays, and it asks the platform to remember. It saves nothing itself and asks nothing of the
 // network. The rules, the session, the screens and the 3D show are in their own modules; this only joins them to the page and the
 // platform.
-function element<Tag extends keyof HTMLElementTagNameMap>(id: string, tag: Tag): HTMLElementTagNameMap[Tag] {
+function element<Tag extends keyof HTMLElementTagNameMap>(
+  id: string,
+  tag: Tag,
+): HTMLElementTagNameMap[Tag] {
   const found = document.getElementById(id);
-  if (found === null || found.tagName.toLowerCase() !== tag) throw new Error(`Missing #${id}`);
+  if (found === null || found.tagName.toLowerCase() !== tag)
+    throw new Error(`Missing #${id}`);
   return found as HTMLElementTagNameMap[Tag];
 }
 
@@ -34,6 +58,15 @@ const pad = element("pad", "div");
 const startButton = element("start", "button");
 const pauseButton = element("pause", "button");
 const earnedList = element("earned", "ul");
+const arena = element("arena", "div");
+const money = element("money", "p");
+const receipt = element("receipt", "aside");
+const crack = element("crack", "div");
+const world = createWorldFeed(element("world", "aside"), Math.random);
+const badges = createBadges(
+  arena,
+  roadMilestones.length + Object.keys(exhibitionMilestoneBits).length,
+);
 
 let play: PlatformPlay | null = null;
 let saved: Saved = freshSave;
@@ -51,11 +84,20 @@ const sound = setUpSound({
   track,
 });
 
-const touch = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+const touch =
+  typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
 const ladder = createLadder(startingQuality(touch, false));
 const stage = createStage(canvas, qualityAt(ladder.step()));
-if (stage !== null && isSoftware(stage.renderer.getContext())) stage.apply(qualityAt(0));
-const show: Show | null = stage === null ? null : createShow(stage.scene, stage.camera, qualityAt(stage === null ? 0 : ladder.step()));
+if (stage !== null && isSoftware(stage.renderer.getContext()))
+  stage.apply(qualityAt(0));
+const show: Show | null =
+  stage === null
+    ? null
+    : createShow(
+        stage.scene,
+        stage.camera,
+        qualityAt(stage === null ? 0 : ladder.step()),
+      );
 if (stage === null) note.textContent = words.noWebgl;
 const hud = createHud();
 ui.after(hud.root);
@@ -72,6 +114,9 @@ function listEarned(ids: readonly string[]): void {
 }
 
 const earnedNow: string[] = [];
+const receipts = createReceipts(money, receipt, (gain) =>
+  sound.sfx(gain ? "coinIn" : "coinOut"),
+);
 const hands = createHands(window, {
   menu: (key) => {
     if (key === "pause") pause.toggle();
@@ -86,6 +131,7 @@ const app = createApp({
     earnedNow.push(id);
     listEarned(earnedNow);
     sound.sfx("milestone");
+    badges.earn(id, titles.get(id) ?? id);
     play?.report(id);
   },
   async finishRun(session, runId) {
@@ -95,7 +141,10 @@ const app = createApp({
       saved = {
         ...saved,
         best: Math.max(saved.best, road.score),
-        bling: { ...saved.bling, [road.fighter]: Math.max(saved.bling[road.fighter] ?? 0, step) },
+        bling: {
+          ...saved.bling,
+          [road.fighter]: Math.max(saved.bling[road.fighter] ?? 0, step),
+        },
         legends: saved.legends || road.week >= 5,
       };
       saveProgress();
@@ -105,6 +154,12 @@ const app = createApp({
   hands,
   hud,
   legends: () => saved.legends,
+  money(road, time, live) {
+    world.update(time, !live);
+    money.textContent =
+      road === null ? "" : `$DUN ${road.dun.toLocaleString("en-US")}`;
+    receipts.show(road, time);
+  },
   music(fighter) {
     const wrestler = fighter === null ? undefined : roster[fighter];
     if (wrestler === undefined) sound.music(false);
@@ -118,7 +173,8 @@ const app = createApp({
     earnedNow.length = 0;
     listEarned([]);
     const started = await play?.runs.start().catch(() => null);
-    if (started?.status === "started") return { runId: started.runId, seed: started.seed };
+    if (started?.status === "started")
+      return { runId: started.runId, seed: started.seed };
     return { runId: null, seed: Math.floor(Math.random() * 0x1_0000_0000) };
   },
   ui,
@@ -153,7 +209,12 @@ function frame(now: number): void {
   sparkleTime.value = time;
   if (stage !== null && show !== null) {
     const [flash, colour] = show.flash();
+    show.prerender(stage.renderer);
     stage.render(time, flash, colour);
+    // The fourth wall, cracked by a wrestler who grabbed the camera.
+    const cracked = show.crack();
+    crack.hidden = cracked <= 0;
+    crack.style.opacity = cracked.toFixed(2);
   }
   requestAnimationFrame(frame);
 }
@@ -164,10 +225,17 @@ async function connect(): Promise<void> {
     saved = restoreSave(await client.progress.load());
     sound.apply(saved.sound);
     play = await connectToPlatform(client);
-    titles = new Map((await client.milestones.list().catch(() => [])).map(({ id, title }) => [id, title]));
+    const listed = await client.milestones.list().catch(() => []);
+    titles = new Map(listed.map(({ id, title }) => [id, title]));
+    badges.collect(
+      listed.filter(({ status }) => status === "unlocked").map(({ id }) => id),
+    );
     status.textContent = "Connected.";
   } catch (error) {
-    status.textContent = error instanceof GameHostError ? `The platform said: ${error.code}` : "Could not connect to the platform. You can still play.";
+    status.textContent =
+      error instanceof GameHostError
+        ? `The platform said: ${error.code}`
+        : "Could not connect to the platform. You can still play.";
   }
   startButton.disabled = false;
 }

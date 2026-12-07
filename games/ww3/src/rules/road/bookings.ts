@@ -8,6 +8,7 @@ import {
   type MatchSetup,
 } from "../match/types.ts";
 import { belt, booking, type Booking, type RoadState } from "./types.ts";
+import { signatures } from "./dance.ts";
 
 // Who the player meets on the Road, week by week, and the Genesis Mania undercard. A wrestler is never booked against themselves:
 // wherever the player would meet their own double, the next name on that spot's list takes the place.
@@ -82,6 +83,7 @@ export function rivalFor(road: RoadState): number {
 
 const cpu = (fighter: number, team: number, level: number): Entrant => ({
   cpu: true,
+  dances: level >= 4 ? 1 : 0,
   fighter,
   level,
   team,
@@ -90,12 +92,16 @@ const cpu = (fighter: number, team: number, level: number): Entrant => ({
 function you(road: RoadState, team: number): Entrant {
   const boost: [number, number, number, number, number] = [...road.boost];
   if (road.street) boost[0] -= 1;
+  boost[4] += road.gear;
+  const dances = signatures(road);
+  const showdown = road.booking === booking.main ? dances * 250 : 0;
   return {
     boost,
     cpu: false,
+    dances,
     fighter: road.fighter,
     level: 0,
-    momentum: road.momentum,
+    momentum: Math.min(1_000, road.momentum + showdown),
     team,
   };
 }

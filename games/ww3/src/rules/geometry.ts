@@ -1,4 +1,4 @@
-import { inside } from "./constants.ts";
+import { clampToArena } from "./arena.ts";
 
 // Direction 0 is +x (screen right), and they turn counter-clockwise as seen from above the hard camera: 2 is -z (away from the camera), 4
 // is -x, 6 is +z. Each step vector is a thousandth-scaled unit vector in whole numbers, so nothing here needs a sine.
@@ -65,10 +65,7 @@ export function turnBetween(a: number, b: number): number {
   return turn > 4 ? 8 - turn : turn;
 }
 
-export const clampToRing = (value: number): number =>
-  Math.max(-inside, Math.min(inside, value));
-
-// Moves a point `distance` along a direction, scaled from the step vector, and keeps it inside the ropes.
+// Moves a point `distance` along a direction, scaled from the step vector, and keeps it where a wrestler can stand.
 export function moved(
   x: number,
   z: number,
@@ -76,12 +73,8 @@ export function moved(
   distance: number,
 ): readonly [number, number] {
   const [sx, sz] = step(direction);
-  return [
-    clampToRing(x + Math.trunc((sx * distance) / 1_000)),
-    clampToRing(z + Math.trunc((sz * distance) / 1_000)),
-  ];
+  return clampToArena(
+    x + Math.trunc((sx * distance) / 1_000),
+    z + Math.trunc((sz * distance) / 1_000),
+  );
 }
-
-// The distance from a point to the nearest rope.
-export const toRopes = (x: number, z: number, ropes: number): number =>
-  Math.min(ropes - Math.abs(x), ropes - Math.abs(z));

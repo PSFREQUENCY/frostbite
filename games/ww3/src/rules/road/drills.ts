@@ -1,5 +1,6 @@
 import { startState, stepInt } from "@frostbite/game-sdk/seeded";
 
+import { learn, lessonPress, lessonTick, studio } from "./dance.ts";
 import type { Drill, RoadState } from "./types.ts";
 
 // The three hometown dojos' drills, each twenty seconds of timing:
@@ -9,6 +10,7 @@ import type { Drill, RoadState } from "./types.ts";
 //   speed and technique.
 // - Smart Contract Lab, "Combo Compile": a code of buttons; press it in order to compile it. Raises charisma and starts the next match
 //   with momentum.
+// - The Dance Studio: a dance's steps on the beat (see dance.ts). Raises speed, charisma and technique, and masters the dance.
 
 export const drillTicks = 600;
 export const liftSpeed = 22;
@@ -68,6 +70,7 @@ export const copyDrill = (drill: Drill): Drill => ({
 // One tick of a drill: a Proof Parry cue that closes unanswered is a miss, and the next one opens.
 export function drillTick(drill: Drill): void {
   drill.tick += 1;
+  if (drill.gym === studio) return lessonTick(drill);
   if (drill.gym !== 1 || drill.tick < drill.cueAt + cueEvery) return;
   if (drill.cue >= 0) drill.misses += 1;
   drill.cueAt += cueEvery;
@@ -75,6 +78,7 @@ export function drillTick(drill: Drill): void {
 }
 
 export function drillPress(drill: Drill, button: number, stick: number): void {
+  if (drill.gym === studio) return lessonPress(drill, button, stick);
   if (drill.gym === 0) {
     if (
       Math.abs(liftAt(drill.tick) - drill.zone) <= liftHalfWidth(drill.score)
@@ -110,6 +114,7 @@ const starLines: readonly (readonly [number, number, number])[] = [
   [4, 8, 12],
   [5, 9, 13],
   [2, 5, 8],
+  [14, 24, 32],
 ];
 
 export function starsFor(drill: Drill): number {
@@ -120,27 +125,35 @@ export function starsFor(drill: Drill): number {
 }
 
 // What a drill's stars add, each stat's training capped at four.
-export function reward(road: RoadState, gym: number, stars: number): void {
+export function reward(road: RoadState, drill: Drill, stars: number): void {
+  const gym = drill.gym;
   const gains: readonly [number, number][] =
-    gym === 0
+    gym === studio
       ? [
-          [0, stars >= 1 ? 1 : 0],
-          [0, stars >= 3 ? 1 : 0],
-          [3, stars >= 2 ? 1 : 0],
+          [1, stars >= 1 ? 1 : 0],
+          [4, stars >= 2 ? 1 : 0],
+          [2, stars >= 3 ? 1 : 0],
         ]
-      : gym === 1
+      : gym === 0
         ? [
-            [1, stars >= 1 ? 1 : 0],
-            [2, stars >= 2 ? 1 : 0],
-            [2, stars >= 3 ? 1 : 0],
+            [0, stars >= 1 ? 1 : 0],
+            [0, stars >= 3 ? 1 : 0],
+            [3, stars >= 2 ? 1 : 0],
           ]
-        : [
-            [4, stars >= 1 ? 1 : 0],
-            [4, stars >= 3 ? 1 : 0],
-          ];
+        : gym === 1
+          ? [
+              [1, stars >= 1 ? 1 : 0],
+              [2, stars >= 2 ? 1 : 0],
+              [2, stars >= 3 ? 1 : 0],
+            ]
+          : [
+              [4, stars >= 1 ? 1 : 0],
+              [4, stars >= 3 ? 1 : 0],
+            ];
   for (const [stat, gain] of gains)
     road.boost[stat] = Math.min(4, (road.boost[stat] ?? 0) + gain);
   if (gym === 2) road.momentum = Math.min(1_000, road.momentum + stars * 150);
+  if (gym === studio) learn(road, drill.zone, stars);
   road.xp += stars * 25;
   road.gyms |= 1 << gym;
 }

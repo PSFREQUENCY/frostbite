@@ -107,7 +107,10 @@ function paint(shader: WebGLProgramParametersWithUniforms, how: Painted): void {
   shader.uniforms["sparkleTime"] = sparkleTime;
   shader.vertexShader = shader.vertexShader
     .replace("#include <common>", `${commonVertex}\n${how.declare}`)
-    .replace("#include <begin_vertex>", `#include <begin_vertex>\nvClayObject = position;\n${how.set}`);
+    .replace(
+      "#include <begin_vertex>",
+      `#include <begin_vertex>\nvClayObject = position;\n${how.set}`,
+    );
   shader.fragmentShader = shader.fragmentShader
     .replace("#include <common>", commonFragment)
     .replace("#include <gradientmap_pars_fragment>", bands)
@@ -118,29 +121,64 @@ function paint(shader: WebGLProgramParametersWithUniforms, how: Painted): void {
 
 const cache = new Map<string, MeshToonMaterial>();
 
-// A painted prop: one colour, hard bands (or soft), and gold or chrome when it shines.
-export function clay(colour: string | number, options: ClayOptions = {}): MeshToonMaterial {
-  const { prints = 0.035, rim = 0.22, shine = 0, soft = 0, ...parameters } = options;
-  const key = `${String(colour)}|${String(prints)}|${String(rim)}|${String(shine)}|${String(soft)}|${JSON.stringify(parameters)}`;
-  const known = cache.get(key);
-  if (known !== undefined) return known;
-  const material = new MeshToonMaterial({ color: new Color(colour), ...parameters });
+// A painted prop of its own, whose colour may be changed later: one colour, hard bands (or soft), gold or chrome when it shines.
+export function ownClay(
+  colour: string | number,
+  options: ClayOptions = {},
+): MeshToonMaterial {
+  const {
+    prints = 0.035,
+    rim = 0.22,
+    shine = 0,
+    soft = 0,
+    ...parameters
+  } = options;
+  const material = new MeshToonMaterial({
+    color: new Color(colour),
+    ...parameters,
+  });
   const finishOf = new Vector3(soft, shine, 0);
   material.onBeforeCompile = (shader) => {
     shader.uniforms["clayFinishOf"] = { value: finishOf };
-    paint(shader, { declare: "uniform vec3 clayFinishOf;", prints, rim, set: "vClayFinish = clayFinishOf;" });
+    paint(shader, {
+      declare: "uniform vec3 clayFinishOf;",
+      prints,
+      rim,
+      set: "vClayFinish = clayFinishOf;",
+    });
   };
   material.customProgramCacheKey = () => "ww3-clay";
+  return material;
+}
+
+// The same, shared by everything painted alike (never change its colour).
+export function clay(
+  colour: string | number,
+  options: ClayOptions = {},
+): MeshToonMaterial {
+  const key = `${String(colour)}|${JSON.stringify(options)}`;
+  const known = cache.get(key);
+  if (known !== undefined) return known;
+  const material = ownClay(colour, options);
   cache.set(key, material);
   return material;
 }
 
 // Gold, chrome and gems: banded, with a glint and sparkles.
-export const metal = (colour: string | number): MeshToonMaterial => clay(colour, { prints: 0.01, rim: 0.3, shine: 0.8 });
+export const metal = (colour: string | number): MeshToonMaterial =>
+  clay(colour, { prints: 0.01, rim: 0.3, shine: 0.8 });
 
 // Something that gives its own light (a screen, a glowing core, a laser): it blooms.
-export const glow = (colour: string | number, strength = 1.6): MeshToonMaterial =>
-  clay(colour, { emissive: new Color(colour), emissiveIntensity: strength, prints: 0, rim: 0 });
+export const glow = (
+  colour: string | number,
+  strength = 1.6,
+): MeshToonMaterial =>
+  clay(colour, {
+    emissive: new Color(colour),
+    emissiveIntensity: strength,
+    prints: 0,
+    rim: 0,
+  });
 
 let pieceClay: MeshToonMaterial | null = null;
 
@@ -150,7 +188,8 @@ export function bodyClay(): MeshToonMaterial {
   const material = new MeshToonMaterial({ vertexColors: true });
   material.onBeforeCompile = (shader) => {
     paint(shader, {
-      declare: "attribute float soft;\nattribute float metal;\nattribute float shine;",
+      declare:
+        "attribute float soft;\nattribute float metal;\nattribute float shine;",
       prints: 0.02,
       rim: 0.24,
       set: "vClayFinish = vec3(soft, metal, shine);",
@@ -163,11 +202,16 @@ export function bodyClay(): MeshToonMaterial {
 
 // A wrestler's skin: the melted body is shared by everyone of a species, so its colours come from this wrestler's own palette, a
 // colour, a softness and a shine for each region, read in the vertex shader from the two regions each vertex sits between.
-export function skinClay(colours: readonly Color[], finishes: readonly (readonly [number, number])[]): MeshToonMaterial {
+export function skinClay(
+  colours: readonly Color[],
+  finishes: readonly (readonly [number, number])[],
+): MeshToonMaterial {
   const material = new MeshToonMaterial();
   const size = String(colours.length);
   const regionColour = { value: colours.map((colour) => colour.clone()) };
-  const regionFinish = { value: finishes.map(([soft, shine]) => new Vector3(soft, shine, 0)) };
+  const regionFinish = {
+    value: finishes.map(([soft, shine]) => new Vector3(soft, shine, 0)),
+  };
   material.onBeforeCompile = (shader) => {
     shader.uniforms["regionColour"] = regionColour;
     shader.uniforms["regionFinish"] = regionFinish;
@@ -178,8 +222,14 @@ export function skinClay(colours: readonly Color[], finishes: readonly (readonly
       set: "int ra = int(region.x + 0.5);\nint rb = int(region.y + 0.5);\nvSkin = mix(regionColour[ra], regionColour[rb], blend) * occlusion;\nvClayFinish = mix(regionFinish[ra], regionFinish[rb], blend);",
     });
     shader.fragmentShader = shader.fragmentShader
-      .replace("varying vec3 vClayFinish;", "varying vec3 vClayFinish;\nvarying vec3 vSkin;")
-      .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb *= vSkin;");
+      .replace(
+        "varying vec3 vClayFinish;",
+        "varying vec3 vClayFinish;\nvarying vec3 vSkin;",
+      )
+      .replace(
+        "#include <color_fragment>",
+        "#include <color_fragment>\ndiffuseColor.rgb *= vSkin;",
+      );
   };
   material.customProgramCacheKey = () => `ww3-skin-${size}`;
   return material;
@@ -193,7 +243,10 @@ export function ink(width: number, perVertex = false): MeshBasicMaterial {
   material.onBeforeCompile = (shader) => {
     shader.uniforms["inkWidth"] = { value: width };
     shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", `#include <common>\nuniform float inkWidth;${perVertex ? "\nattribute float inked;" : ""}`)
+      .replace(
+        "#include <common>",
+        `#include <common>\nuniform float inkWidth;${perVertex ? "\nattribute float inked;" : ""}`,
+      )
       .replace(
         "#include <begin_vertex>",
         `vec3 transformed = vec3(position) + normalize(normal) * inkWidth${perVertex ? " * inked" : ""};`,
@@ -203,7 +256,8 @@ export function ink(width: number, perVertex = false): MeshBasicMaterial {
         "#include <project_vertex>\nmvPosition.z -= inkWidth * 1.8;\ngl_Position = projectionMatrix * mvPosition;",
       );
   };
-  material.customProgramCacheKey = () => `ww3-ink-${String(width)}-${String(perVertex)}`;
+  material.customProgramCacheKey = () =>
+    `ww3-ink-${String(width)}-${String(perVertex)}`;
   return material;
 }
 

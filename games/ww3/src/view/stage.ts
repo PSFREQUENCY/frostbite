@@ -26,15 +26,26 @@ export interface Stage {
   readonly renderer: WebGLRenderer;
   readonly scene: Scene;
   readonly camera: PerspectiveCamera;
-  render(seconds: number, flash: number, flashColour: readonly [number, number, number]): void;
+  render(
+    seconds: number,
+    flash: number,
+    flashColour: readonly [number, number, number],
+  ): void;
   resize(width: number, height: number): void;
   apply(quality: Quality): void;
 }
 
-export function createStage(canvas: HTMLCanvasElement, quality: Quality): Stage | null {
+export function createStage(
+  canvas: HTMLCanvasElement,
+  quality: Quality,
+): Stage | null {
   let renderer: WebGLRenderer;
   try {
-    renderer = new WebGLRenderer({ antialias: false, canvas, powerPreference: "high-performance" });
+    renderer = new WebGLRenderer({
+      antialias: false,
+      canvas,
+      powerPreference: "high-performance",
+    });
   } catch {
     return null;
   }
@@ -44,7 +55,10 @@ export function createStage(canvas: HTMLCanvasElement, quality: Quality): Stage 
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
   const scene = new Scene();
-  const environment = new PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+  const environment = new PMREMGenerator(renderer).fromScene(
+    new RoomEnvironment(),
+    0.04,
+  ).texture;
   scene.environment = environment;
   scene.environmentIntensity = 0.35;
   const camera = new PerspectiveCamera(42, 16 / 9, 0.1, 400);
@@ -61,8 +75,12 @@ export function createStage(canvas: HTMLCanvasElement, quality: Quality): Stage 
     if (uniform !== undefined) uniform.value = value;
   };
   const apply = (next: Quality): void => {
-    renderer.setPixelRatio(Math.min(next.pixels, globalThis.devicePixelRatio || 1));
-    composer.setPixelRatio(Math.min(next.pixels, globalThis.devicePixelRatio || 1));
+    renderer.setPixelRatio(
+      Math.min(next.pixels, globalThis.devicePixelRatio || 1),
+    );
+    composer.setPixelRatio(
+      Math.min(next.pixels, globalThis.devicePixelRatio || 1),
+    );
     renderer.shadowMap.enabled = next.shadows > 0;
     bloom.enabled = next.bloom;
     set("radius", next.brush);
@@ -92,20 +110,4 @@ export function createStage(canvas: HTMLCanvasElement, quality: Quality): Stage 
     resize,
     scene,
   };
-}
-
-// Whether the picture is drawn in software (SwiftShader, llvmpipe, the basic render driver), by what the graphics context says it runs
-// on: then the page starts on the lightest quality step.
-interface Describes {
-  getExtension(name: "WEBGL_debug_renderer_info"): { readonly UNMASKED_RENDERER_WEBGL: number } | null;
-  getParameter(name: number): unknown;
-}
-export function isSoftware(context: Describes): boolean {
-  try {
-    const info = context.getExtension("WEBGL_debug_renderer_info");
-    const name = info === null ? "" : String(context.getParameter(info.UNMASKED_RENDERER_WEBGL));
-    return /swiftshader|llvmpipe|software|basic render/i.test(name);
-  } catch {
-    return false;
-  }
 }

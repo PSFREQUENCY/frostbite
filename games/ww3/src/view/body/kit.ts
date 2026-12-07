@@ -15,7 +15,11 @@ export interface Placed {
   readonly turn?: readonly [number, number, number];
 }
 
-export type Put = (shape: BufferGeometry, paint: Paint, placed?: Placed) => void;
+export type Put = (
+  shape: BufferGeometry,
+  paint: Paint,
+  placed?: Placed,
+) => void;
 
 export interface Kit {
   readonly frame: Frame;
@@ -46,7 +50,17 @@ export function createKit(frame: Frame): Kit {
       const world = frame.world[index] ?? new Matrix4();
       return (shape, paint, placed) => {
         const local = placement(placed);
-        pieces.push(rigid(shape, space === undefined ? local : new Matrix4().multiplyMatrices(space, local), world, index, paint));
+        pieces.push(
+          rigid(
+            shape,
+            space === undefined
+              ? local
+              : new Matrix4().multiplyMatrices(space, local),
+            world,
+            index,
+            paint,
+          ),
+        );
       };
     },
     pieces,
@@ -68,6 +82,10 @@ export function skullSpace(
 }
 
 // A joint's own space, shifted and scaled: for pieces held in a hand or worn on the chest, measured in metres from the joint.
-export function jointSpace(offset: readonly [number, number, number], scale = 1, turn: readonly [number, number, number] = [0, 0, 0]): Matrix4 {
+export function jointSpace(
+  offset: readonly [number, number, number],
+  scale = 1,
+  turn: readonly [number, number, number] = [0, 0, 0],
+): Matrix4 {
   return placement({ at: offset, size: [scale, scale, scale], turn });
 }

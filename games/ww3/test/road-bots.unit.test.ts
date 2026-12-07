@@ -1,0 +1,115 @@
+import { replayRecord } from "@frostbite/game-sdk/replay";
+import { describe, expect, it } from "vitest";
+
+import { roadMilestones } from "../src/rules/road/flags.ts";
+import { ww3Rules } from "../src/rules/index.ts";
+import { playRoad, type RoadPlan } from "./support/road-bot.ts";
+
+// Bots play whole Roads with different plans: between them they earn every Road milestone, every run replays to the same claims, and
+// a weak player still reaches the end.
+
+const plans: readonly RoadPlan[] = [
+  {
+    bets: [2, 3, 3, 3, 3],
+    bookings: [0, 0, 0, 0],
+    fighter: "freddy-frost",
+    gyms: [2, 2, 2, 2],
+    picks: 0,
+    shop: [[], [], [], [], [2, 2, 2]],
+  },
+  {
+    bets: [2, 3, 3, 3, 3],
+    bookings: [0, 1, 0, 0],
+    fighter: "sia-stables",
+    gyms: [2, 2, 2, 2],
+    picks: 1,
+    shop: [[], [], [], [], [1, 1, 1, 1, 1]],
+  },
+  {
+    bets: [2, 7, 7, 7, 7],
+    bookings: [1, 0, 1, 0],
+    fighter: "brotha-bynance",
+    gyms: [2, 2, 2, 2],
+    picks: 2,
+    shop: [[5], [5], [5], [5], [5]],
+  },
+  {
+    bets: [2, 7, 7, 7, 7],
+    bookings: [0, 0, 0, 0],
+    flyer: true,
+    fighter: "freddy-frost",
+    gyms: [3, 3, 3, 0],
+    picks: 0,
+  },
+  {
+    bets: [2, 3, 3, 3, 3],
+    bookings: [1, 1, 0, 0],
+    fighter: "sia-stables",
+    gyms: [0, 1, 2, 3],
+    picks: 1,
+    shop: [[], [1, 2], [2, 1], [2, 1], [1, 2]],
+  },
+  {
+    bets: [2, 16, 16, 16, 16],
+    bookings: [0, 0, 0, 0],
+    fighter: "brotha-bynance",
+    gyms: [0, 0, 0, 0],
+    picks: 2,
+    weakWeeks: [1, 2, 3],
+  },
+  {
+    bets: [2, 7, 7, 7, 7],
+    bookings: [1, 0, 1, 0],
+    flyer: true,
+    fighter: "ethan-reum",
+    gyms: [3, 3, 3, 3],
+    picks: 3,
+    shop: [[5], [5, 3], [5, 3], [5, 3], [5]],
+  },
+];
+
+describe("the Road, played through by bots", () => {
+  it("earns every Road milestone between the plans, each run replaying to the same claims", () => {
+    const earned = new Set<string>();
+    const log: string[] = [];
+    // Each plan with a few seeds of its own, until every milestone has been earned.
+    const runs = plans.flatMap((_, at) =>
+      Array.from(
+        { length: 16 },
+        (_, attempt) => [at * 100 + attempt + 1, at] as const,
+      ),
+    );
+    for (const [seed, at] of runs) {
+      const plan = plans[at];
+      if (plan === undefined || roadMilestones.every((id) => earned.has(id)))
+        continue;
+      const played = playRoad(seed, plan);
+      expect(played.state.ended).toBe(true);
+      const replayed = replayRecord(ww3Rules, played.record);
+      expect(replayed).toMatchObject({ ok: true });
+      if (replayed.ok)
+        expect([...replayed.earned].sort()).toEqual(
+          [...played.record.claims].sort(),
+        );
+      for (const id of played.record.claims) earned.add(id);
+      log.push(
+        `${String(seed)}/${String(at)}: ${played.record.claims.join(",")}`,
+      );
+    }
+    const missing = roadMilestones.filter((id) => !earned.has(id));
+    expect(missing, log.join("\n")).toEqual([]);
+  }, 600_000);
+
+  it("lets a weak player reach the end of the Road", () => {
+    const played = playRoad(9, {
+      bets: [16],
+      bookings: [0, 0, 0, 0],
+      fighter: "freddy-frost",
+      gyms: [0, 1, 2, 3],
+      picks: 0,
+      weak: true,
+    });
+    expect(played.state.ended).toBe(true);
+    expect(played.state.week).toBeGreaterThanOrEqual(4);
+  }, 120_000);
+});

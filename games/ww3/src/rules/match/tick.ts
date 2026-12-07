@@ -5,6 +5,9 @@ import { act } from "./attack.ts";
 import { copyMatch } from "./create.ts";
 import { timeUp } from "./finish.ts";
 import { struggle } from "./ground.ts";
+import { fenceTick } from "./fences.ts";
+import { feedTick } from "./feed.ts";
+import { itemsTick } from "./items.ts";
 import { gweiRopes, separate, walk } from "./locomotion.ts";
 import { progress } from "./progress.ts";
 import { emit, isOut, wrestlerAt } from "./shared.ts";
@@ -31,9 +34,12 @@ function frame(match: MatchState): void {
       act(match, match.wrestlers.indexOf(wrestler), button);
     } else if (match.tick > wrestler.queuedUntil) wrestler.queued = -1;
   }
-  for (const wrestler of match.wrestlers) walk(wrestler);
+  match.wrestlers.forEach((_, index) => walk(match, index));
   separate(match);
   gweiRopes(match);
+  fenceTick(match);
+  feedTick(match);
+  itemsTick(match);
   if (!match.over && match.tick >= match.limit) timeUp(match);
 }
 

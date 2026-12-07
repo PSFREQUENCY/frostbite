@@ -1,10 +1,12 @@
 import { startState, stepInt } from "@frostbite/game-sdk/seeded";
 
 import { noStick } from "../constants.ts";
+import { fateBase, fated, fateSymbols } from "../fate.ts";
 import { playable } from "../fighters.ts";
 import { copyMatch, createMatch } from "../match/create.ts";
 import { matchTo, withButton, withStick } from "../match/tick.ts";
 import { choicesFor, partnerFor, setupFor } from "./bookings.ts";
+import { lessonFor, mastered, startLesson, studio } from "./dance.ts";
 import {
   copyDrill,
   drillPress,
@@ -23,27 +25,43 @@ import {
   runUndercard,
   settle,
 } from "./settle.ts";
+import {
+  assets,
+  buy,
+  enterShop,
+  pay,
+  reason,
+  restPerHome,
+  shopping,
+  startDun,
+} from "./shop.ts";
 import { booking, phase, type RoadState } from "./types.ts";
 
 // The Road's moves from one screen to the next. A choice is a number whose meaning depends on the screen: the wrestler on the first,
 // a gym, a booking, a bet (prop times four plus leverage, or 16 for none), the two picks (one bit each), or 0 to go on.
 
 export function startRoad(seed: number): RoadState {
-  return {
+  const road: RoadState = {
     belts: 0,
     bet: -1,
     booking: booking.none,
     boost: [0, 0, 0, 0, 0],
     clout: 0,
     drill: null,
+    dun: 0,
     ended: false,
+    errands: 0,
+    fated: false,
     fighter: -1,
     flags: 0,
+    gear: 0,
     gyms: 0,
+    home: 0,
     last: null,
-    liquidity: 500,
+    ledger: [],
     match: null,
     momentum: 0,
+    moves: [],
     partner: -1,
     passed: false,
     phase: phase.select,
@@ -58,6 +76,8 @@ export function startRoad(seed: number): RoadState {
     week: 0,
     xp: 0,
   };
+  pay(road, reason.start, startDun);
+  return road;
 }
 
 export function copyRoad(road: RoadState): RoadState {
@@ -65,7 +85,9 @@ export function copyRoad(road: RoadState): RoadState {
     ...road,
     boost: [...road.boost],
     drill: road.drill === null ? null : copyDrill(road.drill),
+    ledger: [...road.ledger],
     match: road.match === null ? null : copyMatch(road.match),
+    moves: [...road.moves],
     undercard: [...road.undercard],
   };
 }
@@ -76,11 +98,14 @@ function draw(road: RoadState): number {
   return next.value;
 }
 
+// A new week: a night's rest at home first, worth momentum the better the home.
 function openWeek(road: RoadState, week: number): void {
   road.week = week;
   road.phase = phase.story;
   road.booking = booking.none;
   road.bet = -1;
+  road.errands = 0;
+  road.momentum = Math.min(1_000, road.momentum + road.home * restPerHome);
 }
 
 function afterStory(road: RoadState): void {
@@ -114,7 +139,7 @@ export function endRoad(road: RoadState): void {
   let belts = 0;
   for (let bits = road.belts; bits > 0; bits >>= 1) belts += bits & 1;
   if (belts >= 3) road.flags |= flag("three-belts");
-  road.score = road.clout + Math.floor(road.liquidity / 10);
+  road.score = road.clout + Math.floor((road.dun + assets(road)) / 10);
   road.phase = phase.over;
   road.ended = true;
 }
@@ -123,14 +148,22 @@ export function endRoad(road: RoadState): void {
 export function choose(road: RoadState, choice: number): string | null {
   switch (road.phase) {
     case phase.select:
-      if (!playable(choice)) return "no such wrestler";
-      road.fighter = choice;
+      if (choice >= fateBase && choice < fateBase + fateSymbols) {
+        road.fighter = fated(draw(road), choice - fateBase);
+        road.fated = true;
+      } else if (playable(choice)) road.fighter = choice;
+      else return "no such wrestler";
       ({ partner: road.partner, rng: road.rng } = partnerFor(choice, road.rng));
       openWeek(road, 1);
       return null;
     case phase.story:
-      if (choice !== 0) return "go on with 0";
-      afterStory(road);
+      if (choice === enterShop) road.phase = phase.shop;
+      else if (choice === 0) afterStory(road);
+      else return "go on with 0, or 1 for the shop";
+      return null;
+    case phase.shop:
+      if (choice === shopping.leave) afterStory(road);
+      else return buy(road, choice);
       return null;
     case phase.inspect:
     case phase.drilled:
@@ -139,8 +172,9 @@ export function choose(road: RoadState, choice: number): string | null {
       else toBooking(road);
       return null;
     case phase.gym:
-      if (choice < 0 || choice > 2) return "a gym is 0, 1 or 2";
+      if (choice < 0 || choice > studio) return "a gym is 0 to 3";
       road.drill = startDrill(choice, draw(road));
+      if (choice === studio) startLesson(road.drill, lessonFor(road));
       road.phase = phase.drill;
       return null;
     case phase.book: {
@@ -193,8 +227,10 @@ function tickRoad(road: RoadState): void {
     if (road.drill.tick < drillTicks) return;
     road.stars = starsFor(road.drill);
     if (road.stars === 3) road.flags |= flag("perfect-drill");
-    reward(road, road.drill.gym, road.stars);
-    if (road.gyms === 7) road.flags |= flag("all-gyms");
+    reward(road, road.drill, road.stars);
+    if (road.gyms === 15) road.flags |= flag("all-gyms");
+    if (mastered(road) >= 1) road.flags |= flag("dance-master");
+    if (mastered(road) >= 3) road.flags |= flag("signature-moves");
     road.phase = phase.drilled;
     return;
   }

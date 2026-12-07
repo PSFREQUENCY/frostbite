@@ -1,17 +1,16 @@
 import {
   grabReach,
   groundReach,
-  inside,
   ironCentre,
   ladderReach,
   noStick,
   ropeReach,
-  ropes,
   strikeReach,
-  tiredStamina,
 } from "../constants.ts";
-import { distanceSquared, toRopes, toward, within } from "../geometry.ts";
-import { act, doorAt, ladderAt, nearPost } from "./attack.ts";
+import { nearMiddle, posts, toRopes } from "../arena.ts";
+import { distanceSquared, within } from "../geometry.ts";
+import { doorAt, ladderAt, nearPost } from "./attack.ts";
+import { itemPlan } from "./ai-items.ts";
 import {
   isDown,
   isOut,
@@ -20,38 +19,11 @@ import {
   roll,
   wrestlerAt,
 } from "./shared.ts";
+import { goTo, press } from "./steer.ts";
 import { mode, stip, type MatchState, type Wrestler } from "./types.ts";
 
 // The computer's wrestlers: every few ticks each one looks at the ring and picks something to do, steering toward it in between. The
 // better it plays (its level), the more often it looks. It uses the same buttons and moves as the player; only the choosing is its own.
-
-const posts: readonly (readonly [number, number])[] = [
-  [-inside, -inside],
-  [inside, -inside],
-  [inside, inside],
-  [-inside, inside],
-];
-
-function goTo(self: Wrestler, x: number, z: number): void {
-  self.tx = x;
-  self.tz = z;
-  const far = distanceSquared(self.x, self.z, x, z) > 2_000 * 2_000;
-  self.sprint = far && self.stamina >= tiredStamina * 2;
-  self.stick = within(self.x, self.z, x, z, 250)
-    ? noStick
-    : toward(x - self.x, z - self.z);
-}
-
-function press(
-  match: MatchState,
-  index: number,
-  self: Wrestler,
-  button: number,
-): void {
-  self.stick = noStick;
-  self.sprint = false;
-  act(match, index, button);
-}
 
 function nearestPost(self: Wrestler): readonly [number, number] {
   return posts.reduce((best, post) =>
@@ -75,7 +47,7 @@ function rescue(match: MatchState, index: number, self: Wrestler): boolean {
   self.target = caught?.other ?? -1;
   if (within(self.x, self.z, attacker.x, attacker.z, strikeReach))
     press(match, index, self, 0);
-  else goTo(self, attacker.x, attacker.z);
+  else goTo(match, self, attacker.x, attacker.z);
   return true;
 }
 
@@ -96,7 +68,7 @@ function goal(match: MatchState, index: number, self: Wrestler): boolean {
     self.target = climber;
     if (within(self.x, self.z, above.x, above.z, strikeReach))
       press(match, index, self, 0);
-    else goTo(self, above.x, above.z);
+    else goTo(match, self, above.x, above.z);
     return true;
   }
   const clear = match.wrestlers.every(
@@ -110,7 +82,7 @@ function goal(match: MatchState, index: number, self: Wrestler): boolean {
   self.target = -1;
   if (within(self.x, self.z, gx, gz, ladder ? ladderReach : 650))
     press(match, index, self, 1);
-  else goTo(self, gx, gz);
+  else goTo(match, self, gx, gz);
   return true;
 }
 
@@ -122,7 +94,7 @@ function onDowned(
 ): void {
   const counted =
     match.stip !== stip.iron ||
-    within(target.x, target.z, 0, 0, ironCentre - 150);
+    nearMiddle(target.x, target.z, ironCentre - 150);
   const pins =
     match.stip !== stip.ladder && match.stip !== stip.gwei && counted;
   if (!within(self.x, self.z, target.x, target.z, groundReach)) {
@@ -135,16 +107,16 @@ function onDowned(
     ) {
       self.target = -1;
       if (nearPost(self)) press(match, index, self, 0);
-      else goTo(self, px, pz);
+      else goTo(match, self, px, pz);
       return;
     }
-    return goTo(self, target.x, target.z);
+    return goTo(match, self, target.x, target.z);
   }
   const hurt = target.health * 2 < target.maxHealth;
   const r = roll(match, 100);
   if (pins && (hurt || r < 30 + self.level * 5))
     return press(match, index, self, 1);
-  const byRopes = toRopes(target.x, target.z, ropes) <= ropeReach + 200;
+  const byRopes = toRopes(target.x, target.z) <= ropeReach + 200;
   if (pins && !byRopes && (self.style === "T" || r < 50))
     return press(match, index, self, 2);
   press(match, index, self, 0);
@@ -157,7 +129,7 @@ function onStanding(
   target: Wrestler,
 ): void {
   if (!within(self.x, self.z, target.x, target.z, strikeReach + 100))
-    return goTo(self, target.x, target.z);
+    return goTo(match, self, target.x, target.z);
   const close = within(self.x, self.z, target.x, target.z, grabReach);
   if (self.momentum >= 1_000 && close && roll(match, 100) < 70)
     return press(match, index, self, 2);
@@ -171,6 +143,7 @@ function onStanding(
 
 function decide(match: MatchState, index: number, self: Wrestler): void {
   if (rescue(match, index, self) || goal(match, index, self)) return;
+  if (itemPlan(match, index, self)) return;
   self.target = nearestRival(match, index);
   const target = wrestlerAt(match, self.target);
   if (target === null) {
@@ -182,7 +155,7 @@ function decide(match: MatchState, index: number, self: Wrestler): void {
     return onStanding(match, index, self, target);
   if (self.momentum < 1_000 && roll(match, 100) < 12)
     return press(match, index, self, 2);
-  goTo(self, target.x, target.z);
+  goTo(match, self, target.x, target.z);
 }
 
 // One tick of thinking for a computer wrestler who is free to act.
@@ -192,8 +165,9 @@ export function think(match: MatchState, index: number): void {
   if (self.think > 0) {
     self.think -= 1;
     const chasing = wrestlerAt(match, self.target);
-    if (chasing !== null && !isOut(chasing)) goTo(self, chasing.x, chasing.z);
-    else if (self.stick < noStick) goTo(self, self.tx, self.tz);
+    if (chasing !== null && !isOut(chasing))
+      goTo(match, self, chasing.x, chasing.z);
+    else if (self.stick < noStick) goTo(match, self, self.tx, self.tz);
     return;
   }
   self.think = Math.max(2, 9 - self.level) + roll(match, 4);

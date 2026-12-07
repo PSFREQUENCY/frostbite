@@ -1,11 +1,6 @@
-import {
-  countTicks,
-  holdLimit,
-  ironCentre,
-  ropeReach,
-  ropes,
-} from "../constants.ts";
-import { toRopes, toward, within } from "../geometry.ts";
+import { countTicks, holdLimit, ironCentre, ropeReach } from "../constants.ts";
+import { nearMiddle, toRopes } from "../arena.ts";
+import { toward } from "../geometry.ts";
 import { kindAt } from "../kinds.ts";
 import { fall } from "./finish.ts";
 import { emit, release, wrestlerAt } from "./shared.ts";
@@ -104,7 +99,7 @@ export function pinTick(match: MatchState, index: number): void {
   if (victim.escape >= kickoutNeeds(victim))
     return kickout(match, self, victim, self.other);
   const counted =
-    match.stip !== stip.iron || within(victim.x, victim.z, 0, 0, ironCentre);
+    match.stip !== stip.iron || nearMiddle(victim.x, victim.z, ironCentre);
   if (!counted) {
     if (self.timer < countTicks) return;
     emit(match, event.noCount, self.other);
@@ -138,7 +133,7 @@ export function holdTick(match: MatchState, index: number): void {
   const ropeBreak =
     match.stip !== stip.cage &&
     self.timer >= 20 &&
-    toRopes(victim.x, victim.z, ropes) <= ropeReach;
+    toRopes(victim.x, victim.z) <= ropeReach;
   if (ropeBreak) {
     emit(match, event.ropeBreak, self.other);
     release(self, mode.idle, 0);

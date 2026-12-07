@@ -1,17 +1,11 @@
 import {
   groundReach,
-  inside,
   runReach,
   strikeReach,
   tieUpTicks,
 } from "../constants.ts";
-import {
-  clampToRing,
-  moved,
-  toward,
-  turnBetween,
-  within,
-} from "../geometry.ts";
+import { moved, step, toward, turnBetween, within } from "../geometry.ts";
+import { clampToArena } from "../arena.ts";
 import { kindAt, kindIndex } from "../kinds.ts";
 import { endMatch } from "./finish.ts";
 import { holdTick, pinTick, startHold } from "./ground.ts";
@@ -173,8 +167,7 @@ function climbTick(match: MatchState, index: number, self: Wrestler): void {
 function diveTick(match: MatchState, index: number, self: Wrestler): void {
   self.timer -= 1;
   if (self.timer > 0) return;
-  self.x = clampToRing(self.tx);
-  self.z = clampToRing(self.tz);
+  [self.x, self.z] = clampToArena(self.tx, self.tz);
   const hit = nearestRival(
     match,
     index,
@@ -199,10 +192,16 @@ function diveTick(match: MatchState, index: number, self: Wrestler): void {
 
 function whipTick(self: Wrestler): void {
   self.timer -= 1;
-  const [x, z] = moved(self.x, self.z, self.face, runSpeed(self));
+  const [sx, sz] = step(self.face);
+  const speed = runSpeed(self);
+  const [x, z] = moved(self.x, self.z, self.face, speed);
+  // Against the ropes when the move came up short of where it was headed.
+  const atRopes =
+    Math.abs(self.x + Math.trunc((sx * speed) / 1_000) - x) +
+      Math.abs(self.z + Math.trunc((sz * speed) / 1_000) - z) >
+    40;
   self.x = x;
   self.z = z;
-  const atRopes = Math.abs(x) >= inside || Math.abs(z) >= inside;
   if (self.tx === 0 && atRopes) {
     self.tx = 1;
     self.face = (self.face + 4) % 8;
@@ -241,7 +240,7 @@ export function progress(match: MatchState, index: number): void {
       return countDown(self, () => rise(self));
     case mode.taunt:
       return countDown(self, () => {
-        gainMomentum(self, 120 + self.cha * 12);
+        gainMomentum(self, 120 + self.cha * 12 + self.dances * 80);
         release(self, mode.idle, 0);
       });
     case mode.celebrate:

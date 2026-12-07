@@ -3,7 +3,8 @@ import type { Bone, Object3D } from "three";
 import type { Look } from "../../roster/looks.ts";
 import { blingOf } from "./bling.ts";
 import { logosOf } from "./emblem.ts";
-import { girthOf, gripSpace, heldOf, topOf, wornOf } from "./extras.ts";
+import { girthOf, topOf, wornOf } from "./extras.ts";
+import { gripSpace, heldOf } from "./held.ts";
 import { gearOf } from "./gear.ts";
 import { hairOf } from "./hair.ts";
 import type { HeadPlan } from "./heads.ts";
@@ -44,6 +45,10 @@ export function outfitOf(kit: Kit, held: Kit, wearer: Wearer): Outfit {
     ...logosOf(look, kit.frame, girth, bones, chestCovered),
     ...blingOf(kit, plan, look, dress, girth, wearer.bling, bones),
   ];
-  const carries = heldOf(held.on("wristR", gripSpace(kit.frame.proportions.hands)), look, dress);
+  const carries = heldOf(
+    held.on("wristR", gripSpace(kit.frame.proportions.hands)),
+    look,
+    dress,
+  );
   return { attached, carries };
 }

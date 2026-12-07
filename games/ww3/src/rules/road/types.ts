@@ -13,6 +13,7 @@ export const phase = {
   picks: 7,
   result: 10,
   select: 0,
+  shop: 13,
   story: 1,
   undercard: 11,
 } as const;
@@ -81,7 +82,16 @@ export interface RoadState {
   momentum: number;
   xp: number;
   clout: number;
-  liquidity: number;
+  // $DUN in hand, the gear and home tiers bought, and every payment in or out as pairs (why, how much).
+  dun: number;
+  gear: number;
+  home: number;
+  ledger: number[];
+  // The dances learned, each the dance times four plus its best stars; and whether the Fate Gate picked the wrestler.
+  moves: number[];
+  fated: boolean;
+  // This week's errands done on the high street (the café 1, the arcade 2, the tape rental 4).
+  errands: number;
   street: boolean;
   belts: number;
   gyms: number;

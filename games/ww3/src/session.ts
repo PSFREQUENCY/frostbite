@@ -1,7 +1,13 @@
 import type { RunRecord } from "@frostbite/game-sdk/run-record";
 
 import { createPlayRecorder } from "./record.ts";
-import { gameId, maxTicks, noStick, verifierId, verifierVersion } from "./rules/constants.ts";
+import {
+  gameId,
+  maxTicks,
+  noStick,
+  verifierId,
+  verifierVersion,
+} from "./rules/constants.ts";
 import {
   exhibitionRules,
   exhibitionTo,
@@ -11,7 +17,12 @@ import {
 } from "./rules/exhibition.ts";
 import type { Play } from "./rules/inputs.ts";
 import type { MatchState } from "./rules/match/types.ts";
-import { chooseOnRoad, closeRoad, playOnRoad, roadRules } from "./rules/road/index.ts";
+import {
+  chooseOnRoad,
+  closeRoad,
+  playOnRoad,
+  roadRules,
+} from "./rules/road/index.ts";
 import { roadTo } from "./rules/road/road.ts";
 import { phase, type RoadState } from "./rules/road/types.ts";
 
@@ -19,7 +30,8 @@ import { phase, type RoadState } from "./rules/road/types.ts";
 // `setup`, `stick` and `press` as the player acts; the rules decide what is legal, and everything they accept is written into the
 // run's record with the tick it happened on. There is no screen and no clock in this module.
 
-export type Outcome = { readonly ok: true } | { readonly ok: false; readonly reason: string };
+export type Outcome =
+  { readonly ok: true } | { readonly ok: false; readonly reason: string };
 export type Cabinet = "road" | "exhibition";
 
 export interface Session {
@@ -59,11 +71,18 @@ export function createSession(options: SessionOptions): Session {
   const announced = new Set<string>();
   const startRoad = roadRules.init(options.seed, {});
   const startExhibition = exhibitionRules.init(options.seed, {});
-  let road: RoadState | null = options.cabinet === "road" && startRoad.ok ? startRoad.state : null;
+  let road: RoadState | null =
+    options.cabinet === "road" && startRoad.ok ? startRoad.state : null;
   let exhibition: ExhibitionState | null =
-    options.cabinet === "exhibition" && startExhibition.ok ? startExhibition.state : null;
+    options.cabinet === "exhibition" && startExhibition.ok
+      ? startExhibition.state
+      : null;
   const earned = (): readonly string[] =>
-    road !== null ? roadRules.earned(road) : exhibition !== null ? exhibitionRules.earned(exhibition) : [];
+    road !== null
+      ? roadRules.earned(road)
+      : exhibition !== null
+        ? exhibitionRules.earned(exhibition)
+        : [];
   const announce = (): void => {
     for (const id of earned()) {
       if (announced.has(id)) continue;
@@ -112,8 +131,17 @@ export function createSession(options: SessionOptions): Session {
       return recorder.finish(earned());
     },
     live() {
-      if (road !== null) return !road.ended && (road.phase === phase.drill || road.phase === phase.match);
-      return exhibition !== null && !exhibition.ended && exhibition.match !== null && !exhibition.match.over;
+      if (road !== null)
+        return (
+          !road.ended &&
+          (road.phase === phase.drill || road.phase === phase.match)
+        );
+      return (
+        exhibition !== null &&
+        !exhibition.ended &&
+        exhibition.match !== null &&
+        !exhibition.match.over
+      );
     },
     match: () => road?.match ?? exhibition?.match ?? null,
     press: (button) => play({ button }),

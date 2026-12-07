@@ -2,7 +2,7 @@ import type { JsonValue } from "@frostbite/game-sdk/protocol";
 import { refuse, tickNamed, withFields } from "@frostbite/game-sdk/run-inputs";
 import type { Stepped } from "@frostbite/game-sdk/run-record";
 
-import { maxTicks, noStick } from "./constants.ts";
+import { maxTicks } from "./constants.ts";
 
 // The inputs both cabinets take, each with the tick it happened on (`t`), never before the last one:
 //
@@ -122,7 +122,6 @@ export function playBatch<State>(
   if (typeof plays === "string") return refuse(plays);
   let current = state;
   for (const [tick, play] of plays) {
-    if ("stick" in play && play.stick > noStick) return refuse("no such stick");
     const stepped = apply(to(current, tick), play);
     if (!stepped.ok) return stepped;
     current = stepped.state;

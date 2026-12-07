@@ -1,0 +1,170 @@
+import { cpuBling, dancesFor, roadScene, soundOf } from "./app-scene.ts";
+import type { EffectName } from "./audio.ts";
+import type { Hands } from "./controls.ts";
+import { roster } from "./roster/index.ts";
+import { noStick } from "./rules/constants.ts";
+import { phase, type RoadState } from "./rules/road/types.ts";
+import type { Cabinet, Session } from "./session.ts";
+import type { Hud } from "./ui/hud.ts";
+import { beltsOn, blingOn, roadCard } from "./ui/road.ts";
+import { lengthOf, planOf } from "./view/entrance.ts";
+import type { Show } from "./view/show.ts";
+
+// A run while it goes: the entrance before each match, the match or drill ticked thirty times a second while not paused (its events
+// landed on the show, called out on the HUD and heard), and between them the Road's cards and its places. The screens around a run
+// are the app's (`app.ts`).
+
+export interface AppOptions {
+  readonly ui: HTMLElement;
+  readonly hud: Hud;
+  readonly show: Show | null;
+  readonly hands: Hands;
+  readonly paused: () => boolean;
+  readonly startRun: (
+    cabinet: Cabinet,
+  ) => Promise<{ readonly seed: number; readonly runId: string | null }>;
+  readonly finishRun: (session: Session, runId: string | null) => Promise<void>;
+  readonly sfx: (name: EffectName) => void;
+  readonly music: (fighter: number | null) => void;
+  readonly earned: (id: string) => void;
+  readonly bling: (fighter: number) => number;
+  readonly legends: () => boolean;
+  readonly random: () => number;
+  // The Road as it stands each frame (null outside one), for the $DUN receipts; and whether a match or drill is live.
+  readonly money: (road: RoadState | null, time: number, live: boolean) => void;
+}
+
+export type Screen =
+  "title" | "pick" | "gate" | "fate" | "setup" | "run" | "entrance" | "over";
+
+// What the app and its run share: the screen, the run, and the clocks of the entrance and the drill.
+export interface Shared {
+  screen: Screen;
+  session: Session | null;
+  runId: string | null;
+  acc: number;
+  entranceEnds: number;
+  lessonAt: number;
+  // The high street's store on show (the Drip Shop first).
+  storeAt: number;
+  readonly draw: (key: string, build: () => HTMLElement | null) => void;
+}
+
+export function createRunner(
+  options: AppOptions,
+  shared: Shared,
+): {
+  readonly start: () => void;
+  readonly frame: (running: Session, dt: number, time: number) => void;
+} {
+  const { hud, show } = options;
+  let lastStick = noStick;
+  let entranceFor = -1;
+  let matchesSeen = 0;
+  const live = (dt: number): void => {
+    const running = shared.session;
+    if (running === null || options.paused()) return;
+    shared.acc = Math.min(shared.acc + dt * 30, 6);
+    while (shared.acc >= 1) {
+      shared.acc -= 1;
+      const stick = options.hands.stick();
+      if (stick !== lastStick) {
+        running.stick(stick);
+        lastStick = stick;
+      }
+      running.tick();
+      const match = running.match();
+      if (match !== null && match.events.length > 0) {
+        show?.land(match.events, match);
+        hud.callout(match.events, match);
+        for (const code of match.events) {
+          const sound = soundOf(code);
+          if (sound !== null) options.sfx(sound);
+        }
+      }
+      if (!running.live()) break;
+    }
+  };
+  const frame = (running: Session, dt: number, time: number): void => {
+    const road = running.road();
+    const match = running.match();
+    if (match !== null && running.live() && entranceFor !== matchesSeen) {
+      entranceFor = matchesSeen;
+      const me = match.wrestlers[0]?.fighter ?? 0;
+      const belts = road === null ? 0 : beltsOn(road);
+      const wrestler = roster[me];
+      shared.entranceEnds =
+        time + (wrestler === undefined ? 4 : lengthOf(planOf(wrestler, belts)));
+      shared.screen = "entrance";
+      show?.set({
+        belts,
+        bling: road !== null ? blingOn(road) : options.bling(me),
+        fighter: me,
+        kind: "entrance",
+        started: time,
+      });
+      options.music(me);
+      return;
+    }
+    if (running.live()) {
+      live(dt);
+      const now = running.match();
+      if (now !== null) {
+        hud.match(now);
+        const fighters = now.wrestlers.map((w) => w.fighter);
+        show?.set({
+          blings: now.wrestlers.map((w, index) =>
+            index === 0
+              ? road !== null
+                ? blingOn(road)
+                : options.bling(w.fighter)
+              : cpuBling(w.fighter),
+          ),
+          dances: dancesFor(fighters, road),
+          kind: "match",
+          match: now,
+        });
+        if (now.over) matchesSeen += 1;
+      } else if (road?.drill !== null && road?.drill !== undefined) {
+        hud.drill(road.drill, road.drill.gym);
+        if (road.drill.tick <= 1) shared.lessonAt = time;
+        show?.set(roadScene(road, shared.lessonAt, shared.storeAt));
+      }
+      shared.draw("live", () => null);
+      return;
+    }
+    hud.clear();
+    if (running.ended()) {
+      shared.screen = "over";
+      void options.finishRun(running, shared.runId);
+      options.music(null);
+    } else if (road !== null) {
+      if (road.phase === phase.select) shared.draw("road-select", () => null);
+      else
+        shared.draw(
+          `road-${String(road.phase)}-${String(road.week)}-${String(road.tick)}-${String(road.ledger.length)}-${String(shared.storeAt)}`,
+          () =>
+            roadCard(road, {
+              choose: (choice) => void running.choose(choice),
+              store: shared.storeAt,
+              visit: (store) => {
+                shared.storeAt = store;
+                options.sfx("pick");
+              },
+            }),
+        );
+      show?.set(roadScene(road, shared.lessonAt, shared.storeAt));
+    } else if (running.match()?.over === true) {
+      running.finish();
+      shared.screen = "over";
+      void options.finishRun(running, shared.runId);
+      options.music(null);
+    }
+  };
+  return {
+    frame,
+    start: () => {
+      matchesSeen = 0;
+    },
+  };
+}

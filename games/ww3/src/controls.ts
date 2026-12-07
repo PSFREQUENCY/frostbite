@@ -26,7 +26,15 @@ export function directionOf(x: number, y: number): number {
 }
 
 // Keys by their place on the keyboard (`code`), as the platform forwards them.
-const buttonKeys: Readonly<Record<string, number>> = { KeyC: 2, KeyJ: 0, KeyK: 1, KeyL: 2, KeyX: 1, KeyZ: 0, Space: 0 };
+const buttonKeys: Readonly<Record<string, number>> = {
+  KeyC: 2,
+  KeyJ: 0,
+  KeyK: 1,
+  KeyL: 2,
+  KeyX: 1,
+  KeyZ: 0,
+  Space: 0,
+};
 const menuKeys: Readonly<Record<string, string>> = {
   ArrowDown: "down",
   ArrowLeft: "left",
@@ -117,11 +125,20 @@ export function createHands(target: Window, options: HandsOptions): Hands {
       container.append(stickArea, buttons);
     },
     poll() {
-      const pads = typeof navigator.getGamepads === "function" ? navigator.getGamepads() : [];
+      const pads =
+        typeof navigator.getGamepads === "function"
+          ? navigator.getGamepads()
+          : [];
       for (const gamepad of pads) {
         if (gamepad === null) continue;
-        const x = (gamepad.axes[0] ?? 0) + (gamepad.buttons[15]?.pressed === true ? 1 : 0) - (gamepad.buttons[14]?.pressed === true ? 1 : 0);
-        const y = -(gamepad.axes[1] ?? 0) + (gamepad.buttons[12]?.pressed === true ? 1 : 0) - (gamepad.buttons[13]?.pressed === true ? 1 : 0);
+        const x =
+          (gamepad.axes[0] ?? 0) +
+          (gamepad.buttons[15]?.pressed === true ? 1 : 0) -
+          (gamepad.buttons[14]?.pressed === true ? 1 : 0);
+        const y =
+          -(gamepad.axes[1] ?? 0) +
+          (gamepad.buttons[12]?.pressed === true ? 1 : 0) -
+          (gamepad.buttons[13]?.pressed === true ? 1 : 0);
         gamepadStick = directionOf(x, y);
         [0, 1, 2, 3, 9].forEach((index) => {
           const pressed = gamepad.buttons[index]?.pressed === true;
@@ -134,6 +151,11 @@ export function createHands(target: Window, options: HandsOptions): Hands {
         });
       }
     },
-    stick: () => (pad !== noStick ? pad : gamepadStick !== noStick ? gamepadStick : keyStick()),
+    stick: () =>
+      pad !== noStick
+        ? pad
+        : gamepadStick !== noStick
+          ? gamepadStick
+          : keyStick(),
   };
 }

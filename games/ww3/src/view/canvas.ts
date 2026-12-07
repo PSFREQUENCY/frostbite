@@ -5,7 +5,10 @@ import { CanvasTexture, SRGBColorSpace } from "three";
 
 export type Ink = CanvasRenderingContext2D;
 
-export function makeCanvas(width: number, height: number): { readonly canvas: HTMLCanvasElement; readonly ink: Ink } | null {
+export function makeCanvas(
+  width: number,
+  height: number,
+): { readonly canvas: HTMLCanvasElement; readonly ink: Ink } | null {
   if (typeof document === "undefined") return null;
   const canvas = document.createElement("canvas");
   canvas.width = width;
@@ -14,7 +17,11 @@ export function makeCanvas(width: number, height: number): { readonly canvas: HT
   return ink === null ? null : { canvas, ink };
 }
 
-export function paintedTexture(width: number, height: number, draw: (ink: Ink, width: number, height: number) => void): CanvasTexture | null {
+export function paintedTexture(
+  width: number,
+  height: number,
+  draw: (ink: Ink, width: number, height: number) => void,
+): CanvasTexture | null {
   const made = makeCanvas(width, height);
   if (made === null) return null;
   draw(made.ink, width, height);
@@ -25,7 +32,15 @@ export function paintedTexture(width: number, height: number, draw: (ink: Ink, w
 }
 
 // Brush-like text: a dark shadow under it, then the colour, so it reads on anything.
-export function lettering(ink: Ink, text: string, x: number, y: number, size: number, colour: string, font = "Georgia, 'Times New Roman', serif"): void {
+export function lettering(
+  ink: Ink,
+  text: string,
+  x: number,
+  y: number,
+  size: number,
+  colour: string,
+  font = "Georgia, 'Times New Roman', serif",
+): void {
   ink.font = `bold ${String(size)}px ${font}`;
   ink.textAlign = "center";
   ink.textBaseline = "middle";
@@ -36,7 +51,14 @@ export function lettering(ink: Ink, text: string, x: number, y: number, size: nu
 }
 
 // Soft paint daubs over an area, for the look of a hand-painted surface.
-export function daubs(ink: Ink, width: number, height: number, colours: readonly string[], count: number, seed: number): void {
+export function daubs(
+  ink: Ink,
+  width: number,
+  height: number,
+  colours: readonly string[],
+  count: number,
+  seed: number,
+): void {
   let state = seed;
   const next = (): number => {
     state = (state * 1_103_515_245 + 12_345) % 2_147_483_648;
@@ -46,7 +68,15 @@ export function daubs(ink: Ink, width: number, height: number, colours: readonly
     ink.globalAlpha = 0.05 + next() * 0.08;
     ink.fillStyle = colours[at % colours.length] ?? "#ffffff";
     ink.beginPath();
-    ink.ellipse(next() * width, next() * height, 6 + next() * 40, 3 + next() * 14, next() * Math.PI, 0, Math.PI * 2);
+    ink.ellipse(
+      next() * width,
+      next() * height,
+      6 + next() * 40,
+      3 + next() * 14,
+      next() * Math.PI,
+      0,
+      Math.PI * 2,
+    );
     ink.fill();
   }
   ink.globalAlpha = 1;

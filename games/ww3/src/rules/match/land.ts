@@ -11,10 +11,9 @@ export function hurt(
   base: number,
   powerScale: number,
 ): number {
-  const damage = Math.max(
-    10,
-    base + attacker.pow * powerScale - target.tou * 4,
-  );
+  const full = Math.max(10, base + attacker.pow * powerScale - target.tou * 4);
+  // Diamond Hands take half.
+  const damage = target.armour > 0 ? Math.floor(full / 2) : full;
   target.health = Math.max(0, target.health - damage);
   attacker.hits += 1;
   gainMomentum(target, 12);

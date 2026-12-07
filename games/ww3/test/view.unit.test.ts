@@ -1,0 +1,237 @@
+// @vitest-environment jsdom
+import { PerspectiveCamera, Scene, type WebGLRenderer } from "three";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { roster } from "../src/roster/index.ts";
+import { idOf } from "../src/rules/fighters.ts";
+import { createMatch } from "../src/rules/match/create.ts";
+import { stepMatch, withButton, withStick } from "../src/rules/match/tick.ts";
+import {
+  event,
+  item,
+  matchKind,
+  news,
+  stip,
+  type MatchKind,
+  type MatchState,
+  type Stip,
+} from "../src/rules/match/types.ts";
+import { lengthOf, planOf } from "../src/view/entrance.ts";
+import { qualityAt } from "../src/view/quality.ts";
+import { storeNames } from "../src/view/scenes/stores.ts";
+import { createShow, type Scene3, type Show } from "../src/view/show.ts";
+import { fightMove } from "./support/fight-bot.ts";
+import { installFakeCanvas } from "./support/fake-canvas.ts";
+
+// The whole show in jsdom, with a 2D context that draws nothing and no WebGL: every set built and lived in, every entrance style played
+// through, and a match fought to its end with every event landed. Nothing is looked at here (the preview is, in Chromium); this proves
+// every set, body and moment can be built and moved without throwing, and that the show answers what the page asks of it.
+
+let remove = (): void => undefined;
+beforeAll(() => {
+  remove = installFakeCanvas(window);
+});
+afterAll(() => remove());
+
+const renders: string[] = [];
+const fakeRenderer = {
+  render: () => renders.push("render"),
+  setRenderTarget: () => undefined,
+} as unknown as WebGLRenderer;
+
+const run = (show: Show, next: Scene3, seconds: number, from = 0): void => {
+  show.set(next);
+  for (let t = from; t < from + seconds; t += 1 / 15)
+    show.frame(1 / 15, t, 0.5);
+};
+
+const fight = (
+  kind: MatchKind,
+  stipulation: Stip,
+  fighters: readonly string[],
+): MatchState =>
+  createMatch(
+    {
+      entrants: fighters.map((name, at) => ({
+        cpu: at > 0,
+        dances: at === 0 ? 2 : 0,
+        fighter: idOf(name),
+        level: 2,
+        team:
+          kind === matchKind.tag
+            ? Math.floor(at / 2)
+            : kind === matchKind.handicap
+              ? Math.min(1, at)
+              : at,
+      })),
+      kind,
+      stip: stipulation,
+    },
+    321,
+  );
+
+describe("the show", () => {
+  const scene = new Scene();
+  const camera = new PerspectiveCamera(42, 16 / 9, 0.1, 400);
+  const show = createShow(scene, camera, qualityAt(3));
+
+  it("builds every set and puts the wrestler in it", () => {
+    const fighter = idOf("freddy-frost");
+    run(show, { kind: "empty" }, 0.3);
+    run(show, { bling: 3, fighter, kind: "select" }, 1);
+    for (const [hover, opened] of [
+      [-1, -1],
+      [4, -1],
+      [4, 4],
+      [20, 20],
+    ] as const)
+      run(show, { bling: 1, fighter, hover, kind: "gate", opened }, 1.2);
+    for (const home of [0, 2, 4])
+      run(show, { bling: 0, fighter, home, kind: "town" }, 1.5);
+    for (let store = 0; store < storeNames.length; store += 1)
+      run(show, { bling: 2, fighter, kind: "store", store }, 1);
+    for (const tier of [0, 1, 2, 3, 4])
+      run(show, { bling: 4, fighter, kind: "home", tier }, 0.8);
+    for (const dance of [0, 30, 68])
+      run(show, { bling: 5, dance, fighter, kind: "studio", started: 0 }, 2);
+    expect(scene.children.length).toBeGreaterThan(0);
+    expect(camera.position.length()).toBeGreaterThan(0);
+  });
+
+  it("plays every entrance style through, and the cinematic ones crack the fourth wall", () => {
+    const styles = new Set<string>();
+    let cracked = 0;
+    for (const wrestler of roster.slice(0, 12)) {
+      for (const belts of [0, 1, 3]) {
+        const plan = planOf(wrestler, belts);
+        if (styles.has(`${plan.style}:${String(plan.cinematic)}`)) continue;
+        styles.add(`${plan.style}:${String(plan.cinematic)}`);
+        const started = 10;
+        show.set({
+          belts,
+          bling: belts,
+          fighter: wrestler.fighter.index,
+          kind: "entrance",
+          started,
+        });
+        for (let t = started; t < started + lengthOf(plan) + 0.5; t += 1 / 15) {
+          show.frame(1 / 15, t, 0);
+          cracked = Math.max(cracked, show.crack());
+        }
+      }
+    }
+    for (const style of ["crowd", "floor", "sky", "jet", "rocket", "ufo"])
+      expect([...styles].some((seen) => seen.startsWith(`${style}:`))).toBe(
+        true,
+      );
+    expect(cracked).toBeGreaterThan(0);
+  });
+
+  it("fights a match to its end, landing what happens and drawing the live screen", () => {
+    let match = fight(matchKind.singles, stip.none, [
+      "freddy-frost",
+      "brotha-bynance",
+    ]);
+    const blings = [2, 1];
+    show.set({ blings, dances: [2, 0], kind: "match", match });
+    let turn = 0;
+    let time = 40;
+    while (!match.over && match.tick < 6_000) {
+      const move = fightMove(match, turn, false);
+      turn += 1;
+      if (move !== null)
+        match =
+          "stick" in move
+            ? withStick(match, 0, move.stick)
+            : withButton(match, 0, move.button);
+      match = stepMatch(match);
+      show.land(match.events, match);
+      show.set({ blings, dances: [2, 0], kind: "match", match });
+      time += 1 / 30;
+      if (match.tick % 2 === 0) {
+        show.prerender(fakeRenderer);
+        show.frame(1 / 15, time, 0.5);
+      }
+    }
+    expect(match.over).toBe(true);
+    expect(renders.length).toBeGreaterThan(0);
+  });
+
+  it("lands every event there is, for each stipulation and every kind of match", () => {
+    const codes = [
+      ...Object.values(event).filter((code) => code < event.used),
+      ...Object.values(item).flatMap((kind) => [
+        event.used + kind,
+        event.grabbed + kind,
+      ]),
+      ...Object.values(news).map((headline) => event.news + headline),
+    ];
+    const cards: [MatchKind, Stip, readonly string[]][] = [
+      [
+        matchKind.triple,
+        stip.ladder,
+        ["freddy-frost", "brotha-bynance", "sia-stables"],
+      ],
+      [
+        matchKind.tag,
+        stip.cage,
+        ["freddy-frost", "brotha-bynance", "sia-stables", "doge-dynamo"],
+      ],
+      [
+        matchKind.handicap,
+        stip.gwei,
+        ["freddy-frost", "brotha-bynance", "sia-stables"],
+      ],
+      [
+        matchKind.scramble,
+        stip.iron,
+        ["freddy-frost", "brotha-bynance", "sia-stables", "doge-dynamo"],
+      ],
+    ];
+    let time = 400;
+    for (const [kind, stipulation, fighters] of cards) {
+      let match = fight(kind, stipulation, fighters);
+      const blings = fighters.map((_, at) => at);
+      show.set({ blings, dances: blings.map(() => 0), kind: "match", match });
+      for (let step = 0; step < 90; step += 1) {
+        match = stepMatch(match);
+        time += 1 / 15;
+        show.frame(1 / 15, time, 0.5);
+      }
+      for (const code of codes)
+        for (let who = 0; who < fighters.length; who += 1) {
+          show.land([code * 16 + who], match);
+          if (code === event.finisher)
+            expect(show.flash()[0]).toBeGreaterThan(0);
+          time += 1 / 30;
+          show.frame(1 / 30, time, 0.5);
+        }
+      for (let step = 0; step < 60; step += 1) {
+        time += 1 / 15;
+        show.frame(1 / 15, time, 0.5);
+      }
+    }
+    show.set({ kind: "empty" });
+    show.frame(1 / 15, time + 1, 0);
+    expect(show.flash()[1]).toHaveLength(3);
+  });
+
+  it("builds lighter on the lowest step, and draws no live screen there", () => {
+    const light = createShow(
+      new Scene(),
+      new PerspectiveCamera(),
+      qualityAt(0),
+    );
+    const match = fight(matchKind.singles, stip.none, [
+      "freddy-frost",
+      "brotha-bynance",
+    ]);
+    const before = renders.length;
+    light.set({ blings: [0, 0], dances: [0, 0], kind: "match", match });
+    for (let frame = 0; frame < 6; frame += 1) {
+      light.prerender(fakeRenderer);
+      light.frame(1 / 15, frame / 15, 0);
+    }
+    expect(renders.length).toBe(before);
+  });
+});

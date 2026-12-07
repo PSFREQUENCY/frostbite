@@ -24,8 +24,14 @@ export const roadMilestones = [
   "untouchable",
   "quick-win",
   "iron-hattrick",
+  "legacy-2500",
   "legacy-5000",
-  "legacy-10000",
+  "moon-shot",
+  "rest-in-peace",
+  "dance-master",
+  "signature-moves",
+  "penthouse",
+  "full-drip",
 ] as const;
 export type RoadMilestone = (typeof roadMilestones)[number];
 

@@ -1,0 +1,77 @@
+import type { EffectName } from "./audio.ts";
+import { roster } from "./roster/index.ts";
+import { homes } from "./rules/fighter-types.ts";
+import { event, item } from "./rules/match/types.ts";
+import { danceCount, studio } from "./rules/road/dance.ts";
+import { phase, type RoadState } from "./rules/road/types.ts";
+import { blingOn } from "./ui/road.ts";
+import type { Scene3 } from "./view/show.ts";
+
+// What the show puts on screen for each of the Road's screens, the dance each wrestler does when they taunt, and the sound each of the
+// rules' events makes.
+
+// How blinged out a computer wrestler comes out: Legends are iced, everyone else wears something.
+export const cpuBling = (fighter: number): number =>
+  roster[fighter]?.fighter.tier === "legend" ? 5 : (fighter * 7) % 4;
+
+// A Road's screen as a scene: the hometown for the story and the inspection, inside the store on show on the high street, the main ring
+// for a Dance Studio lesson (in time with the beat that started `lessonAt` seconds into the show), the ring for everything else.
+export function roadScene(
+  road: RoadState,
+  lessonAt: number,
+  store: number,
+): Scene3 {
+  const base = { bling: blingOn(road), fighter: road.fighter };
+  if (road.phase === phase.story || road.phase === phase.inspect)
+    return {
+      ...base,
+      home: Math.max(
+        0,
+        homes.findIndex((home) => home === roster[road.fighter]?.fighter.home),
+      ),
+      kind: "town",
+    };
+  if (road.phase === phase.shop) return { ...base, kind: "store", store };
+  const drill = road.drill;
+  if (
+    drill !== null &&
+    drill.gym === studio &&
+    (road.phase === phase.drill || road.phase === phase.drilled)
+  )
+    return { ...base, dance: drill.zone, kind: "studio", started: lessonAt };
+  return { ...base, kind: "select" };
+}
+
+// The dance each wrestler does in a taunt: the player's latest signature dance once they have one, a dance of their own otherwise.
+export function dancesFor(
+  fighters: readonly number[],
+  road: RoadState | null,
+): number[] {
+  const signature = [...(road?.moves ?? [])]
+    .reverse()
+    .find((move) => (move & 3) === 3);
+  return fighters.map((fighter, index) =>
+    index === 0 && signature !== undefined
+      ? signature >> 2
+      : (fighter * 31) % danceCount,
+  );
+}
+
+export function soundOf(code: number): EffectName | null {
+  const what = Math.floor(code / 16);
+  if (what === event.hit) return "hit";
+  if (what === event.slam || what === event.diveHit) return "slam";
+  if (what === event.finisher) return "finisher";
+  if (what === event.count1 || what === event.count2 || what === event.count3)
+    return "count";
+  if (what === event.bell) return "bell";
+  if (what === event.kickout || what === event.taunt || what === event.danceOff)
+    return "crowd";
+  if (what === event.zap || what === event.short) return "zap";
+  if (what >= event.news && what < event.news + 16) return "news";
+  if (what === event.used + item.green || what === event.used + item.coffin)
+    return "finisher";
+  if (what >= event.used && what < event.used + 6) return "power";
+  if (what >= event.grabbed && what < event.grabbed + 6) return "pick";
+  return null;
+}

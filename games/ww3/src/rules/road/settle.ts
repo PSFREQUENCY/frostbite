@@ -4,6 +4,7 @@ import { fighterAt } from "../fighters.ts";
 import { event, method, stip, type MatchState } from "../match/types.ts";
 import { beltFor, undercardSides } from "./bookings.ts";
 import { flag } from "./flags.ts";
+import { assets, pay, reason } from "./shop.ts";
 import { belt, booking, type Outcome, type RoadState } from "./types.ts";
 
 // What a match, a bet and a pick are worth on the Road.
@@ -20,15 +21,15 @@ export const leverageOf = (bet: number): number => leverages[bet & 3] ?? 1;
 // Can the player cover this bet? (No bet always can.)
 export const affordable = (road: RoadState, bet: number): boolean =>
   bet === noBet ||
-  (bet >= 0 && bet < noBet && road.liquidity >= stake * leverageOf(bet));
+  (bet >= 0 && bet < noBet && road.dun >= stake * leverageOf(bet));
 
 export const legacy = (road: RoadState): number =>
-  road.clout + Math.floor(road.liquidity / 10);
+  road.clout + Math.floor((road.dun + assets(road)) / 10);
 
 export function markLegacy(road: RoadState): void {
   const score = legacy(road);
+  if (score >= 2_500) road.flags |= flag("legacy-2500");
   if (score >= 5_000) road.flags |= flag("legacy-5000");
-  if (score >= 10_000) road.flags |= flag("legacy-10000");
 }
 
 // The flags a match earns while it is still going: the player's first finisher, kick-out, reversal and dive.
@@ -40,6 +41,8 @@ export function markMatch(road: RoadState, match: MatchState): void {
   if (you.diveHits > 0) road.flags |= flag("high-flyer");
   if (match.events.some((code) => code === event.reversal * 16))
     road.flags |= flag("reversal");
+  if (you.moons > 0) road.flags |= flag("moon-shot");
+  if (you.rests > 0) road.flags |= flag("rest-in-peace");
 }
 
 function betPays(road: RoadState, match: MatchState, won: boolean): number {
@@ -81,7 +84,9 @@ export function settle(road: RoadState, match: MatchState): Outcome {
   clout += prize === belt.genesis ? 1_500 : prize > 0 ? 500 : 0;
   if (won && road.booking === booking.street) clout += 600;
   if (won && road.booking === booking.enforcers) clout += 300;
-  const payout = betPays(road, match, won) + (won ? 150 : 40);
+  const bet = betPays(road, match, won);
+  const purse = won ? 150 : 40;
+  const payout = bet + purse;
   road.belts |= prize;
   road.flags |= beltFlags[prize] ?? 0;
   if (won && road.booking === booking.hometown)
@@ -99,9 +104,11 @@ export function settle(road: RoadState, match: MatchState): Outcome {
   if (won) road.street = false;
   road.clout += clout;
   road.xp += won ? 120 : 50;
-  road.liquidity += payout;
-  if (road.liquidity <= 0) {
-    road.liquidity = 0;
+  pay(road, reason.purse, purse);
+  if (bet !== 0) pay(road, reason.bet, bet);
+  // A lost bet that leaves less than a stake is liquidation: what is left goes, and the street until the next win.
+  if (bet < 0 && road.dun < stake) {
+    if (road.dun !== 0) pay(road, reason.liquidated, -road.dun);
     road.street = true;
   }
   road.momentum = 0;
@@ -146,7 +153,7 @@ export function runUndercard(road: RoadState): void {
     road.undercard[3] === ((road.picks >> 1) & 1),
   ];
   const hits = right.filter(Boolean).length;
-  road.liquidity += hits * 250;
+  if (hits > 0) pay(road, reason.picks, hits * 250);
   if (hits === 2) road.flags |= flag("picks-right");
   markLegacy(road);
 }

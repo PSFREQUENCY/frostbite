@@ -20,6 +20,7 @@ import { createKit } from "./kit.ts";
 import { outfitOf } from "./outfit.ts";
 import { buildOf, dressOf, type Build, type Dress } from "./palette.ts";
 import { regions } from "./shape.ts";
+import { statureOf, type Stature } from "./stature.ts";
 
 // A wrestler, built: a skeleton of 66 joints, the melted body of their species in their colours (grown to their build), and everything
 // they wear and hold merged into one more mesh on the same skeleton; coily hair and a painted emblem ride the joints they belong to.
@@ -34,6 +35,8 @@ export interface Body {
   readonly group: Group;
   readonly mesh: SkinnedMesh;
   readonly pieces: SkinnedMesh;
+  // How tall they stand and how big their head is.
+  readonly stature: Stature;
   readonly wrestler: Wrestler;
   dispose(): void;
 }
@@ -66,7 +69,12 @@ export interface BodyOptions {
   readonly amount: number;
 }
 
-function piecesMesh(geometries: BufferGeometry[], skeleton: Skeleton, group: Group, inkMaterial: ReturnType<typeof ink>): SkinnedMesh {
+function piecesMesh(
+  geometries: BufferGeometry[],
+  skeleton: Skeleton,
+  group: Group,
+  inkMaterial: ReturnType<typeof ink>,
+): SkinnedMesh {
   const merged = mergeGeometries(geometries) ?? new BufferGeometry();
   for (const piece of geometries) piece.dispose();
   const mesh = new SkinnedMesh(merged, bodyClay());
@@ -87,7 +95,15 @@ export function createBody(wrestler: Wrestler, options: BodyOptions): Body {
   const base = baseFor(look.species, detail);
   const { frame } = base;
   const dress = dressOf(look);
-  const build = buildOf(look, wrestler.fighter.weight, wrestler.fighter.style);
+  const stature = statureOf(
+    look,
+    wrestler.fighter.weight,
+    wrestler.fighter.index,
+  );
+  const build = {
+    ...buildOf(look, wrestler.fighter.weight, wrestler.fighter.style),
+    height: stature.scale,
+  };
   const bones = skeletonOf(frame);
   const group = new Group();
   const root = bones[0] ?? new Bone();
@@ -114,11 +130,22 @@ export function createBody(wrestler: Wrestler, options: BodyOptions): Body {
   const kit = createKit(frame);
   const carried = createKit(frame);
   faceOf(kit, base.plan, look, dress);
-  const outfit = outfitOf(kit, carried, { amount: options.amount, bling: options.bling, bones, build, dress, look, plan: base.plan });
+  const outfit = outfitOf(kit, carried, {
+    amount: options.amount,
+    bling: options.bling,
+    bones,
+    build,
+    dress,
+    look,
+    plan: base.plan,
+  });
   const pieces = piecesMesh(kit.pieces, skeleton, group, piecesInk);
-  const held = outfit.carries ? piecesMesh(carried.pieces, skeleton, group, piecesInk) : null;
+  const held = outfit.carries
+    ? piecesMesh(carried.pieces, skeleton, group, piecesInk)
+    : null;
   if (held !== null) held.visible = false;
   group.scale.setScalar(build.height);
+  bones[at("head")]?.scale.setScalar(stature.head);
   return {
     bones,
     build,
@@ -136,6 +163,7 @@ export function createBody(wrestler: Wrestler, options: BodyOptions): Body {
     held,
     mesh,
     pieces,
+    stature,
     wrestler,
   };
 }

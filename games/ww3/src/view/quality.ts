@@ -58,4 +58,31 @@ export function createLadder(start: number): Ladder {
 }
 
 export const qualityAt = (step: number): Quality =>
-  qualities[Math.max(0, Math.min(qualities.length - 1, step))] ?? { amount: 0.25, bloom: false, brush: 1, pixels: 0.75, shadows: 0 };
+  qualities[Math.max(0, Math.min(qualities.length - 1, step))] ?? {
+    amount: 0.25,
+    bloom: false,
+    brush: 1,
+    pixels: 0.75,
+    shadows: 0,
+  };
+
+// Whether the picture is drawn in software (SwiftShader, llvmpipe, the basic render driver), by what the graphics context says it runs
+// on: then the page starts on the lightest quality step.
+interface Describes {
+  getExtension(
+    name: "WEBGL_debug_renderer_info",
+  ): { readonly UNMASKED_RENDERER_WEBGL: number } | null;
+  getParameter(name: number): unknown;
+}
+export function isSoftware(context: Describes): boolean {
+  try {
+    const info = context.getExtension("WEBGL_debug_renderer_info");
+    const name =
+      info === null
+        ? ""
+        : String(context.getParameter(info.UNMASKED_RENDERER_WEBGL));
+    return /swiftshader|llvmpipe|software|basic render/i.test(name);
+  } catch {
+    return false;
+  }
+}

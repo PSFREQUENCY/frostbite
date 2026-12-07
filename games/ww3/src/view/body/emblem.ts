@@ -1,4 +1,11 @@
-import { DoubleSide, Mesh, MeshToonMaterial, PlaneGeometry, type Bone, type Object3D } from "three";
+import {
+  DoubleSide,
+  Mesh,
+  MeshToonMaterial,
+  PlaneGeometry,
+  type Bone,
+  type Object3D,
+} from "three";
 
 import type { Look } from "../../roster/looks.ts";
 import { lettering, paintedTexture } from "../canvas.ts";
@@ -23,10 +30,24 @@ export function emblemMaterial(look: Look): MeshToonMaterial | null {
     ink.lineWidth = 7;
     ink.strokeStyle = accent;
     ink.stroke();
-    lettering(ink, look.mark, width / 2, height / 2 + 3, look.mark.length > 2 ? 40 : 60, accent);
+    lettering(
+      ink,
+      look.mark,
+      width / 2,
+      height / 2 + 3,
+      look.mark.length > 2 ? 40 : 60,
+      accent,
+    );
   });
   const material =
-    texture === null ? null : new MeshToonMaterial({ alphaTest: 0.5, map: texture, side: DoubleSide, transparent: false });
+    texture === null
+      ? null
+      : new MeshToonMaterial({
+          alphaTest: 0.5,
+          map: texture,
+          side: DoubleSide,
+          transparent: false,
+        });
   emblems.set(key, material);
   return material;
 }
@@ -34,12 +55,24 @@ export function emblemMaterial(look: Look): MeshToonMaterial | null {
 const plane = new PlaneGeometry(1, 1);
 
 // The emblem on the chest (over a top) and on the trunks, each riding its joint.
-export function logosOf(look: Look, frame: Frame, girth: Girth, bones: readonly Bone[], chestCovered: boolean): Object3D[] {
+export function logosOf(
+  look: Look,
+  frame: Frame,
+  girth: Girth,
+  bones: readonly Bone[],
+  chestCovered: boolean,
+): Object3D[] {
   const material = emblemMaterial(look);
   if (material === null) return [];
   const { torso, width } = frame.proportions;
   const placed: Object3D[] = [];
-  const put = (bone: string, x: number, y: number, z: number, size: number): void => {
+  const put = (
+    bone: string,
+    x: number,
+    y: number,
+    z: number,
+    size: number,
+  ): void => {
     const joint = bones[at(bone)];
     if (joint === undefined) return;
     const decal = new Mesh(plane, material);
@@ -48,7 +81,8 @@ export function logosOf(look: Look, frame: Frame, girth: Girth, bones: readonly 
     joint.add(decal);
     placed.push(decal);
   };
-  if (chestCovered && look.extra !== "chain") put("chest", 0, 0.03 * torso, 0.158 * width * girth.chest, 0.1);
+  if (chestCovered && look.extra !== "chain")
+    put("chest", 0, 0.03 * torso, 0.158 * width * girth.chest, 0.1);
   put("pelvis", 0, -0.02 * torso, 0.128 * width * girth.waist, 0.065);
   return placed;
 }

@@ -77,7 +77,46 @@ export const event = {
   whiff: 20,
   whip: 22,
   zap: 15,
+  // A fence short-circuits (who is the walkway); a dance-off stops the ring; an item is used or picked up, and a headline breaks
+  // (each with its kind added to the code: `used + item`, `grabbed + item`, `news + headline`, and who is 0 for a headline).
+  short: 24,
+  danceOff: 25,
+  used: 32,
+  grabbed: 40,
+  news: 48,
 } as const;
+
+// The power-ups the market and the world drop into the rings.
+export const item = {
+  coffin: 3,
+  diamond: 4,
+  green: 0,
+  red: 1,
+  rug: 5,
+  tears: 2,
+} as const;
+export const itemCount = 6;
+
+// What breaks on the big screens: each moves the market and drops its power-ups.
+export const news = {
+  airdrop: 5,
+  crash: 1,
+  halt: 7,
+  halving: 6,
+  panic: 2,
+  pump: 0,
+  rug: 4,
+  whale: 3,
+} as const;
+export const newsCount = 8;
+
+// A power-up lying in a ring until someone picks it up or it fades.
+export interface FloorItem {
+  kind: number;
+  x: number;
+  z: number;
+  until: number;
+}
 
 export interface Wrestler {
   fighter: number;
@@ -144,6 +183,14 @@ export interface Wrestler {
   diveHits: number;
   finishers: number;
   hits: number;
+  // The power-up in hand (-1 for none) and its swings left; ticks of Diamond Hands; signature dances; and what this match counted.
+  item: number;
+  uses: number;
+  armour: number;
+  dances: number;
+  moons: number;
+  rests: number;
+  zaps: number;
 }
 
 export interface MatchState {
@@ -162,6 +209,18 @@ export interface MatchState {
   finished: boolean;
   events: number[];
   voltage: number;
+  // The market and the news: the feed's own generator (so headlines never change the wrestling's luck), the index and its drift, the
+  // latest headline and when it broke, when the next one breaks, and the power-ups on the floor.
+  feed: number;
+  price: number;
+  trend: number;
+  news: number;
+  newsAt: number;
+  nextNews: number;
+  items: FloorItem[];
+  // Each fence's place in its cycle is offset by `sparks`; until `outage` every fence is down.
+  sparks: number;
+  outage: number;
 }
 
 export interface Entrant {
@@ -173,6 +232,8 @@ export interface Entrant {
   readonly boost?: readonly [number, number, number, number, number];
   readonly momentum?: number;
   readonly health?: number;
+  // Signature dances mastered (0 to 3).
+  readonly dances?: number;
 }
 
 export interface MatchSetup {

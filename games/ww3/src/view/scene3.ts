@@ -1,0 +1,56 @@
+import type { MatchState } from "../rules/match/types.ts";
+
+// What the show can be asked to put on screen: nothing; a wrestler on the select screen, at the Fate Gate, in their hometown, inside one
+// of its stores, at home, or dancing a lesson in the main ring; an entrance; or a match.
+export type Scene3 =
+  | { readonly kind: "empty" }
+  | {
+      readonly kind: "select";
+      readonly fighter: number;
+      readonly bling: number;
+    }
+  | {
+      readonly kind: "gate";
+      readonly fighter: number;
+      readonly bling: number;
+      readonly hover: number;
+      readonly opened: number;
+    }
+  | {
+      readonly kind: "town";
+      readonly fighter: number;
+      readonly bling: number;
+      readonly home: number;
+    }
+  | {
+      readonly kind: "store";
+      readonly fighter: number;
+      readonly bling: number;
+      readonly store: number;
+    }
+  | {
+      readonly kind: "home";
+      readonly fighter: number;
+      readonly bling: number;
+      readonly tier: number;
+    }
+  | {
+      readonly kind: "studio";
+      readonly fighter: number;
+      readonly bling: number;
+      readonly dance: number;
+      readonly started: number;
+    }
+  | {
+      readonly kind: "entrance";
+      readonly fighter: number;
+      readonly bling: number;
+      readonly belts: number;
+      readonly started: number;
+    }
+  | {
+      readonly kind: "match";
+      readonly match: MatchState;
+      readonly blings: readonly number[];
+      readonly dances: readonly number[];
+    };

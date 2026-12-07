@@ -3,11 +3,12 @@ import {
   gweiEvery,
   gweiFrom,
   noStick,
-  ropes,
   runAfter,
   tiredStamina,
 } from "../constants.ts";
-import { clampToRing, isqrt, moved, toRopes, toward } from "../geometry.ts";
+import { clampToArena, centres, ringOf, toRopes } from "../arena.ts";
+import { isqrt, moved, toward } from "../geometry.ts";
+import { shocked } from "./fences.ts";
 import { staggerFor } from "./land.ts";
 import { emit, isOut } from "./shared.ts";
 import { event, mode, stip, type MatchState, type Wrestler } from "./types.ts";
@@ -22,8 +23,10 @@ export const walkSpeed = (wrestler: Wrestler): number => {
 export const runSpeed = (wrestler: Wrestler): number => 100 + wrestler.spd * 9;
 
 // A free wrestler goes where the stick points: a walk, then a run once it has been held long enough (the computer runs only when it
-// means to). Standing still gets their breath back.
-export function walk(wrestler: Wrestler): void {
+// means to), unless a live fence is in the way. Standing still gets their breath back.
+export function walk(match: MatchState, index: number): void {
+  const wrestler = match.wrestlers[index];
+  if (wrestler === undefined) return;
   if (wrestler.mode !== mode.idle) {
     wrestler.running = false;
     return;
@@ -44,6 +47,7 @@ export function walk(wrestler: Wrestler): void {
   if (wrestler.running) wrestler.stamina = Math.max(0, wrestler.stamina - 4);
   else wrestler.stamina = Math.min(1_000, wrestler.stamina + 3);
   const [x, z] = moved(wrestler.x, wrestler.z, wrestler.stick, speed);
+  if (shocked(match, index, wrestler, x, z)) return;
   wrestler.x = x;
   wrestler.z = z;
 }
@@ -75,10 +79,14 @@ export function separate(match: MatchState): void {
           ? [1_000, 0]
           : [Math.trunc((dx * 1_000) / gap), Math.trunc((dz * 1_000) / gap)];
       const push = Math.ceil(overlap / 2);
-      first.x = clampToRing(first.x - Math.trunc((ux * push) / 1_000));
-      first.z = clampToRing(first.z - Math.trunc((uz * push) / 1_000));
-      second.x = clampToRing(second.x + Math.trunc((ux * push) / 1_000));
-      second.z = clampToRing(second.z + Math.trunc((uz * push) / 1_000));
+      [first.x, first.z] = clampToArena(
+        first.x - Math.trunc((ux * push) / 1_000),
+        first.z - Math.trunc((uz * push) / 1_000),
+      );
+      [second.x, second.z] = clampToArena(
+        second.x + Math.trunc((ux * push) / 1_000),
+        second.z + Math.trunc((uz * push) / 1_000),
+      );
     }
 }
 
@@ -91,12 +99,13 @@ export function gweiRopes(match: MatchState): void {
   );
   match.wrestlers.forEach((wrestler, index) => {
     if (!solid(wrestler) || wrestler.mode === mode.stagger) return;
-    if (toRopes(wrestler.x, wrestler.z, ropes) > body + 40) return;
+    if (toRopes(wrestler.x, wrestler.z) > body + 40) return;
     wrestler.health = Math.max(0, wrestler.health - 6 * match.voltage);
+    const [cx, cz] = centres[ringOf(wrestler.x, wrestler.z)] ?? [0, 0];
     const [x, z] = moved(
       wrestler.x,
       wrestler.z,
-      toward(-wrestler.x, -wrestler.z),
+      toward(cx - wrestler.x, cz - wrestler.z),
       260,
     );
     wrestler.x = x;

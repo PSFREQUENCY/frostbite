@@ -10,21 +10,20 @@ import {
   type SimulatedGame,
 } from "@frostbite/test-kit/simulated-game-host";
 
-import { milestoneIds } from "../../src/rules/milestones.ts";
+import { milestoneIds } from "../../src/rules/road/flags.ts";
 
 // WW3: Crypto Championship Wrestling's page, bundled and run against a simulated platform that keeps what the game saves and unlocks.
 const root = join(import.meta.dirname, "../..");
-const milestone = (id: string, title: string) => ({
-  claimPolicy: "once" as const,
-  criteria: title,
-  description: title,
-  id,
-  title,
-});
 const manifest = {
   capabilities: ["run:submit"],
   id: "ww3",
-  milestones: milestoneIds.map((id) => milestone(id, id)),
+  milestones: milestoneIds.map((id) => ({
+    claimPolicy: "once" as const,
+    criteria: id,
+    description: id,
+    id,
+    title: id,
+  })),
 };
 
 export const settle = (ms = 60) =>

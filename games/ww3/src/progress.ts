@@ -10,12 +10,22 @@ export interface Saved {
   readonly legends: boolean;
 }
 
-export const freshSave: Saved = { best: 0, bling: {}, legends: false, sound: null };
+export const freshSave: Saved = {
+  best: 0,
+  bling: {},
+  legends: false,
+  sound: null,
+};
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 const whole = (value: unknown, most: number): number | null =>
-  typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= most ? value : null;
+  typeof value === "number" &&
+  Number.isInteger(value) &&
+  value >= 0 &&
+  value <= most
+    ? value
+    : null;
 
 export function restoreSave(raw: unknown): Saved {
   if (!isRecord(raw)) return freshSave;
@@ -32,15 +42,25 @@ export function restoreSave(raw: unknown): Saved {
     best: whole(raw["best"], 1_000_000_000) ?? 0,
     bling,
     legends: raw["legends"] === true,
-    sound: sound === undefined ? null : (jsonValueSchema.safeParse(sound).data ?? null),
+    sound:
+      sound === undefined
+        ? null
+        : (jsonValueSchema.safeParse(sound).data ?? null),
   };
 }
 
 // Sound settings (or anything else plain) as JSON the platform will keep, or nothing if they are not plain.
-export const plain = (value: unknown): JsonValue | null => jsonValueSchema.safeParse(value).data ?? null;
+export const plain = (value: unknown): JsonValue | null =>
+  jsonValueSchema.safeParse(value).data ?? null;
 
 export function savedWith(saved: Saved): JsonValue {
   const bling: Record<string, number> = {};
-  for (const [key, value] of Object.entries(saved.bling)) if (value > 0) bling[key] = value;
-  return { best: saved.best, bling, legends: saved.legends, sound: saved.sound };
+  for (const [key, value] of Object.entries(saved.bling))
+    if (value > 0) bling[key] = value;
+  return {
+    best: saved.best,
+    bling,
+    legends: saved.legends,
+    sound: saved.sound,
+  };
 }

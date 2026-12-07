@@ -55,9 +55,33 @@ point       0    1 .1   proud  | spine1 -6 0 0, neck -14 0 0, shoulder.R -96 0 3
 shout       .06  1 1    yell   | spine1 18 0 0, neck -26 0 0, shoulderX -34 0 30, elbowX -90 0 0, forearmX 0 40 0, hipX -30 0 14, kneeX 40 0 0
 cheer       0    1 1    proud  | spine1 -14 0 0, neck -24 0 0, shoulderX -22 0 138, elbowX -12 0 0, hipX -4 0 6
 belt        0    1 1    proud  | spine1 -12 0 0, neck -22 0 0, shoulder.R -20 0 150, elbow.R -20 0 0, shoulder.L -60 0 -10, elbow.L -100 0 0, hipX -4 0 8
+danceUp     0    .2 .2  proud  | spine1 -8 0 0, neck -16 0 0, shoulderX -20 0 150, elbowX -20 0 0, hipX -4 0 4
+danceRoof   .05  .1 .1  proud  | spine1 -4 0 0, shoulderX -20 0 118, elbowX -90 0 0, hipX -10 0 6, kneeX 16 0 0
+danceDabL   .04  1 .2   focus  | spine1 10 -10 0, neck 40 30 0, shoulder.L -80 0 -20, elbow.L -140 0 0, shoulder.R -10 0 100, elbow.R -4 0 0, hipX -6 0 6
+danceDabR   .04  .2 1   focus  | spine1 10 10 0, neck 40 -30 0, shoulder.R -80 0 -20, elbow.R -140 0 0, shoulder.L -10 0 100, elbow.L -4 0 0, hipX -6 0 6
+danceFlossA .03  1 1    proud  | spine1 0 22 8, shoulderX 34 0 -12, elbowX -6 0 0, hip.L -6 0 16, hip.R -6 0 -4, kneeX 10 0 0
+danceFlossB .03  1 1    proud  | spine1 0 -22 -8, shoulderX -34 0 -12, elbowX -6 0 0, hip.L -6 0 -4, hip.R -6 0 16, kneeX 10 0 0
+danceRobotA .02  .1 .1  focus  | spine1 0 15 0, neck 0 -15 0, shoulderX -90 0 0, elbowX -90 0 0, hipX -4 0 4
+danceRobotB .02  .1 .1  focus  | spine1 0 -15 0, neck 0 15 0, shoulder.L -90 0 0, elbow.L -90 0 0, shoulder.R -10 0 80, elbow.R -90 0 0, hipX -4 0 4
+danceWaveA  0    .1 .1  proud  | spine1 0 0 6, shoulderX 0 0 96, elbowX -32 0 0, wristX 20 0 0
+danceWaveB  0    .1 .1  proud  | spine1 0 0 -6, shoulderX 0 0 80, elbowX 0 0 0, wristX -20 0 0
+danceSquat  .3   1 1    fierce | spine1 20 0 0, shoulderX -80 0 0, elbowX -20 0 0, hipX -70 0 20, kneeX 92 0 0, ankleX -20 0 0
+danceKickL  .02  1 1    yell   | spine1 -10 0 0, hip.L -80 0 0, knee.L 10 0 0, shoulderX -30 0 70, elbowX -20 0 0, hip.R 0 0 4, knee.R 10 0 0
+danceKickR  .02  1 1    yell   | spine1 -10 0 0, hip.R -80 0 0, knee.R 10 0 0, shoulderX -30 0 70, elbowX -20 0 0, hip.L 0 0 4, knee.L 10 0 0
+discoUp     0    .2 1   proud  | spine1 -6 0 -8, shoulder.R -150 0 30, elbow.R -4 0 0, shoulder.L -20 0 -20, elbow.L -90 0 0, hip.R -20 0 10, knee.R 30 0 0
+discoDown   .06  .2 1   proud  | spine1 6 0 8, shoulder.R -40 0 -30, elbow.R -4 0 0, shoulder.L -20 0 40, elbow.L -90 0 0, hip.L -20 0 10, knee.L 30 0 0
+danceRunA   .03  1 1    focus  | spine1 6 0 0, hip.L -70 0 0, knee.L 90 0 0, hip.R 10 0 0, knee.R 10 0 0, shoulderX -60 0 -10, elbowX -100 0 0
+danceRunB   .03  1 1    focus  | spine1 6 0 0, hip.R -70 0 0, knee.R 90 0 0, hip.L 10 0 0, knee.L 10 0 0, shoulderX -20 0 -10, elbowX -100 0 0
+danceClap   .04  0 0    proud  | spine1 6 0 0, shoulderX -70 0 -40, elbowX -40 0 0, hipX -10 0 6, kneeX 20 0 0
+danceBang   .06  1 1    yell   | spine1 30 0 0, neck 40 0 0, shoulderX -30 0 40, elbowX -100 0 0, hipX -20 0 8, kneeX 30 0 0
+danceLean   0    .3 .3  calm   | spine1 -20 0 12, neck -10 0 -10, shoulderX -10 0 20, elbowX -30 0 0, hip.L -10 0 14, knee.L 20 0 0
+danceBow    .02  .3 .3  calm   | spine1 50 0 0, neck 20 0 0, shoulder.R -60 0 -40, elbow.R -90 0 0, shoulder.L 20 0 20, elbow.L -30 0 0
+danceSplit  .5   .1 .1  yell   | spine1 -10 0 0, shoulderX -10 0 110, elbowX -10 0 0, hip.L -90 0 30, knee.L 0 0 0, hip.R 40 0 30, knee.R 0 0 0
+danceSpin   0    .2 .2  proud  | shoulder.L -160 0 10, elbow.L -10 0 0, shoulder.R -20 0 60, elbow.R -60 0 0, hip.L -40 0 4, knee.L 70 0 0
 `;
 
-export type Face = "calm" | "fierce" | "yell" | "hurt" | "strain" | "focus" | "proud";
+export type Face =
+  "calm" | "fierce" | "yell" | "hurt" | "strain" | "focus" | "proud";
 
 export interface Pose {
   // Turns from rest, three a joint, in radians, and whether the pose holds each joint at all.
@@ -70,7 +94,15 @@ export interface Pose {
 
 const deg = Math.PI / 180;
 const indexOf = new Map(joints.map((spec, index) => [spec.name, index]));
-const faces: readonly Face[] = ["calm", "fierce", "yell", "hurt", "strain", "focus", "proud"];
+const faces: readonly Face[] = [
+  "calm",
+  "fierce",
+  "yell",
+  "hurt",
+  "strain",
+  "focus",
+  "proud",
+];
 
 function faceOf(word: string): Face {
   const found = faces.find((face) => face === word);
@@ -80,23 +112,44 @@ function faceOf(word: string): Face {
 
 function parse(line: string): readonly [string, Pose] {
   const [head = "", body = ""] = line.split("|");
-  const [name = "", drop = "0", left = "0", right = "0", face = "calm"] = head.trim().split(/\s+/);
+  const [name = "", drop = "0", left = "0", right = "0", face = "calm"] = head
+    .trim()
+    .split(/\s+/);
   const turns = new Float32Array(joints.length * 3);
   const held = new Uint8Array(joints.length);
   for (const part of body.split(",")) {
     const [joint = "", x = "0", y = "0", z = "0"] = part.trim().split(/\s+/);
     const both = joint.endsWith("X");
     const base = both ? joint.slice(0, -1) : joint.replace(/\.[LR]$/, "");
-    const sides = both ? ["L", "R"] : joint.endsWith(".L") ? ["L"] : joint.endsWith(".R") ? ["R"] : [""];
+    const sides = both
+      ? ["L", "R"]
+      : joint.endsWith(".L")
+        ? ["L"]
+        : joint.endsWith(".R")
+          ? ["R"]
+          : [""];
     for (const side of sides) {
       const index = indexOf.get(`${base}${side}`);
-      if (index === undefined) throw new RangeError(`No joint is called ${base}${side}.`);
+      if (index === undefined)
+        throw new RangeError(`No joint is called ${base}${side}.`);
       const mirror = side === "R" ? -1 : 1;
-      turns.set([Number(x) * deg, Number(y) * deg * mirror, Number(z) * deg * mirror], index * 3);
+      turns.set(
+        [Number(x) * deg, Number(y) * deg * mirror, Number(z) * deg * mirror],
+        index * 3,
+      );
       held[index] = 1;
     }
   }
-  return [name, { drop: Number(drop), face: faceOf(face), hands: [Number(left), Number(right)], held, turns }];
+  return [
+    name,
+    {
+      drop: Number(drop),
+      face: faceOf(face),
+      hands: [Number(left), Number(right)],
+      held,
+      turns,
+    },
+  ];
 }
 
 export const poses: ReadonlyMap<string, Pose> = new Map(

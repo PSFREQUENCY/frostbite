@@ -6,9 +6,10 @@ compendium disagree, the rules win and the change is listed at the end.
 
 ## The game
 
-A toon wrestling RPG in an oil-painted clay world. You pick a fighter, start in their home node, and get the **Golden Hash Invite** to
-**GENESIS MANIA: The Main Event**. Over five weeks you train, wrestle, place side bets and pass the Commissioner's inspection, then wrestle
-for the **Genesis Block World Heavyweight Championship**. A second mode, **Exhibition**, is any match with any unlocked fighters.
+A toon wrestling RPG in an oil-painted clay world. You pick a fighter (or let the **Fate Gate**'s 21 glowing symbols pick one), start in
+their home node, and get the **Golden Hash Invite** to **GENESIS MANIA: The Main Event**. Over five weeks you train, wrestle, place side
+bets and pass the Commissioner's inspection, then wrestle for the **Genesis Block World Heavyweight Championship**. A second mode,
+**Exhibition**, is any match with any unlocked fighters.
 
 ## Cast: 256 fighters in 13 homes
 
@@ -31,11 +32,14 @@ The homes: Satoshi Falls, The Foundry, The Strip, Exchange Row, Cypherpunk Under
 The Meme Swamp, The Social, The Cryptid Wilds, Hype City, and The Genesis Vault for the Legends.
 
 Every fighter has five stats (power, speed, technique, toughness, charisma), a weight class, a style, three named moves (a finisher and
-two signatures), a procedural entrance theme, a ring promo and a look built in code (body, head, hair, mask or hat, gear, emblem).
+two signatures), a procedural entrance theme, a ring promo and a look built in code (body, head, hair, mask or hat, gear, emblem). Height
+runs from three feet to six and head size varies by the kind of character (critters and cryptids small and big-headed, powerhouses tall).
 
 ## A match (the rules, whole numbers, 30 ticks a second)
 
-Up to six wrestlers on a 6 m ring. Move with the stick, **Strike** (A), **Grapple** (B), **Special** (C).
+Up to six wrestlers across **three round rings** joined by walkways. Each walkway has an **electric fence** that short-circuits on a
+cycle: live, it throws back and hurts anyone walking into it; shorted out, it lets them through. The announcers sit in the open triangle
+pit between the rings. Move with the stick, **Strike** (A), **Grapple** (B), **Special** (C).
 
 - Strike chains into a signature hit; a strike while running is a lariat or spear. Grapple ties up, then the stick picks the throw
   (toward: signature slam, none: suplex, away: whip into the ropes, who comes back running). Pressing Grapple as an attack starts reverses it,
@@ -43,32 +47,55 @@ Up to six wrestlers on a 6 m ring. Move with the stick, **Strike** (A), **Grappl
 - Down opponents: Grapple at the head pins (1, 2, 3; the pinned mash to kick out), at the legs locks a submission (rope breaks count).
   Strike at a corner climbs for a dive.
 - Momentum fills from landing moves and taunts (Special when not full). Full momentum makes Special the finisher.
+- **The feed and its power-ups.** Three big screens hang over the crowd: the live market, the news wire and the match. Every so often a
+  headline breaks and drops power-ups into the rings: a pump drops green candles (the **Moon Shot**: a rival nearby goes up and down
+  hard), a crash drops red candles (three swings) and **FUD tears** (a rival slips), a world panic drops a **coffin** (lay a downed rival
+  to rest), an airdrop drops **Diamond Hands** (half damage for a while) and a rug (pull it from under a rival); a halving halves
+  everyone's momentum, and a chain halt shorts every fence. Walk over one to take it; Special uses it.
+- **Dances.** A taunt is a dance. A wrestler who has mastered signature dances in the Dance Studio turns a taunt near a rival into a
+  dance-off that stops the ring.
 - Match types: singles, triple threat, tornado tag (everyone legal), elimination scramble, handicap. Stipulations: **Iron-Node** (pins
   count only in the centre, most falls at the bell), **Ladder** (climb and take the belt), **Air-Gapped Cage** (no rope breaks; walk out
   of the door to win), **Gwei ropes** (the ropes charge up and shock).
 
 ## The Road to Genesis Mania (the run that ranks)
 
-| Week | Story beat                                                | Choice                                                                       |
-| ---- | --------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| 1    | Home Node: the Golden Hash Invite arrives                 | Train, bet, Hometown Showcase                                                |
-| 2    | The Airdrop: corporate giants buy up the dojos            | Tornado tag for the **Liquidity Pool** belts, or a scramble for **1-of-1**   |
-| 3    | The Rug: the Collapse Crew rigs the brackets              | Cage match for **Cold Storage**, or a street fight to expose the rigging     |
-| 4    | Inspection: Commissioner Gavel audits the roster          | Pass (Clout and level), or win the Enforcers' handicap; then the **Gas-Fee** ladder |
-| 5    | GENESIS MANIA                                             | Pick two undercard winners; Iron-Node triple threat for the **Genesis Block** |
+| Week | Story beat                                       | Choice                                                                              |
+| ---- | ------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| 1    | Home Node: the Golden Hash Invite arrives        | Train, bet, Hometown Showcase                                                       |
+| 2    | The Airdrop: corporate giants buy up the dojos   | Tornado tag for the **Liquidity Pool** belts, or a scramble for **1-of-1**          |
+| 3    | The Rug: the Collapse Crew rigs the brackets     | Cage match for **Cold Storage**, or a street fight to expose the rigging            |
+| 4    | Inspection: Commissioner Gavel audits the roster | Pass (Clout and level), or win the Enforcers' handicap; then the **Gas-Fee** ladder |
+| 5    | GENESIS MANIA                                    | Pick two undercard winners; Iron-Node triple threat for the **Genesis Block**       |
 
-Training is three drills (Proof-of-Work Gym, Zero-Knowledge Dojo, Smart Contract Lab), each a twenty-second timing game that raises
-stats. Side bets are props on your own match (win, finisher win, submission win, quick win) at 1x to 10x leverage, in in-game
-Liquidity only; a loss at 10x liquidates you to street clothes. Nothing in the game is bought or cashed out.
+Training is four gyms: three drills (Proof-of-Work Gym, Zero-Knowledge Dojo, Smart Contract Lab), each a twenty-second timing game that
+raises stats, and the **Dance Studio**, where a lesson teaches one of 69 dances in three tiers, eight steps on the beat; three stars
+masters it, and three mastered make signature moves for the showdown.
 
-The score is **Legacy**: Clout earned on the Road plus a tenth of the Liquidity you finish with.
+**$DUN** is the in-game currency, earned in purses, bets and picks and spent on the hometown's **high street**: the GM Café (a Gas Latte
+for momentum), the Mempool Arcade (a practice cabinet for XP), the Drip Shop (five tiers of gear, each a step of bling), Tape Rental
+(TAPE-369 for Clout) and Block Realty (four homes up to the penthouse; a better home is better rest, worth momentum each week). Every
+payment in or out shows live as a receipt. Side bets are props on your own match (win, finisher win, submission win, quick win) at 1x to
+10x, in $DUN only; a lost bet that leaves less than the stake liquidates you. Nothing in the game is bought or cashed out: $DUN exists
+only inside a run.
 
-## Milestones (29, all replay-checked)
+The score is **Legacy**: Clout earned on the Road plus a tenth of the $DUN and property you finish with.
 
-Road: golden invite, first finisher, first submission win, kick out, top-rope dive, perfect drill, all three gyms, each of the five belts,
-rug exposed, inspection passed, enforcers beaten, a 10x bet won, back from liquidation, both picks right, untouchable win, quick win,
-Iron-Node hat-trick, three belts in one Road, Legacy 5,000 and 10,000, champion with a legend. Exhibition: first win, scramble survivor,
-cage escape, ladder climb.
+**Entrances.** Each match opens with the player's entrance: through the crowd, up through the floor, or down on a sky lift. Legends and
+three-belt champions arrive by jet, rocket or UFO, and the cinematic entrances (Legends, anyone holding a belt) add flames, wild fans and
+a grab at the camera that cracks the fourth wall.
+
+**The world.** The hometown's street and the stores are full of locals going about their day, the TVs everywhere play the TAPE-369 tape,
+and a feed in the corner tells what the rest of WW3's wrestlers are up to. That feed is made up from the roster as it goes: the frame has
+no network, so no other players are connected, and nothing in the feed changes a run.
+
+## Milestones (35, all replay-checked)
+
+Road (31): golden invite, first finisher, first submission win, kick out, reversal, top-rope dive, perfect drill, all four gyms, the tag
+titles, the scramble, the cage, the street fight, inspection passed, enforcers beaten, the Gas Fee ladder, the Main Event, three belts in
+one Road, a 10x bet won, back from liquidation, both picks right, untouchable win, quick win, Iron-Node hat-trick, Legacy 2,500 and 5,000,
+the Moon Shot, laid to rest, a dance mastered, three signature dances, the penthouse, full drip. Exhibition (4): first win, scramble
+survivor, cage escape, ladder climb. Each shows as a brilliant coin with confetti that flies into the counter (the flashy badges effect).
 
 ## Look
 

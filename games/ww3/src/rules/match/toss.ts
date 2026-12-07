@@ -1,4 +1,5 @@
-import { clampToRing, step, toward, turnBetween } from "../geometry.ts";
+import { clampToArena } from "../arena.ts";
+import { step, toward, turnBetween } from "../geometry.ts";
 import { kindAt, kindIndex } from "../kinds.ts";
 import { hurt, knockDown } from "./land.ts";
 import {
@@ -143,10 +144,10 @@ export function startFinisher(
 // Where the thrown one lands: in front of the thrower, or behind for the kinds that go over the top.
 function landing(self: Wrestler): readonly [number, number] {
   const [sx, sz] = step(behind.has(self.move) ? self.face + 4 : self.face);
-  return [
-    clampToRing(self.x + Math.trunc((sx * 650) / 1_000)),
-    clampToRing(self.z + Math.trunc((sz * 650) / 1_000)),
-  ];
+  return clampToArena(
+    self.x + Math.trunc((sx * 650) / 1_000),
+    self.z + Math.trunc((sz * 650) / 1_000),
+  );
 }
 
 // The moment a throw lands: the hurt, the thud and the momentum.

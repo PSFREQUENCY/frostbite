@@ -1,13 +1,22 @@
-import { BoxGeometry, BufferGeometry, CylinderGeometry, DoubleSide, Group, Mesh, MeshToonMaterial, RepeatWrapping } from "three";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import {
+  BoxGeometry,
+  CylinderGeometry,
+  DoubleSide,
+  Group,
+  Mesh,
+  MeshToonMaterial,
+  RepeatWrapping,
+  type BufferGeometry,
+} from "three";
 
-import { doorAt, ladderAt } from "../../rules/match/attack.ts";
+import { doorAt, ladderAt, mainRing } from "../../rules/arena.ts";
 import { paintedTexture } from "../canvas.ts";
 import { metal } from "../clay.ts";
-import { apronHalf } from "./ring.ts";
+import { mm, ringCentres, ropeRadius } from "./layout.ts";
+import { merged } from "./rings.ts";
 
-// What a stipulation brings into the ring: a steel ladder standing where the rules put it, with the prize hanging over it; or a cage of
-// chain-link round the whole ring with its door on the entrance side.
+// What a stipulation brings into the main ring: a steel ladder standing where the rules put it, with the prize hanging over it; or a
+// round cage of chain-link round the whole ring with its door on the entrance side.
 
 export interface Props {
   readonly group: Group;
@@ -29,14 +38,11 @@ function ladder(): Group {
     step.translate(0, 0.3 + rung * 0.3, 0);
     parts.push(step);
   }
-  const mesh = new Mesh(mergeGeometries(parts) ?? new BufferGeometry(), metal("#c8ccd4"));
-  mesh.castShadow = true;
-  group.add(mesh);
-  // The prize: a briefcase of gold hanging over the ladder.
+  group.add(merged(parts, metal("#c8ccd4")));
   const prize = new Mesh(new BoxGeometry(0.5, 0.36, 0.14), metal("#f2c74a"));
   prize.position.y = 3.4;
   group.add(prize);
-  group.position.set(ladderAt[0] / 1_000, 0, ladderAt[1] / 1_000);
+  group.position.set(ladderAt[0] * mm, 0, ladderAt[1] * mm);
   return group;
 }
 
@@ -58,37 +64,41 @@ function cage(): Group {
   if (texture !== null) {
     texture.wrapS = RepeatWrapping;
     texture.wrapT = RepeatWrapping;
-    texture.repeat.set(9, 5);
+    texture.repeat.set(16, 5);
   }
-  const mesh = new MeshToonMaterial({ alphaTest: 0.4, color: "#ffffff", map: texture, side: DoubleSide, transparent: true });
-  const half = apronHalf - 0.2;
-  for (const [x, z, turn] of [
-    [0, half, 0],
-    [half, 0, Math.PI / 2],
-    [-half, 0, Math.PI / 2],
-  ] as const) {
-    const wall = new Mesh(new BoxGeometry(half * 2, 4.4, 0.02), mesh);
-    wall.position.set(x, 2.2 - 0.1, z);
-    wall.rotation.y = turn;
-    group.add(wall);
-  }
-  // The entrance side has a door in its middle.
-  for (const side of [-1, 1]) {
-    const wall = new Mesh(new BoxGeometry(half - 0.6, 4.4, 0.02), mesh);
-    wall.position.set(side * (half / 2 + 0.3), 2.1, -half);
-    group.add(wall);
-  }
-  const door = new Mesh(new BoxGeometry(1.2, 2.2, 0.02), mesh);
-  door.position.set(doorAt[0] / 1_000, 3.2, -half);
-  group.add(door);
-  const frames: BufferGeometry[] = [];
-  for (const cx of [-1, 1])
-    for (const cz of [-1, 1]) {
-      const pole = new CylinderGeometry(0.05, 0.05, 4.6, 8);
-      pole.translate(cx * half, 2.2, cz * half);
-      frames.push(pole);
-    }
-  group.add(new Mesh(mergeGeometries(frames) ?? new BufferGeometry(), metal("#6e7480")));
+  const mesh = new MeshToonMaterial({
+    alphaTest: 0.4,
+    color: "#ffffff",
+    map: texture,
+    side: DoubleSide,
+    transparent: true,
+  });
+  const radius = ropeRadius + 0.3;
+  const door = 0.24;
+  const wall = new Mesh(
+    new CylinderGeometry(
+      radius,
+      radius,
+      4.4,
+      48,
+      1,
+      true,
+      Math.PI + door,
+      Math.PI * 2 - door * 2,
+    ),
+    mesh,
+  );
+  wall.position.y = 2.1;
+  group.add(wall);
+  const gate = new Mesh(new BoxGeometry(1.3, 2.2, 0.02), mesh);
+  gate.position.set(
+    doorAt[0] * mm,
+    3.2,
+    doorAt[1] * mm - (ringCentres[mainRing]?.[1] ?? 0) - 0.3,
+  );
+  group.add(gate);
+  const [cx, cz] = ringCentres[mainRing] ?? [0, 0];
+  group.position.set(cx, 0, cz);
   return group;
 }
 

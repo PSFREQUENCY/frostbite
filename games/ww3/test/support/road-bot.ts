@@ -15,7 +15,10 @@ import {
   playOnRoad,
   roadRules,
 } from "../../src/rules/road/index.ts";
+import { fateBase } from "../../src/rules/fate.ts";
+import { danceWindow, studio } from "../../src/rules/road/dance.ts";
 import { cueOpen, liftAt, liftHalfWidth } from "../../src/rules/road/drills.ts";
+import { buy, enterShop, shopping } from "../../src/rules/road/shop.ts";
 import { roadTo } from "../../src/rules/road/road.ts";
 import { affordable, noBet } from "../../src/rules/road/settle.ts";
 import { phase, type RoadState } from "../../src/rules/road/types.ts";
@@ -26,11 +29,18 @@ import { fightMove } from "./fight-bot.ts";
 
 export interface RoadPlan {
   readonly fighter: string;
+  // A Fate Gate symbol to start from, instead of the named wrestler.
+  readonly fate?: number;
+  // What to buy each week at the shop, in order (1 gear, 2 home), as far as the $DUN goes.
+  readonly shop?: readonly (readonly number[])[];
   readonly gyms: readonly number[];
   readonly bookings: readonly number[];
   readonly bets: readonly number[];
   readonly picks: number;
   readonly weak?: boolean;
+  // Weeks it wrestles weak in (to lose on purpose), and whether it dives off the posts.
+  readonly weakWeeks?: readonly number[];
+  readonly flyer?: boolean;
   // Drill presses land on one chance in this many.
   readonly drillEvery?: number;
   readonly stopAt?: number;
@@ -45,6 +55,13 @@ function drillPlay(state: RoadState, plan: RoadPlan): Play | null {
   const drill = state.drill;
   if (drill === null) return null;
   const every = plan.drillEvery ?? 1;
+  if (drill.gym === studio) {
+    const open =
+      drill.cue >= 0 && Math.abs(drill.tick - drill.cueAt) < danceWindow;
+    if (!open || drill.tick % every !== 0) return null;
+    const stick = drill.cue >> 2;
+    return state.stick === stick ? { button: drill.cue & 3 } : { stick };
+  }
   if (drill.gym === 0) {
     const inZone =
       Math.abs(liftAt(drill.tick) - drill.zone) <=
@@ -67,7 +84,13 @@ function drillPlay(state: RoadState, plan: RoadPlan): Play | null {
 function choiceFor(state: RoadState, plan: RoadPlan): number {
   switch (state.phase) {
     case phase.select:
-      return idOf(plan.fighter);
+      return plan.fate === undefined
+        ? idOf(plan.fighter)
+        : fateBase + plan.fate;
+    case phase.story:
+      return wants(state, plan) === null ? 0 : enterShop;
+    case phase.shop:
+      return wants(state, plan) ?? shopping.leave;
     case phase.gym:
       return plan.gyms[state.week - 1] ?? 0;
     case phase.book:
@@ -81,6 +104,15 @@ function choiceFor(state: RoadState, plan: RoadPlan): number {
     default:
       return 0;
   }
+}
+
+// The next thing on this week's shopping list that the $DUN covers, or null.
+function wants(state: RoadState, plan: RoadPlan): number | null {
+  for (const item of plan.shop?.[state.week - 1] ?? []) {
+    const trial = { ...state, ledger: [...state.ledger] };
+    if (buy(trial, item) === null) return item;
+  }
+  return null;
 }
 
 const must = <T>(
@@ -111,7 +143,9 @@ export function playRoad(seed: number, plan: RoadPlan): Played {
       state = roadTo(state, state.tick + 1);
     } else if (state.phase === phase.match && state.match !== null) {
       turn += 1;
-      const move = fightMove(state.match, turn, plan.weak === true);
+      const weak =
+        plan.weak === true || (plan.weakWeeks ?? []).includes(state.week);
+      const move = fightMove(state.match, turn, weak, plan.flyer === true);
       if (move !== null)
         play("stick" in move ? { stick: move.stick } : { button: move.button });
       state = roadTo(state, state.tick + 1);

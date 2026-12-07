@@ -52,7 +52,9 @@ function wrestler(fighter: Fighter): Wrestler {
   const words = wordsById.get(fighter.id);
   const looked = looksById.get(fighter.id);
   if (words === undefined || looked === undefined)
-    throw new RangeError(`The roster's words or look are missing for ${fighter.id}.`);
+    throw new RangeError(
+      `The roster's words or look are missing for ${fighter.id}.`,
+    );
   return { ...words, fighter, look: looked.look, theme: looked.theme };
 }
 
@@ -64,7 +66,9 @@ if (
   looksById.size !== looks.length ||
   looksById.size !== roster.length
 )
-  throw new RangeError("The roster's words or looks name someone twice or someone the rules do not.");
+  throw new RangeError(
+    "The roster's words or looks name someone twice or someone the rules do not.",
+  );
 
 export function wrestlerOf(index: number): Wrestler {
   const found = roster[index] ?? roster[0];
