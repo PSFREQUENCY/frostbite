@@ -5,7 +5,7 @@ import { markOf, type Emblem } from "./emblems.ts";
 // 3D, a glint sweeping across it and glitter twinkling, while light flares behind it and confetti bursts; the milestone's name shows
 // under it. Then it shrinks and flies up into the tray, which bumps and counts it. Coins earned together are revealed one after
 // another. The words are page elements, so they stay sharp; a browser asked for less motion shows the coin and the words without the
-// movement (`badges.css`).
+// movement (`medal.css`).
 export const revealMs = 3_300;
 export const flyMs = 2_500;
 const bits = 64;

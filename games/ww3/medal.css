@@ -237,3 +237,23 @@
     opacity: 0;
   }
 }
+/* Less motion asked for: the coin and its words show still, with no rays, flash, confetti, glint or flight, and the reveal simply goes
+   when the coin would have flown to the tray. */
+@media (prefers-reduced-motion: reduce) {
+  .medal,
+  .medal *,
+  .reveal,
+  .reveal p,
+  .badges.bump {
+    animation: none;
+  }
+  .reveal-rays,
+  .reveal-flash,
+  .reveal-burst,
+  .medal-glint {
+    display: none;
+  }
+  .reveal.fly {
+    opacity: 0;
+  }
+}
