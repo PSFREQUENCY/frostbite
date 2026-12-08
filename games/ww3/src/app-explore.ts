@@ -3,6 +3,7 @@ import { questFor, type Quest } from "./app-goals.ts";
 import type { AppOptions, Shared } from "./app-live.ts";
 import { createCallOut, walkScene } from "./app-contender.ts";
 import { createNews, questOf, weekBanner } from "./app-news.ts";
+import { createLook } from "./app-look.ts";
 import { createRoute, onMapTap } from "./app-route.ts";
 import { homeOf, neighbourName, promptFor } from "./app-spots.ts";
 import { noStick } from "./rules/constants.ts";
@@ -15,14 +16,7 @@ import { chatter, questWords, tips, townWords } from "./ui/town-words.ts";
 import { pick } from "./world/pick.ts";
 import { doorAt, frontOf, rooms, spotAt } from "./world/street.ts";
 import { courts } from "./world/town-map.ts";
-import {
-  arrive,
-  createWalker,
-  north,
-  outside,
-  riding,
-  walk,
-} from "./world/walker.ts";
+import { arrive, createWalker, outside, riding, walk } from "./world/walker.ts";
 
 // The town as a place to walk, for the Road's walking screens (the week's story, the stores, picking a gym): the stick walks the player
 // about, the use button goes through the door or talks to the neighbour in front of them (going through a door makes the choice the Road
@@ -57,6 +51,7 @@ export function createExplorer(options: AppOptions, shared: Shared): Explorer {
   let arrived = -99;
   let dancing: { id: number; started: number } | null = null;
   const route = createRoute();
+  const view = createLook();
   const homeFront = (now: RoadState): number => frontOf("home", homeOf(now));
   const overlay = createOverlay(() => explorer.use());
   const news = createNews(overlay);
@@ -107,7 +102,7 @@ export function createExplorer(options: AppOptions, shared: Shared): Explorer {
     const stroll = {
       board: riding(walker),
       ...(dancing === null ? {} : { dance: dancing }),
-      look: north,
+      look: view.now(),
       moving: walker.moving,
       sitting,
       x: walker.x,
@@ -115,6 +110,7 @@ export function createExplorer(options: AppOptions, shared: Shared): Explorer {
       z: walker.z,
     };
     const lit = [quest.at];
+    overlay.map.root.dataset["look"] = view.now().toFixed(3);
     overlay.map.draw(walker.where, walker.x, walker.z, walker.yaw, lit, time);
     options.show?.set(walkScene(now, walker, stroll, arrived, lit));
   };
@@ -157,7 +153,8 @@ export function createExplorer(options: AppOptions, shared: Shared): Explorer {
       if (!overlay.open() && !options.paused()) {
         const stick = options.hands.stick();
         if (stick !== noStick || walker.where !== "town") route.stop();
-        if (!route.step(walker, dt)) walk(walker, stick, dt);
+        if (!route.step(walker, dt)) walk(walker, stick, dt, view.now());
+        view.follow(walker, dt);
         if (walker.moving) dancing = null;
         const room = walker.where === "town" ? null : rooms[walker.where];
         const out =
@@ -191,6 +188,7 @@ export function createExplorer(options: AppOptions, shared: Shared): Explorer {
       news.reset();
       callOut.reset();
       route.stop();
+      view.reset();
       been.rode = false;
       been.sat = false;
       walker.board = false;

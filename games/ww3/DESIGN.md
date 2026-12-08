@@ -75,7 +75,7 @@ masters it, and three mastered make signature moves for the showdown.
 **The town.** One town of six districts round a central plaza (Downtown, the Strip, the Waterfront, the Parkland, the Farmland and the
 Undercity), joined by a ring road and six avenues. Each of the 13 hometowns is a start pad in one of them (a farm by Satoshi Falls, the
 Exchange Tower's penthouse, a bench in the Parkland, stairs down to the Undercity, a houseboat, a beach hut, container lofts, a vault
-bunker...), and every wrestler starts at their own. The camera looks north from behind the player, so every building stands on its
+bunker...), and every wrestler starts at their own. The camera follows behind the player wherever they go; every building stands on its
 court's north side facing south. Walking, the hoverboard and tap-to-walk are view only: going through a door makes the choice the Road
 records, so walking changes nothing a replay checks. Three parks: Hodl Park (meditation: three calm a day, six days in a row, earns
 **Flow State**, a once-a-match shield when down or behind), the **Sparring Grounds** (a practice singles match against someone from home
@@ -126,7 +126,9 @@ the 21 symbols (each move glitches the hologram over), and fate chooses; there i
 still accept a named wrestler, which the tests and bots use). When fate has chosen, the hologram bursts, the doors open on the light,
 the wrestler walks out, and the camera rushes into the light until the picture is white, then the Road flies down to their start pad.
 
-**The town's camera** stands low behind the player, looking ahead at the height of the doors, so the venues fill the picture; walking
+**The town's camera** stands low behind the player and swings round behind them as they go (on a slower spring than their body, and
+straight behind them out of a door or off the metro), looking ahead at the height of the doors, so what is in front of them fills the
+picture; the stick is the camera's (up walks the way it looks; indoors north is up); walking
 into a district (after the one they start in) it turns round the court for a few seconds to show its fronts, then settles back. The
 quest box, the stats, the $DUN readout and the live feed fold by their titles and fold themselves 15 seconds after being opened.
 

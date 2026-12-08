@@ -28,8 +28,10 @@ export interface Walker {
 export const walkSpeed = 4;
 export const boardSpeed = 10;
 
-// Which way the camera looks from behind the walker (an angle in the ground plane: x is cos, z is sin): always north.
+// North, as a way to look (an angle in the ground plane: x is cos, z is sin): the camera's way indoors, and on a map.
 export const north = -Math.PI / 2;
+// The way a walker facing `yaw` looks, as an angle like the camera's.
+export const facing = (yaw: number): number => Math.PI / 2 - yaw;
 // The board is for the town: indoors everyone walks, and the board is back under their feet when they step outside.
 export const riding = (walker: Walker): boolean =>
   walker.board && walker.where === "town";
@@ -65,12 +67,21 @@ export function createWalker(): Walker {
   return made;
 }
 
-export function walk(walker: Walker, stick: number, dt: number): void {
+// `look`: which way the camera looks (x is cos, z is sin). The stick is the camera's: up walks the way it looks, right to its right.
+export function walk(
+  walker: Walker,
+  stick: number,
+  dt: number,
+  look = north,
+): void {
   if (stick < 0 || stick > 7) {
     walker.moving = false;
     return;
   }
-  const [sx, sz] = step(stick);
+  const [ax, az] = step(stick);
+  const turn = look - north;
+  const sx = ax * Math.cos(turn) - az * Math.sin(turn);
+  const sz = ax * Math.sin(turn) + az * Math.cos(turn);
   const pace = paceOf(walker, dt);
   const dx = (sx / 1_000) * pace;
   const dz = (sz / 1_000) * pace;

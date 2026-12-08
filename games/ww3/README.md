@@ -68,13 +68,15 @@ and milestone is a draft for the owners (see `DESIGN.md`, which lists what chang
 
 ## Controls
 
-Move with the arrows or WASD (north is up, as on the map). In town: **J** (or Space, Enter) uses what is in front of you, **K** steps on
-or off the hoverboard (it stays on once you ride, and is back under your feet when you step outside), **L** dances, **G** names the quest
-again, and tapping a spot on the small map walks you to the door nearest it. At the Fate Gate the arrows and Tab move along the symbols
-and Enter lets fate choose. On a walkout the stick walks and the three buttons strike poses on the beat; on a climb the stick
-goes up or down the trail and Grapple heaves the chains. In a match: **Strike** J (or Z, Space), **Grapple** K (or X), **Special** L (or C). Number keys 1 to 9 pick a
-card's answers. Enter skips an entrance or fate's reveal, Escape goes back, P pauses, M and N turn the music and effects off and on. A
-gamepad's stick and pad move, A strikes, B grapples, X and Y are Special, Start pauses. A stick and buttons are on screen on every device.
+Move with the arrows or WASD. In town the camera swings round behind you as you go, so what is ahead of you is in the picture, and the
+stick is the camera's: up walks the way it looks (indoors, north is up). In town: **J** (or Space, Enter) uses what is in front of you,
+**K** steps on or off the hoverboard (it stays on once you ride, and is back under your feet when you step outside), **L** dances, **G**
+names the quest again, and tapping a spot on the small map walks you to the door nearest it. At the Fate Gate the arrows and Tab move along
+the symbols and Enter lets fate choose. On a walkout the stick walks and the three buttons strike poses on the beat; on a climb the stick
+goes up or down the trail and Grapple heaves the chains. In a match: **Strike** J (or Z, Space), **Grapple** K (or X), **Special** L (or
+C). Number keys 1 to 9 pick a card's answers. Enter skips an entrance or fate's reveal, Escape goes back, P pauses, M and N turn the music
+and effects off and on. A gamepad's stick and pad move, A strikes, B grapples, X and Y are Special, Start pauses. A stick and buttons are
+on screen on every device.
 
 ## Milestones (37, every one decided by replaying the run)
 

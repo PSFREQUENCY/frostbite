@@ -15,7 +15,7 @@ import {
 import { words } from "../src/ui/words.ts";
 import { neighbourSpots } from "../src/world/street.ts";
 import { doorAt, frontOf } from "../src/world/town-map.ts";
-import { aroundDoor, walkSpeed } from "../src/world/walker.ts";
+import { aroundDoor } from "../src/world/walker.ts";
 import { driveApp, flush, type Driven } from "./support/app-driver.ts";
 import { installFakeCanvas } from "./support/fake-canvas.ts";
 
@@ -65,6 +65,13 @@ async function onTheRoad(seed: number): Promise<Player> {
   expect(road?.phase).toBe(phase.story);
   const home = road === null ? 0 : homeOf(road);
   return { driven, here: aroundDoor(frontOf("home", home), -1.2) };
+}
+
+// Where the walker stands and which way the camera looks, as the small map keeps them.
+function whereAndLook(driven: Driven): readonly [number, number, number] {
+  const map = driven.ui.querySelector<HTMLElement>(".explore .minimap");
+  const [x = 0, z = 0] = (map?.dataset["at"] ?? "0,0").split(",").map(Number);
+  return [x, z, Number(map?.dataset["look"] ?? "0")];
 }
 
 // Taps the small map where front `front` is, then waits to arrive at its door (its prompt starting `label`).
@@ -133,23 +140,22 @@ describe("walking the town", () => {
     expect(driven.mode).toBe("walk");
     expect(driven.prompt()).toBe(townWords.goHome);
     expect(shown(driven, ".arrival")).not.toBe("");
-    // To the arcade on the Strip, then across its court to the neighbour hanging about there, steering by the stick.
+    // To the arcade on the Strip, then across its court to the neighbour hanging about there, steering by the stick: the stick is the
+    // camera's, which swings round behind the walker, so up walks the way it looks.
     tapTo(player, frontOf("store", 1), storeName(1));
-    let [x, z] = player.here;
     const [nx, nz] = neighbourSpots[1] ?? [0, 0];
     for (
       let frame = 0;
       frame < 80 && !at(driven, townWords.talk)();
       frame += 1
     ) {
-      const turn = Math.round(Math.atan2(nz - z, nx - x) / (Math.PI / 4));
-      driven.stick = (((-turn % 8) + 8) % 8) % 8;
-      const angle = (-driven.stick * Math.PI) / 4;
-      x += Math.cos(angle) * walkSpeed * 0.2;
-      z += Math.sin(angle) * walkSpeed * 0.2;
+      const [x, z, look] = whereAndLook(driven);
+      const screen = look + Math.PI / 2 - Math.atan2(nz - z, nx - x);
+      driven.stick = ((Math.round(screen / (Math.PI / 4)) % 8) + 8) % 8;
       driven.run(1);
     }
     driven.stick = still;
+    const [x, z] = whereAndLook(driven);
     expect(driven.prompt()).toContain(townWords.talk);
     expect(shown(driven, ".speech")).not.toBe("");
     driven.use();

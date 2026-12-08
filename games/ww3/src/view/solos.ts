@@ -89,18 +89,19 @@ function strolling(
   );
   const lead = walker.moving ? 1.1 : 0.3;
   const sitting = walker.sitting === true;
-  // Outdoors the camera stands low and looks well ahead (north), at the height of the doors, so the venues round the courts fill the
-  // picture rather than the ground.
+  // Outdoors the camera stands low behind the walker and looks well ahead the way they are going, at the height of the doors, so what
+  // is in front of them fills the picture rather than the ground.
   const street = !sitting && !indoors;
+  const ahead = street ? 5 : 0;
   return {
     at: new Vector3(walker.x, 0, walker.z),
     back: sitting ? 3.4 : indoors ? 4.8 : 11,
     from: new Vector3(-Math.cos(walker.look), 0, -Math.sin(walker.look)),
     kind: "follow",
     lead: new Vector3(
-      Math.sin(walker.yaw) * lead,
+      Math.sin(walker.yaw) * lead + Math.cos(walker.look) * ahead,
       street ? 1.5 : 0,
-      Math.cos(walker.yaw) * lead * 0.6 - (street ? 5 : 0),
+      Math.cos(walker.yaw) * lead * 0.6 + Math.sin(walker.look) * ahead,
     ),
     up: sitting ? 2.4 : indoors ? 4.4 : 3.2,
   };

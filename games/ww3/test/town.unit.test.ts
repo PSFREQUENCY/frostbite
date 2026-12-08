@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { createLook } from "../src/app-look.ts";
 import { arrowTo, createRoute, nearest } from "../src/app-route.ts";
 import { homes } from "../src/rules/fighter-types.ts";
 import { clear, routeTo } from "../src/world/paths.ts";
@@ -18,9 +19,12 @@ import {
 } from "../src/world/town-map.ts";
 import {
   aroundDoor,
+  arrive,
   boardSpeed,
   createWalker,
+  facing,
   inside,
+  north,
   outside,
   riding,
   walk,
@@ -165,5 +169,35 @@ describe("walking the town", () => {
     const [x, z] = doorAt(park);
     const best = nearest(x, z, [frontOf("gym", 0), park, frontOf("store", 0)]);
     expect(best.at).toBe(park);
+  });
+});
+
+describe("the camera behind the walker", () => {
+  it("walks the stick the camera's way, and swings round behind the walker as they go, jumping behind them out of a door", () => {
+    const walker = createWalker();
+    arrive(walker, "town", 0, 30, 0);
+    // Looking east, up walks east.
+    walk(walker, 2, 0.1, 0);
+    expect(walker.x).toBeGreaterThan(0);
+    expect(Math.abs(walker.z - 30)).toBeLessThan(0.001);
+    const view = createLook();
+    view.follow(walker, 0.1);
+    expect(view.now()).toBeCloseTo(facing(walker.yaw));
+    // Turning north, the camera follows on a slower spring than the body.
+    walk(walker, 2, 0.1, north);
+    view.follow(walker, 0.1);
+    const part = view.now();
+    expect(part).toBeLessThan(0);
+    expect(part).toBeGreaterThan(north);
+    for (let frame = 0; frame < 120; frame += 1) {
+      walk(walker, 2, 0.05, north);
+      view.follow(walker, 0.05);
+    }
+    expect(view.now()).toBeCloseTo(north, 2);
+    walker.where = "store";
+    view.follow(walker, 0.1);
+    expect(view.now()).toBe(north);
+    view.reset();
+    expect(view.now()).toBe(north);
   });
 });
