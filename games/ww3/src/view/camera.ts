@@ -21,8 +21,13 @@ export type Shot =
       readonly back: number;
       readonly up: number;
     }
-  // A flight on a set path: the camera exactly at `from`, looking at `look`.
-  | { readonly kind: "fly"; readonly from: Vector3; readonly look: Vector3 }
+  // A flight on a set path: the camera exactly at `from`, looking at `look` (or easing there at `rate`).
+  | {
+      readonly kind: "fly";
+      readonly from: Vector3;
+      readonly look: Vector3;
+      readonly rate?: number;
+    }
   // A set piece framed whole: looking at `at` from `back` metres in front and `up` above.
   | {
       readonly kind: "wide";
@@ -105,7 +110,7 @@ export function createRig(camera: PerspectiveCamera): Rig {
         wantLook.copy(shot.look);
         wantPosition.copy(shot.from);
         wantFov = 46;
-        rate = 1_000;
+        rate = shot.rate ?? 1_000;
       } else if (shot.kind === "wide") {
         wantLook.copy(shot.at);
         wantPosition

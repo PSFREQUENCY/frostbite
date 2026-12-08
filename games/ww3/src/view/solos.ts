@@ -9,6 +9,7 @@ import { climbing } from "./climbing.ts";
 import { atTheGate } from "./gate-shots.ts";
 import { walkingOut } from "./walkout.ts";
 import { training } from "./training.ts";
+import { resetTour, tourOf } from "./tour.ts";
 import type { Gym } from "./scenes/gym.ts";
 import { placeLocals, type Local, type Solo } from "./locals.ts";
 import { openingShot } from "./opening.ts";
@@ -88,19 +89,20 @@ function strolling(
   );
   const lead = walker.moving ? 1.1 : 0.3;
   const sitting = walker.sitting === true;
-  // Outdoors the camera looks well ahead (north) so the fronts round the courts are in the picture, not just the ground.
-  const ahead = sitting || indoors ? 0 : 2.6;
+  // Outdoors the camera stands low and looks well ahead (north), at the height of the doors, so the venues round the courts fill the
+  // picture rather than the ground.
+  const street = !sitting && !indoors;
   return {
     at: new Vector3(walker.x, 0, walker.z),
-    back: sitting ? 3.4 : indoors ? 4.8 : 8.6,
+    back: sitting ? 3.4 : indoors ? 4.8 : 11,
     from: new Vector3(-Math.cos(walker.look), 0, -Math.sin(walker.look)),
     kind: "follow",
     lead: new Vector3(
       Math.sin(walker.yaw) * lead,
-      0,
-      Math.cos(walker.yaw) * lead * 0.6 - ahead,
+      street ? 1.5 : 0,
+      Math.cos(walker.yaw) * lead * 0.6 - (street ? 5 : 0),
     ),
-    up: sitting ? 2.4 : indoors ? 4.4 : 7.2,
+    up: sitting ? 2.4 : indoors ? 4.4 : 3.2,
   };
 }
 
@@ -143,7 +145,11 @@ export function soloShot(
       sets.town.mountain.climb(-1, 0, 0);
       const shot = strolling(walker, place, false, time);
       const since = time - (now.arrived ?? -99);
-      return since < arrival ? arrivalShot(walker, since) : shot;
+      if (since < arrival) {
+        resetTour();
+        return arrivalShot(walker, since);
+      }
+      return tourOf(walker.x, walker.z, time) ?? shot;
     }
     case "store":
       sets.stores.set(now.store);

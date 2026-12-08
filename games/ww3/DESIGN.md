@@ -117,13 +117,18 @@ experience, and the third 400 momentum and 100 more. Drafts: the stats, the time
 **The Underground.** The stairs down in the Undercity lead to a metro station (a tiled wall, the yellow edge, a train pulling in, waiting
 and sliding away); the train goes to the middle of any district.
 
-**The Fate Gate** stands deep underground: the camera comes down a long tunnel of giant crystals (cyan, magenta, violet) into a dome of
-dark rock run through with glowing veins, and finds a small figure walking up the lines of light to a gate so big they barely reach its
-lowest symbol. The symbol the player is on rises over them as a giant hologram: its glyph on three planes of light inside a hypercube
+**The Fate Gate** stands deep underground: a magical spark (a white-hot core, a soft halo, circling sparkles, a trail, and a light of its
+own on the rock) leads the camera down a long tunnel, weaving between clusters of crystals (six-sided prisms, cyan, magenta and violet,
+lit from inside) growing from the walls, past glowing veins and drifting motes, out into a dome of dark rock and round the gate, and
+lands where a small figure has walked up the lines of light to a gate so big they barely reach its lowest symbol. The symbol the player is on rises over them as a giant hologram: its glyph on three planes of light inside a hypercube
 turned in four dimensions and cast into three, with rings and a beam rising from the figure. The arrows, Tab or the buttons move along
 the 21 symbols (each move glitches the hologram over), and fate chooses; there is no choosing one's own wrestler on the Road (the rules
 still accept a named wrestler, which the tests and bots use). When fate has chosen, the hologram bursts, the doors open on the light,
 the wrestler walks out, and the camera rushes into the light until the picture is white, then the Road flies down to their start pad.
+
+**The town's camera** stands low behind the player, looking ahead at the height of the doors, so the venues fill the picture; walking
+into a district (after the one they start in) it turns round the court for a few seconds to show its fronts, then settles back. The
+quest box, the stats, the $DUN readout and the live feed fold by their titles and fold themselves 15 seconds after being opened.
 
 **One quest at a time.** The town names one quest and lights only its door; there is no route line, arrow or ride to it. The chain:
 the shuttle once the main event is made; before that, from week five, a spar, a climb, then home to sleep, each day; in the weeks

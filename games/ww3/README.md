@@ -7,8 +7,9 @@ and milestone is a draft for the owners (see `DESIGN.md`, which lists what chang
 
 ## What a player does
 
-- **The Road to Genesis Mania** (the run that ranks). It opens on a night flight over the town and down a long tunnel of giant crystals
-  to the **Fate Gate**, so huge that the small figure walking up to it barely reaches its lowest symbol. The symbol you are on hovers
+- **The Road to Genesis Mania** (the run that ranks). It opens on a night flight over the town; then a magical spark leads the camera
+  down a long tunnel lined with clusters of glowing crystals, out into the cave and round the **Fate Gate**, so huge that the small
+  figure walking up to it barely reaches its lowest symbol. The symbol you are on hovers
   over them as a giant hologram turning through four dimensions; cycle through all 21 with the arrows, Tab or the buttons, and let fate
   choose (there is no choosing your own wrestler on the Road). The doors open on a blinding light and you fly down to your start pad. You start as a NEWBIE, dropped from the
   sky onto your hometown's start pad, and have five weeks to reach the Main Event: train in four gyms, get booked, bet on yourself, pass
@@ -35,8 +36,9 @@ and milestone is a draft for the owners (see `DESIGN.md`, which lists what chang
 - **One quest at a time.** The quest box names only the next quest, and only its door glows (in town and on the small map); there is no
   line to follow or ride there, so you find the way. When it is done the next one comes up: the week's training at a gym not yet
   trained in, and side quests as they open (a spar and Mt. WAGMI from week two, Hodl Park and the Underground from week three). G names
-  the quest again. The quest box, the stats, the $DUN readout and the live feed (one streaming line) all fold away by their titles, and
-  start folded on a small screen. Dance anywhere in town with L; a mirror ball over the Dance Studio shows where it is.
+  the quest again. The quest box, the stats, the $DUN readout and the live feed (one streaming line) all fold away by their titles, fold
+  themselves again 15 seconds after they are opened, and start folded on a small screen. Walking into a district, the camera turns round
+  its court to show its venues, then settles low behind you, looking ahead at the fronts. Dance anywhere in town with L; a mirror ball over the Dance Studio shows where it is.
 - **A real gym.** Training happens in a gym, not the arena: a lifting platform and squat rack (Hash Lift), mats with a coach's pads
   (Proof Parry), heavy bags (Combo Compile), dumbbells, lockers and people training; the cards between matches are there too. The arena
   is only seen for the big show.

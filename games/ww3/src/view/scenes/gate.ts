@@ -14,30 +14,32 @@ import {
 import { symbols } from "../../ui/feed-words.ts";
 import { lettering, paintedTexture } from "../canvas.ts";
 import { clay, glow, metal } from "../clay.ts";
-import { createCave } from "./gate-cave.ts";
+import { createCave, gateScale } from "./gate-cave.ts";
+import { holoAt } from "./gate-path.ts";
+import { createSpark } from "./spark.ts";
 import { createHologram } from "./hologram.ts";
 
 // The Fate Gate: a huge arched gate of gold-banded stone in a cyber cave (`gate-cave.ts`), twenty-one glowing symbols set round its arch
 // and down its pillars, so big a person walking up to it comes no higher than its lowest symbol. The symbol the player is on glows
 // brightest; when fate is asked, the doors swing open on a flood of light and the wrestler fate has picked walks out of it.
 
+export interface GateMoment {
+  // The symbol picked out (-1 for none), and how far open the doors are (0 to 1).
+  readonly hover: number;
+  readonly open: number;
+  // How far the hologram over the player is shown (0 to 1), and the spark along its way (below 0 when it is gone).
+  readonly holo: number;
+  readonly spark: number;
+}
+
 export interface Gate {
   readonly group: Group;
-  // The symbol picked out (-1 for none), how far open the doors are (0 to 1), and the hologram over the player: how far shown (0 to 1)
-  // and where.
-  update(
-    time: number,
-    hover: number,
-    open: number,
-    holo: number,
-    at: readonly [number, number, number],
-  ): void;
+  update(time: number, now: GateMoment): void;
 }
 
 // Half the gate's width (pillar to pillar) and the height its arch springs from, before it is scaled up to stand in the cave.
 const span = 4.6;
 const top = 6.4;
-export const gateScale = 3.2;
 
 // Where each of the twenty-one symbols sits: along the arch, then down both pillars.
 export function symbolSpot(at: number): readonly [number, number] {
@@ -53,7 +55,9 @@ export function symbolSpot(at: number): readonly [number, number] {
 export function createGate(): Gate {
   const outer = new Group();
   const hologram = createHologram();
-  outer.add(createCave(), hologram.group);
+  const cave = createCave();
+  const spark = createSpark();
+  outer.add(cave.group, hologram.group, spark.group);
   const group = new Group();
   group.scale.setScalar(gateScale);
   outer.add(group);
@@ -141,8 +145,10 @@ export function createGate(): Gate {
   });
   return {
     group: outer,
-    update(time, hover, open, holo, at) {
-      hologram.update(time, Math.max(0, hover), holo, at, open);
+    update(time, { holo, hover, open, spark: along }) {
+      cave.update(time);
+      spark.update(along, time);
+      hologram.update(time, Math.max(0, hover), holo, holoAt, open);
       for (const { hinge, side } of doors)
         hinge.rotation.y = side * open * 1.35;
       light.material.opacity = 0.15 + open * 0.85;
@@ -155,3 +161,5 @@ export function createGate(): Gate {
     },
   };
 }
+
+export { gateScale } from "./gate-cave.ts";

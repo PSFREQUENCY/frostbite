@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { enterFront, type Doors } from "../src/app-doors.ts";
 import { createNews, questOf, weekBanner } from "../src/app-news.ts";
@@ -8,7 +8,8 @@ import { climb } from "../src/rules/road/climb.ts";
 import { choose, startRoad } from "../src/rules/road/road.ts";
 import { phase, type RoadState } from "../src/rules/road/types.ts";
 import { createOverlay, metroCard, rankOf } from "../src/ui/explore.ts";
-import { foldable } from "../src/ui/fold.ts";
+import { foldAfter, foldable } from "../src/ui/fold.ts";
+import { resetTour, tourOf } from "../src/view/tour.ts";
 import { ranks, townWords } from "../src/ui/town-words.ts";
 import { flag } from "../src/rules/road/flags.ts";
 import { turnTo } from "../src/world/street.ts";
@@ -133,5 +134,40 @@ describe("the rank in the quest box", () => {
     road.flags |= flag("genesis-champion");
     seen.push(rankOf(road));
     expect(seen).toEqual([...ranks]);
+  });
+});
+
+describe("the panels folding themselves away", () => {
+  it("folds an opened panel again after fifteen seconds, and starts the count again on each opening", () => {
+    vi.useFakeTimers();
+    const panel = document.createElement("aside");
+    const title = foldable(panel, "STATS");
+    vi.advanceTimersByTime(foldAfter - 1);
+    expect(panel.classList.contains("folded")).toBe(false);
+    vi.advanceTimersByTime(1);
+    expect(panel.classList.contains("folded")).toBe(true);
+    title.click();
+    vi.advanceTimersByTime(foldAfter / 2);
+    title.click();
+    title.click();
+    vi.advanceTimersByTime(foldAfter / 2 + 1);
+    expect(panel.classList.contains("folded")).toBe(false);
+    vi.advanceTimersByTime(foldAfter);
+    expect(panel.classList.contains("folded")).toBe(true);
+    vi.useRealTimers();
+  });
+});
+
+describe("the turn round a district", () => {
+  it("turns round each district's court the first time the player walks in after their start, and then hands back", () => {
+    resetTour();
+    const [home, next] = courts;
+    if (home === undefined || next === undefined) throw new Error("no courts");
+    expect(tourOf(home.x, home.z, 0)).toBeNull();
+    expect(tourOf(0, 0, 1)).toBeNull();
+    const turn = tourOf(next.x, next.z, 2);
+    expect(turn?.kind).toBe("fly");
+    expect(tourOf(next.x, next.z, 4)?.kind).toBe("fly");
+    expect(tourOf(next.x, next.z, 7)).toBeNull();
   });
 });
