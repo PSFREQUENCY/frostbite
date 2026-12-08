@@ -11,7 +11,6 @@ import { startRoad } from "../src/rules/road/road.ts";
 import { createBadges, flyMs, revealMs } from "../src/ui/badges.ts";
 import { markOf } from "../src/ui/emblems.ts";
 import { createReceipts } from "../src/ui/receipts.ts";
-import { createWorldFeed } from "../src/ui/world.ts";
 import { paintShader } from "../src/view/paint.ts";
 import {
   createLadder,
@@ -277,20 +276,5 @@ describe("the $DUN receipts", () => {
     vi.advanceTimersByTime(2_000);
     expect(bar.children.length).toBe(0);
     receipts.show(startRoad(5), 10);
-  });
-});
-
-describe("the world feed", () => {
-  it("makes up a new line every few seconds, keeps four, and hides over a match", () => {
-    const root = document.createElement("div");
-    let roll = 0;
-    const feed = createWorldFeed(root, () => {
-      roll = (roll + 0.37) % 1;
-      return roll;
-    });
-    for (let second = 0; second < 60; second += 1) feed.update(second, true);
-    expect(root.querySelectorAll("li")).toHaveLength(4);
-    feed.update(61, false);
-    expect(root.hidden).toBe(true);
   });
 });

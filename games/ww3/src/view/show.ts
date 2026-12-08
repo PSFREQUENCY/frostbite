@@ -30,17 +30,17 @@ import { createBoard } from "./board.ts";
 import { deck } from "./arena/layout.ts";
 import { createStudioRoom } from "./scenes/dance-studio.ts";
 import { createUnderground } from "./scenes/underground.ts";
+import { createGym } from "./scenes/gym.ts";
 import { castOf, keyOf, nobody } from "./cast-keys.ts";
-import { gateSpots, gateWhite } from "./gate-shots.ts";
+import { gateWhite } from "./gate-shots.ts";
 import { sparringAt } from "./scenes/sparring.ts";
 import { createStores, type Stores } from "./scenes/stores.ts";
 import { openingPlace } from "./opening.ts";
 import { localsOf, soloShot, type Sets } from "./solos.ts";
 import { createTape, type Tape } from "./vhs.ts";
 
-// The show: every set and everyone in it, kept in step with what the page is doing. The Fate Gate with its twenty-one symbols, the
-// hometown street, the wrestler's home, the main ring for a lesson in the Dance Studio or a turn on the select screen, the entrance (by
-// crowd, floor, sky lift or ride), and the match itself with the feed on the big screens.
+// The show: every set and everyone in it, kept in step with what the page is doing: the Fate Gate, the town and its places, the gym,
+// the stores, the homes, the entrances and walkouts, and the match itself with the feed on the big screens.
 
 export type { Scene3 } from "./scene3.ts";
 
@@ -56,8 +56,6 @@ export interface Show {
   crack(): number;
   // Draws the live picture for the big middle screen, before the frame.
   prerender(renderer: WebGLRenderer): void;
-  // Where the Fate Gate's symbols are on screen (0 to 1 across and down), while the gate is showing; none otherwise.
-  gateSpots(): readonly (readonly [number, number])[];
 }
 
 export function createShow(
@@ -79,6 +77,7 @@ export function createShow(
   const board = createBoard();
   const studio = createStudioRoom();
   const under = createUnderground(tapes);
+  const gym = createGym();
   world.add(
     arena.group,
     gate.group,
@@ -87,6 +86,7 @@ export function createShow(
     stores.group,
     studio.group,
     under.group,
+    gym.group,
     board.group,
   );
   const effects: Effects = createEffects(world);
@@ -103,7 +103,7 @@ export function createShow(
     heat: 0.2,
   };
   const broadcast = createBroadcast(scene, arena.screens);
-  const sets: Sets = { gate, home, stores, studio, town, under };
+  const sets: Sets = { gate, gym, home, stores, studio, town, under };
   // A spar is wrestled in the Sparring Grounds: the town moves under the match so the grounds' rings sit where the arena's do.
   const [sparX, sparZ] = sparringAt();
   let showing: Scene3 = { kind: "empty" };
@@ -141,7 +141,6 @@ export function createShow(
     flash() {
       return [Math.max(0, mood.flashLeft), mood.flashColour];
     },
-    gateSpots: () => gateSpots(showing, camera),
     frame(dt, time, frac) {
       clock = time;
       let shot: Shot = { kind: "ring" };
@@ -153,14 +152,22 @@ export function createShow(
         now.outdoors === true;
       arena.group.visible =
         !outdoors &&
-        !["gate", "home", "store", "studio", "town", "under", "climb"].includes(
-          kind,
-        );
+        ![
+          "gate",
+          "home",
+          "store",
+          "studio",
+          "town",
+          "under",
+          "climb",
+          "gym",
+        ].includes(kind);
       gate.group.visible = kind === "gate";
       home.group.visible = kind === "home";
       stores.group.visible = kind === "store";
       studio.group.visible = kind === "studio";
       under.group.visible = kind === "under";
+      gym.group.visible = kind === "gym";
       town.group.visible = kind === "town" || kind === "climb" || outdoors;
       if (outdoors) {
         town.group.position.set(-sparX, -deck, -sparZ);

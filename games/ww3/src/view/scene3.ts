@@ -14,8 +14,6 @@ export interface Stroll {
   readonly board?: boolean;
   // Dancing where they stand: which dance, and since when (seconds).
   readonly dance?: { readonly id: number; readonly started: number };
-  // The way to where they are heading, glowing on the ground.
-  readonly trail?: readonly (readonly [number, number])[];
 }
 
 // What the show can be asked to put on screen: nothing; the opening's flight over the town to the Fate Gate (from `started` seconds into
@@ -89,6 +87,17 @@ export type Scene3 =
     }
   // The walkout before a match on the Road: `at` the way down (0 to 1000), walking now or not, the last move on the beat and when, and
   // whether it was a dance; in the park before the main event is made (outdoors), in the arena for it.
+  // Training in a real gym (0 the Proof-of-Work Gym, 1 the Zero-Knowledge Dojo, 2 the Smart Contract Lab): a drill on (its reps, and
+  // when the last one landed), or standing on the mats for the cards between drills and matches.
+  | {
+      readonly kind: "gym";
+      readonly fighter: number;
+      readonly bling: number;
+      readonly which: number;
+      readonly drilling: boolean;
+      readonly reps: number;
+      readonly hit: number;
+    }
   | {
       readonly kind: "walkout";
       readonly fighter: number;

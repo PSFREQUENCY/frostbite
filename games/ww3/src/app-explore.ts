@@ -1,5 +1,5 @@
 import { enterFront } from "./app-doors.ts";
-import { createGuide, goalsFor } from "./app-goals.ts";
+import { questFor, type Quest } from "./app-goals.ts";
 import type { AppOptions, Shared } from "./app-live.ts";
 import { createCallOut, walkScene } from "./app-contender.ts";
 import { createNews, questOf, weekBanner } from "./app-news.ts";
@@ -11,10 +11,9 @@ import { sleep } from "./rules/road/flow.ts";
 import { phase, type RoadState } from "./rules/road/types.ts";
 import type { Session } from "./session.ts";
 import { counterCard, createOverlay, metroCard } from "./ui/explore.ts";
-import { chatter, tips, townWords } from "./ui/town-words.ts";
-import { routeTo } from "./world/paths.ts";
+import { chatter, questWords, tips, townWords } from "./ui/town-words.ts";
 import { pick } from "./world/pick.ts";
-import { doorAt, frontOf, fronts, rooms, spotAt } from "./world/street.ts";
+import { doorAt, frontOf, rooms, spotAt } from "./world/street.ts";
 import { courts } from "./world/town-map.ts";
 import {
   arrive,
@@ -37,8 +36,8 @@ export interface Explorer {
   sit(road: RoadState, time: number): void;
   use(): void;
   back(): void;
-  // Rides the player to where they are heading (the hint at the foot, or G); or to goal `n` in the quest box (1 to 9).
-  go(n?: number): void;
+  // Names the quest again (G): where to go is the player's to find.
+  go(): void;
   // Steps on or off the hoverboard (K).
   board(): void;
   // Dances where the player stands (L): their newest dance, or a groove of their own before they have learned one.
@@ -57,26 +56,14 @@ export function createExplorer(options: AppOptions, shared: Shared): Explorer {
   let talked = -1;
   let arrived = -99;
   let dancing: { id: number; started: number } | null = null;
-  let heading = 0;
   const route = createRoute();
-  const guide = createGuide();
   const homeFront = (now: RoadState): number => frontOf("home", homeOf(now));
-  const overlay = createOverlay(
-    () => explorer.use(),
-    () => explorer.go(),
-    (n) => explorer.go(n),
-  );
-  const news = createNews(overlay, () => {
-    // After a quest, the outdoor rings are next, if there is a spar to be had today.
-    const spar = frontOf("park", 1);
-    if (road !== null && road.sparred !== road.day) guide.set(spar);
-  });
+  const overlay = createOverlay(() => explorer.use());
+  const news = createNews(overlay);
   const callOut = createCallOut(overlay, (choice) => choose(choice));
   // Tapping the small map heads for the door nearest where it was tapped.
   onMapTap(overlay.map.root, walker, (at) => {
-    if (road === null) return;
-    guide.set(at);
-    route.to(walker, at);
+    if (road !== null) route.to(walker, at);
   });
   const choose = (choice: number): boolean =>
     session?.choose(choice).ok === true;
@@ -94,11 +81,9 @@ export function createExplorer(options: AppOptions, shared: Shared): Explorer {
     },
     walker,
   };
-  // The beacons: the doors that move the week on.
-  const litFor = (now: RoadState): number[] =>
-    goalsFor(now, homeOf(now))
-      .filter((goal) => goal.main)
-      .map((goal) => goal.at);
+  // The one quest showing now (the Underground counts once the player has been down, Hodl Park once they have sat there).
+  const been = { rode: false, sat: false };
+  const questNow = (now: RoadState): Quest => questFor(now, homeOf(now), been);
   const leave = (): void =>
     outside(
       walker,
@@ -116,42 +101,21 @@ export function createExplorer(options: AppOptions, shared: Shared): Explorer {
     overlay.banner(townWords.metro, `${townWords.arrivedAt} ${where.name}`, 3);
   };
   const show = (now: RoadState, sitting: boolean, time: number): void => {
-    const goals = goalsFor(now, homeOf(now));
-    const way = guide.heading(goals, walker.x, walker.z);
-    heading = way.at;
-    const town = walker.where === "town";
-    overlay.hint(town ? `${way.arrow} ${pick(fronts, way.at).sign} · G` : "");
-    overlay.goals(
-      goals.map((goal) => ({
-        distance: town
-          ? Math.round(routeTo([walker.x, walker.z], goal.at).length)
-          : 0,
-        label: goal.label,
-        next: goal.at === way.at,
-      })),
-    );
-    const trail = town && !sitting ? way.points : [];
+    const quest = questNow(now);
+    if (walker.where === "under") been.rode = true;
+    overlay.next(quest.label);
     const stroll = {
       board: riding(walker),
       ...(dancing === null ? {} : { dance: dancing }),
       look: north,
       moving: walker.moving,
       sitting,
-      trail,
       x: walker.x,
       yaw: walker.yaw,
       z: walker.z,
     };
-    const lit = litFor(now);
-    overlay.map.draw(
-      walker.where,
-      walker.x,
-      walker.z,
-      walker.yaw,
-      lit,
-      time,
-      trail,
-    );
+    const lit = [quest.at];
+    overlay.map.draw(walker.where, walker.x, walker.z, walker.yaw, lit, time);
     options.show?.set(walkScene(now, walker, stroll, arrived, lit));
   };
   const explorer: Explorer = {
@@ -185,7 +149,6 @@ export function createExplorer(options: AppOptions, shared: Shared): Explorer {
       if (now.week !== week) {
         week = now.week;
         route.stop();
-        guide.reset();
         outside(walker, homeFront(now));
         if (week === 1) arrived = time;
         weekBanner(overlay, now);
@@ -219,24 +182,17 @@ export function createExplorer(options: AppOptions, shared: Shared): Explorer {
       shared.mode = overlay.open() ? "off" : "walk";
       return true;
     },
-    go(n) {
-      if (road === null) return;
-      if (n !== undefined) {
-        if (!guide.choose(n)) return;
-        heading = guide.heading(
-          goalsFor(road, homeOf(road)),
-          walker.x,
-          walker.z,
-        ).at;
-      }
-      if (walker.where === "town") route.to(walker, heading);
+    go() {
+      if (road !== null)
+        overlay.banner(questWords.title, questNow(road).label, 3);
     },
     reset() {
       dancing = null;
       news.reset();
       callOut.reset();
       route.stop();
-      guide.reset();
+      been.rode = false;
+      been.sat = false;
       walker.board = false;
       week = 0;
       pendingGym = -1;
@@ -244,6 +200,7 @@ export function createExplorer(options: AppOptions, shared: Shared): Explorer {
     },
     sit(now, time) {
       news.meditating();
+      been.sat = true;
       const [x, z] = doorAt(frontOf("park", 0));
       arrive(walker, "town", x, z, Math.atan2(-x, -z));
       show(now, true, time);

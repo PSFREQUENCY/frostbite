@@ -25,14 +25,13 @@ export interface News {
   reset(): void;
 }
 
-export function createNews(overlay: Overlay, done: () => void): News {
+export function createNews(overlay: Overlay): News {
   let day = 1;
   let meditating = false;
   let sparFrom = -1;
   let climbFrom = -1;
   const climbed = (now: RoadState): void => {
     if (climbFrom < 0 || now.drill === null) return;
-    done();
     const stat = climbStat[climbFrom] ?? 0;
     overlay.banner(
       now.summit > climbFrom ? townWords.climbMade : townWords.climbMissed,
@@ -52,7 +51,6 @@ export function createNews(overlay: Overlay, done: () => void): News {
           daysLine(now),
           3,
         );
-        done();
       }
       meditating = false;
       if (sparFrom >= 0 && !now.sparring) {

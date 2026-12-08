@@ -45,6 +45,8 @@ const menuKeys: Readonly<Record<string, string>> = {
   KeyG: "go",
   KeyP: "pause",
   NumpadEnter: "enter",
+  // Tab moves along the Fate Gate's symbols.
+  Tab: "tab",
   // A card's answers by number, as in Degen Dungeon.
   ...Object.fromEntries(
     [1, 2, 3, 4, 5, 6, 7, 8, 9].map((at) => [`Digit${String(at)}`, String(at)]),

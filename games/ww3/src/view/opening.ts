@@ -2,11 +2,11 @@ import { Vector3 } from "three";
 
 import type { Shot } from "./camera.ts";
 import type { Gate } from "./scenes/gate.ts";
+import { tunnel } from "./scenes/gate-cave.ts";
 import type { Town } from "./scenes/town.ts";
 
-// The opening: a night flight round the hometown's ring, its spire and its neon, sweeping down toward the fronts; then a cut to the sky
-// over the Fate Gate and a long swoop down to its doors while its twenty-one symbols light one after another, ending exactly where the
-// gate's own shot begins.
+// The opening: a night flight round the hometown's ring, its spire and its neon, sweeping down toward the fronts; then a cut to the dark
+// and a long swoop down to the mouth of the crystal tunnel that leads to the Fate Gate, ending exactly where the gate's own shot begins.
 
 // When the flight cuts from the street to the gate, and when it ends (seconds).
 export const openingCut = 4.6;
@@ -48,15 +48,20 @@ export function openingShot(
   }
   const k = Math.min(1, (t - openingCut) / (openingLength - openingCut - 1));
   const lit = Math.floor((t - openingCut) * 5);
-  gate.update(time, lit % 21, 0);
+  gate.update(time, lit % 21, 0, 0, [0, 0, 0]);
   const swoop = ease(k);
+  // Down out of the dark to the mouth of the long tunnel, ending where the gate's own flight down it begins.
   return {
     from: new Vector3(
-      mix(-14, 0, swoop),
-      mix(24, 2.2, swoop),
-      mix(52, 14, swoop),
+      mix(-10, 0, swoop),
+      mix(tunnel.y + 22, tunnel.y, swoop),
+      mix(tunnel.far + 70, tunnel.far - 6, swoop),
     ),
     kind: "fly",
-    look: new Vector3(0, mix(8, 5.6, swoop), mix(-8, -2.6, swoop)),
+    look: new Vector3(
+      0,
+      tunnel.y,
+      mix(tunnel.far - 10, tunnel.far - 26, swoop),
+    ),
   };
 }

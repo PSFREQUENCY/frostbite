@@ -26,7 +26,6 @@ export interface Minimap {
     lit: readonly number[],
     time: number,
     // The way to where the player is heading, glowing on the map.
-    path?: readonly (readonly [number, number])[],
   ): void;
 }
 
@@ -95,7 +94,11 @@ export function createMinimap(): Minimap {
   root.setAttribute("aria-hidden", "true");
   const ink = root.getContext("2d");
   return {
-    draw(where, x, z, yaw, lit, time, path = []) {
+    draw(where, x, z, yaw, lit, time) {
+      // Where the walker is and what glows, kept on the map itself for anything reading the page (the tests walk by it).
+      root.dataset.where = where;
+      root.dataset.at = `${x.toFixed(2)},${z.toFixed(2)}`;
+      root.dataset.lit = lit.join(",");
       if (ink === null) return;
       ink.clearRect(0, 0, size, size);
       ink.fillStyle = "rgba(18, 8, 43, 0.85)";
@@ -160,17 +163,6 @@ export function createMinimap(): Minimap {
           }
           ink.fillText(icons[front.kind][front.which] ?? "🏠", ax(dx), az(dz));
         });
-        if (path.length > 0) {
-          ink.strokeStyle = `rgba(242, 199, 74, ${String(0.55 + pulse * 0.45)})`;
-          ink.lineWidth = 3;
-          ink.setLineDash([5, 4]);
-          ink.lineDashOffset = -time * 14;
-          ink.beginPath();
-          ink.moveTo(ax(x), az(z));
-          for (const [px, pz] of path) ink.lineTo(ax(px), az(pz));
-          ink.stroke();
-          ink.setLineDash([]);
-        }
         ink.fillStyle = "#efe3c8";
         for (const [nx, nz] of neighbourSpots) {
           ink.beginPath();

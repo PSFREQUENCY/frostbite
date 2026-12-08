@@ -22,6 +22,18 @@
 .quest p {
   margin: 0.15rem 0 0;
 }
+.quest > .fold {
+  color: var(--gold);
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  pointer-events: auto;
+}
+.quest.folded > :not(.fold, .next-quest) {
+  display: none;
+}
+.quest.folded {
+  padding: 0.3rem 0.6rem;
+}
 .quest-top {
   display: flex;
   flex-wrap: wrap;

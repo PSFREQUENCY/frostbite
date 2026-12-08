@@ -11,6 +11,7 @@ import { qualityAt } from "../src/view/quality.ts";
 import { heightAt, trailPoint } from "../src/view/scenes/mountain-terrain.ts";
 import { createShow, type Scene3, type Show } from "../src/view/show.ts";
 import { walkoutPoint } from "../src/view/walkout.ts";
+import { cast } from "../src/view/scenes/hologram.ts";
 import { installFakeCanvas } from "./support/fake-canvas.ts";
 
 // The new places on screen, in jsdom with a canvas that draws nothing: the Underground's station, the climbs of Mt. WAGMI, the walkout
@@ -104,27 +105,45 @@ describe("the new places", () => {
       0.2,
     );
     run(show, { bling: 0, fighter, home: 2, kind: "town" }, 0.2);
-    expect(show.gateSpots()).toEqual([]);
   });
 
-  it("stands the Fate Gate in its cave, lays its symbols over the picture, and goes white on the rush into its light", () => {
-    run(show, { bling: 0, fighter, hover: 3, kind: "gate", opened: -1 }, 6);
-    const spots = show.gateSpots();
-    expect(spots).toHaveLength(21);
-    for (const [x, y] of spots) {
-      expect(x).toBeGreaterThan(0);
-      expect(x).toBeLessThan(1);
-      expect(y).toBeGreaterThan(0);
-      expect(y).toBeLessThan(1);
-    }
+  it("comes down the crystal tunnel to the Fate Gate, raises the symbol's hologram over the figure, and goes white on the rush into its light", () => {
+    for (const hover of [3, 3, 4])
+      run(show, { bling: 0, fighter, hover, kind: "gate", opened: -1 }, 4);
     run(
       show,
-      { bling: 0, fighter, hover: 3, kind: "gate", opened: 10 },
+      { bling: 0, fighter, hover: 4, kind: "gate", opened: 20 },
       4.5,
-      10,
+      20,
     );
     expect(show.flash()[0]).toBeGreaterThan(1);
     expect(show.flash()[1]).toEqual([1, 1, 1]);
+    // The hypercube's corners, cast into three dimensions, stay in a bounded box however it turns.
+    for (const turn of [0, 1, 2.5, 7])
+      for (const corner of [
+        [1, 1, 1, 1],
+        [-1, 1, -1, 1],
+      ])
+        for (const axis of cast(corner, turn))
+          expect(Math.abs(axis)).toBeLessThan(1);
+  });
+
+  it("trains in a real gym: a lift, the pads, the bag, and standing on the mats between drills", () => {
+    for (const which of [0, 1, 2])
+      for (const drilling of [true, false])
+        run(
+          show,
+          {
+            bling: 1,
+            drilling,
+            fighter,
+            hit: 0.2,
+            kind: "gym",
+            reps: which,
+            which,
+          },
+          1,
+        );
   });
 
   it("dresses every ring costume in one of six styles, and leaves costumes of their own alone", () => {

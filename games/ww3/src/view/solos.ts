@@ -8,6 +8,8 @@ import { danceAt } from "./dances.ts";
 import { climbing } from "./climbing.ts";
 import { atTheGate } from "./gate-shots.ts";
 import { walkingOut } from "./walkout.ts";
+import { training } from "./training.ts";
+import type { Gym } from "./scenes/gym.ts";
 import { placeLocals, type Local, type Solo } from "./locals.ts";
 import { openingShot } from "./opening.ts";
 import type { Stroll } from "./scene3.ts";
@@ -27,6 +29,7 @@ export interface Sets {
   readonly studio: { update(time: number): void };
   readonly town: Town;
   readonly under: { update(time: number): void };
+  readonly gym: Gym;
 }
 
 export type { Local, Solo } from "./locals.ts";
@@ -185,6 +188,8 @@ export function soloShot(
       return climbing(now, sets.town, place, time);
     case "walkout":
       return walkingOut(now, place, time);
+    case "gym":
+      return training(now, sets.gym, place, time);
     case "studio": {
       // In the Dance Studio, on its light-up square, the teacher dancing the same steps alongside.
       sets.studio.update(time);

@@ -2,6 +2,7 @@ import {
   BackSide,
   CatmullRomCurve3,
   ConeGeometry,
+  CylinderGeometry,
   Group,
   InstancedMesh,
   Mesh,
@@ -16,11 +17,13 @@ import {
 
 import { clay, glow } from "../clay.ts";
 
-// The cyber cave the Fate Gate stands in: a great dome of dark rock, its walls run through with glowing circuit veins in cyan and
-// magenta, stalactites hanging from the roof, crystals lit from inside along the walls, and two lines of light on the floor leading
-// up to the gate.
+// The cyber cave the Fate Gate stands in, deep underground: a long tunnel of rough rock with great crystals jutting out of its walls and
+// roof, lit from inside in cyan, magenta and violet, opening into a dome of dark rock run through with glowing circuit veins, more
+// crystals hanging from its roof, stalactites, crystals along its walls, and two lines of light on the floor leading up to the gate.
 
-const radius = 90;
+const radius = 48;
+// The tunnel: its radius, how high its middle runs, and where it starts and ends (the dome's mouth and the far end).
+export const tunnel = { far: 190, mouth: 30, radius: 9, y: 4 } as const;
 // A steady scatter (the same every time): 0 to 1.
 const scatter = (n: number): number => {
   const v = Math.sin(n * 12.9898) * 43_758.5453;
@@ -32,7 +35,7 @@ const onDome = (turn: number, rise: number, inset = 0): Vector3 => {
   const r = radius - inset;
   return new Vector3(
     Math.cos(turn) * Math.cos(up) * r,
-    Math.sin(up) * r * 0.55,
+    Math.sin(up) * r * 0.9,
     Math.sin(turn) * Math.cos(up) * r - 10,
   );
 };
@@ -55,7 +58,7 @@ export function createCave(): Group {
     points.setXYZ(
       n,
       points.getX(n) * bump,
-      points.getY(n) * bump * 0.55,
+      points.getY(n) * bump * 0.9,
       points.getZ(n) * bump,
     );
   }
@@ -66,7 +69,7 @@ export function createCave(): Group {
   );
   dome.position.z = -10;
   const floor = new Mesh(
-    new PlaneGeometry(radius * 2.2, radius * 2.2),
+    new PlaneGeometry(radius * 2.2, tunnel.far * 2.2),
     clay("#120d1a", { prints: 0, rim: 0 }),
   );
   floor.rotation.x = -Math.PI / 2;
@@ -79,9 +82,12 @@ export function createCave(): Group {
   ring.position.set(0, 0.03, -4);
   group.add(ring);
   for (const side of [-1, 1]) {
-    const line = new Mesh(new PlaneGeometry(0.25, 60), glow("#3fe0ff", 1.6));
+    const line = new Mesh(
+      new PlaneGeometry(0.25, tunnel.far),
+      glow("#3fe0ff", 1.6),
+    );
     line.rotation.x = -Math.PI / 2;
-    line.position.set(side * 5, 0.02, 16);
+    line.position.set(side * 5, 0.02, tunnel.far / 2 - 4);
     group.add(line);
   }
   // The veins: each a glowing line wandering up the wall from the floor.
@@ -134,6 +140,90 @@ export function createCave(): Group {
     place.updateMatrix();
     crystals.setMatrixAt(n, place.matrix);
   }
-  group.add(spikes, crystals);
+  group.add(spikes, crystals, createTunnel());
+  return group;
+}
+
+// The tunnel down to the cave, and the great crystals growing out of it (and down from the dome's roof).
+function createTunnel(): Group {
+  const group = new Group();
+  const length = tunnel.far - tunnel.mouth;
+  const shape = new CylinderGeometry(
+    tunnel.radius,
+    tunnel.radius,
+    length,
+    28,
+    24,
+    true,
+  );
+  const points = shape.getAttribute("position");
+  for (let n = 0; n < points.count; n += 1) {
+    const bump = 1 + (scatter(n * 0.53 + 9) - 0.5) * 0.16;
+    points.setXYZ(
+      n,
+      points.getX(n) * bump,
+      points.getY(n),
+      points.getZ(n) * bump,
+    );
+  }
+  shape.computeVertexNormals();
+  const rock = new Mesh(
+    shape,
+    clay("#2a2236", { prints: 0.15, side: BackSide }),
+  );
+  rock.rotation.x = Math.PI / 2;
+  rock.position.set(0, tunnel.y, (tunnel.mouth + tunnel.far) / 2);
+  group.add(rock);
+  const place = new Object3D();
+  const up = new Vector3(0, 1, 0);
+  const colours = ["#7ff0ff", "#ff6ad8", "#b28cff"] as const;
+  colours.forEach((colour, hue) => {
+    const count = 26;
+    const crystals = new InstancedMesh(
+      new OctahedronGeometry(1, 0),
+      glow(colour, 1.3),
+      count,
+    );
+    for (let n = 0; n < count; n += 1) {
+      const seed = n * 3 + hue;
+      const along =
+        tunnel.mouth +
+        4 +
+        scatter(seed * 7 + 1) * (tunnel.far - tunnel.mouth - 8);
+      // Round the walls and roof, never the floor.
+      const angle = -0.4 + scatter(seed * 5 + 2) * (Math.PI + 0.8);
+      const out = new Vector3(Math.cos(angle), Math.sin(angle), 0);
+      place.position.set(
+        out.x * (tunnel.radius - 1.2),
+        tunnel.y + out.y * (tunnel.radius - 1.2),
+        along,
+      );
+      place.quaternion.setFromUnitVectors(up, out.clone().negate());
+      const size = 0.7 + scatter(seed * 11) * 1.3;
+      place.scale.set(size, size * (3 + scatter(seed) * 3), size);
+      place.updateMatrix();
+      crystals.setMatrixAt(n, place.matrix);
+    }
+    group.add(crystals);
+  });
+  const hanging = new InstancedMesh(
+    new OctahedronGeometry(1, 0),
+    glow("#b28cff", 1.1),
+    14,
+  );
+  for (let n = 0; n < 14; n += 1) {
+    const spot = onDome(
+      scatter(n * 13 + 5) * Math.PI * 2,
+      0.55 + scatter(n * 7) * 0.35,
+      3,
+    );
+    place.position.copy(spot);
+    place.quaternion.identity();
+    const size = 1.2 + scatter(n * 3 + 1) * 1.8;
+    place.scale.set(size, size * 4.5, size);
+    place.updateMatrix();
+    hanging.setMatrixAt(n, place.matrix);
+  }
+  group.add(hanging);
   return group;
 }

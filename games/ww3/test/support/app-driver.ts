@@ -4,7 +4,9 @@ import { noStick } from "../../src/rules/constants.ts";
 import type { RoadState } from "../../src/rules/road/types.ts";
 import type { Session } from "../../src/session.ts";
 import { createHud } from "../../src/ui/hud.ts";
+import { mapScale, mapSize } from "../../src/ui/minimap.ts";
 import { townWords } from "../../src/ui/town-words.ts";
+import { doorAt } from "../../src/world/town-map.ts";
 import type { Show } from "../../src/view/show.ts";
 
 // The app in jsdom with everything around it faked: the platform starts a run on a fixed seed and keeps what is finished, the hands
@@ -148,12 +150,32 @@ export const flush = (): Promise<void> =>
 export function walkOn(driven: Driven): void {
   driven.stick = noStick;
   if (driven.click(townWords.done)) return;
-  driven.app.key("go");
-  driven.hold(noStick, () =>
-    [townWords.trainAt, townWords.shuttle].some((label) =>
-      driven.prompt().startsWith(label),
-    ),
-  );
+  const map = driven.ui.querySelector<HTMLElement>(".explore .minimap");
+  if (map === null) return;
+  const [x = 0, z = 0] = (map.dataset["at"] ?? "0,0").split(",").map(Number);
+  const where = map.dataset["where"];
+  // Indoors: home to bed (past the TV), or back out of a store or the station.
+  if (where === "home") {
+    driven.hold(2, () => driven.prompt() === townWords.tv, 30);
+    driven.hold(4, () => driven.prompt() === townWords.sleep, 30);
+  } else if (where !== "town") driven.hold(6, () => driven.prompt() !== "", 60);
+  else {
+    // In town: tap the glowing quest's door on the small map (however far off it is), and walk there.
+    const quest = Number((map.dataset["lit"] ?? "0").split(",")[0]);
+    const [dx, dz] = doorAt(quest);
+    map.dispatchEvent(
+      new MouseEvent("click", {
+        clientX: mapSize / 2 + (dx - x) * mapScale,
+        clientY: mapSize / 2 + (dz - z) * mapScale,
+      }),
+    );
+    driven.hold(noStick, () => {
+      const [nx = 0, nz = 0] = (map.dataset["at"] ?? "0,0")
+        .split(",")
+        .map(Number);
+      return Math.hypot(nx - dx, nz - dz) < 1.6 && driven.prompt() !== "";
+    });
+  }
   driven.use();
   driven.run(1);
 }

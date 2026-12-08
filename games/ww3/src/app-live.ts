@@ -4,6 +4,7 @@ import type { EffectName } from "./audio.ts";
 import type { Hands } from "./controls.ts";
 import { roster } from "./roster/index.ts";
 import { noStick } from "./rules/constants.ts";
+import { studio } from "./rules/road/dance.ts";
 import { type Drill, phase, type RoadState } from "./rules/road/types.ts";
 import type { Cabinet, Session } from "./session.ts";
 import type { Hud } from "./ui/hud.ts";
@@ -75,6 +76,14 @@ export function createRunner(
   let lastStick = noStick;
   let entranceFor = -1;
   let walkMoves = -1;
+  let reps = -1;
+  // A gym drill's reps: the moment of each, for the lift, the strike or the bag's swing.
+  const repped = (drill: Drill, time: number): void => {
+    if (drill.tick <= 1) reps = 0;
+    if (drill.score === reps) return;
+    reps = drill.score;
+    shared.lessonAt = time;
+  };
   // The walkout's beat: the music starts as it opens, and each move that scores is heard and seen.
   const walkedOut = (drill: Drill, fighter: number, time: number): void => {
     if (drill.tick <= 1 && walkMoves !== 0) {
@@ -168,7 +177,9 @@ export function createRunner(
         hud.drill(road.drill, road.drill.gym);
         if (road.phase === phase.walkout)
           walkedOut(road.drill, road.fighter, time);
-        else if (road.drill.tick <= 1) shared.lessonAt = time;
+        else if (road.drill.gym === studio) {
+          if (road.drill.tick <= 1) shared.lessonAt = time;
+        } else repped(road.drill, time);
         if (road.phase === phase.meditate) explorer.sit(road, time);
         else show?.set(roadScene(road, shared.lessonAt, shared.storeAt));
       }

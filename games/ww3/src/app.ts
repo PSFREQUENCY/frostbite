@@ -90,7 +90,6 @@ export function createApp(options: AppOptions): App {
         gate = null;
         shared.screen = pickFor === "road" ? "title" : "setup";
       },
-      onSelf: () => openPicker(pickFor),
       onHover: (symbol) => {
         hovered = symbol;
       },
@@ -178,7 +177,6 @@ export function createApp(options: AppOptions): App {
       } else if (shared.screen === "gate" && gate !== null) {
         const shown = gate;
         draw("gate", () => shown.root);
-        shown.place(show?.gateSpots() ?? []);
         show?.set({
           bling: options.bling(browsed),
           fighter: browsed,
@@ -250,13 +248,14 @@ export function createApp(options: AppOptions): App {
             },
           }),
         );
-        show?.set({ bling: 3, fighter: browsed, kind: "select" });
+        // The title stands in the town: the arena is kept for the big show.
+        show?.set({ bling: 3, fighter: browsed, home: 2, kind: "town" });
       }
       show?.frame(dt, time, shared.acc);
       options.controls(shared.mode);
     },
     key(name) {
-      if (answerByNumber(ui, name, runner.explorer.go)) return;
+      if (answerByNumber(ui, name)) return;
       if (shared.screen === "opening") openGate();
       else if (
         shared.screen === "run" &&
@@ -269,9 +268,10 @@ export function createApp(options: AppOptions): App {
       else if (shared.screen === "run" && name === "go") runner.explorer.go();
       else if (shared.screen === "pick") picker?.key(name);
       else if (shared.screen === "gate") gate?.key(name);
-      else if (name === "enter" && shared.screen === "title")
-        openPicker("road");
-      else if (name === "enter" && shared.screen === "entrance")
+      else if (name === "enter" && shared.screen === "title") {
+        pickFor = "road";
+        openGate();
+      } else if (name === "enter" && shared.screen === "entrance")
         shared.entranceEnds = clock;
       else if (name === "enter" && shared.screen === "fate")
         fateAt = clock - revealSeconds;

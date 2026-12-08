@@ -23,6 +23,7 @@ import { createStats } from "./ui/stats.ts";
 import { createBadges } from "./ui/badges.ts";
 import { createHud } from "./ui/hud.ts";
 import { createReceipts } from "./ui/receipts.ts";
+import { foldable, smallScreen } from "./ui/fold.ts";
 import { createWorldFeed } from "./ui/world.ts";
 import { blingOn } from "./ui/road.ts";
 import { words } from "./ui/words.ts";
@@ -60,6 +61,10 @@ const pauseButton = element("pause", "button");
 const earnedList = element("earned", "ul");
 const arena = element("arena", "div");
 const money = element("money", "p");
+// The $DUN readout folds to its name.
+const amount = document.createElement("span");
+amount.className = "money-amount";
+money.replaceChildren(foldable(money, "$DUN", smallScreen(document)), amount);
 const receipt = element("receipt", "aside");
 const crack = element("crack", "div");
 const world = createWorldFeed(element("world", "aside"), Math.random);
@@ -162,8 +167,8 @@ const app = createApp({
   legends: () => saved.legends,
   money(road, time, live) {
     world.update(time, !live);
-    money.textContent =
-      road === null ? "" : `$DUN ${road.dun.toLocaleString("en-US")}`;
+    money.hidden = road === null;
+    amount.textContent = road === null ? "" : road.dun.toLocaleString("en-US");
     receipts.show(road, time);
     stats.update(road, !live);
   },

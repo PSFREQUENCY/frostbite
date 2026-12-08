@@ -63,7 +63,8 @@ export const gateWords = {
   title: "The Fate Gate",
   line: "Twenty-one symbols glow on the gate. Touch one and fate picks your wrestler and the town your Road starts from.",
   open: "Let fate choose",
-  pick: "Choose your own wrestler",
+  next: "Next symbol",
+  last: "Last symbol",
 } as const;
 
 // The Drip Shop's five tiers of gear, and the homes from the back room to the moon.

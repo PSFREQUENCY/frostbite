@@ -74,7 +74,7 @@ export const townWords = {
   streakKept: "days in a row",
   streakLost: "The streak starts again",
   howTo:
-    "Arrows or WASD walk · J uses · K rides the hoverboard · G or tap the hint to go there",
+    "Arrows or WASD walk · J uses · K rides the hoverboard · L dances · G names the quest",
   tvLine: "TAPE-369 is on again. Nobody knows who keeps rewinding it.",
 } as const;
 
@@ -133,12 +133,15 @@ export const statWords = {
 } as const;
 
 // The goals listed in the quest box, besides the doors that move the week on.
-export const goalWords = {
-  meditate: "HODL PARK · meditate",
-  spar: "SPARRING GROUNDS · spar",
-  climb: "WAGMI TRAIL · climb",
-  underground: "THE UNDERGROUND · metro",
-  away: "m",
+export const questWords = {
+  title: "QUEST",
+  box: "ROAD",
+  spar: "Spar at the outdoor rings",
+  climb: "Climb Mt. WAGMI",
+  meditate: "Meditate in Hodl Park",
+  underground: "Ride the Underground",
+  sleep: "Home to sleep",
+  mainEvent: "Genesis Mania: take the shuttle",
 } as const;
 
 // The three WAGMI climbs, and what each asks.

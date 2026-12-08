@@ -19,6 +19,7 @@ import { choose, startRoad } from "../src/rules/road/road.ts";
 import { gearPrices, homePrices, shopping } from "../src/rules/road/shop.ts";
 import { phase, type RoadState } from "../src/rules/road/types.ts";
 import { createGatePanel } from "../src/ui/gate.ts";
+import { gateWords, symbols } from "../src/ui/feed-words.ts";
 import { createHud } from "../src/ui/hud.ts";
 import { roadCard } from "../src/ui/road.ts";
 import { createPicker } from "../src/ui/select.ts";
@@ -141,7 +142,7 @@ describe("the select screen", () => {
 });
 
 describe("the Fate Gate's panel", () => {
-  it("lights a symbol by key, pointer or focus, and picks it or goes back", () => {
+  it("moves along the symbols by arrow, Tab or the buttons either side, lets fate pick the one shown, or goes back; and offers no choosing one's own", () => {
     const hovered: number[] = [];
     const picked: number[] = [];
     let backs = 0;
@@ -151,24 +152,30 @@ describe("the Fate Gate's panel", () => {
       },
       onHover: (symbol) => hovered.push(symbol),
       onPick: (symbol) => picked.push(symbol),
-      onSelf: () => {
-        backs += 1;
-      },
     });
-    for (const key of ["left", "up", "right", "down", "jump"]) gate.key(key);
-    expect(gate.hover()).toBe(
-      (fateSymbols - 1 - 7 + 1 + 7 + fateSymbols) % fateSymbols,
-    );
+    expect(gate.hover()).toBe(0);
+    for (const key of ["left", "up", "right", "down", "tab", "jump"])
+      gate.key(key);
+    expect(gate.hover()).toBe(1);
+    expect(hovered).toContain(fateSymbols - 2);
     gate.key("enter");
-    const symbols = gate.root.querySelectorAll<HTMLButtonElement>(".symbol");
-    symbols[5]?.dispatchEvent(new MouseEvent("pointerenter"));
-    symbols[6]?.dispatchEvent(new FocusEvent("focus"));
-    symbols[6]?.click();
+    const [last, next] = gate.root.querySelectorAll<HTMLButtonElement>(".turn");
+    next?.click();
+    next?.click();
+    last?.click();
+    expect(gate.root.querySelector(".symbol-name")?.textContent).toBe(
+      symbols[2]?.[1],
+    );
+    expect(gate.root.querySelector(".symbol-count")?.textContent).toBe(
+      `3 / ${String(fateSymbols)}`,
+    );
+    [...gate.root.querySelectorAll("button")]
+      .find((button) => button.textContent === gateWords.open)
+      ?.click();
     gate.key("back");
-    gate.root.querySelector<HTMLButtonElement>(".choice")?.click();
-    expect(hovered).toContain(5);
-    expect(picked).toEqual([0, 6]);
-    expect(backs).toBe(2);
+    expect(picked).toEqual([1, 2]);
+    expect(backs).toBe(1);
+    expect(gate.root.textContent).not.toMatch(/choose your own/i);
   });
 });
 

@@ -7,9 +7,10 @@ and milestone is a draft for the owners (see `DESIGN.md`, which lists what chang
 
 ## What a player does
 
-- **The Road to Genesis Mania** (the run that ranks). It opens on a night flight over the town to the **Fate Gate**, standing in a cyber
-  cave: a huge gate of 21 glowing symbols round its door (tap one, or cycle them), one of which matches you to a wrestler by the run's
-  seed (or choose your own); the doors open on a blinding light and you fly down to your start pad. You start as a NEWBIE, dropped from the
+- **The Road to Genesis Mania** (the run that ranks). It opens on a night flight over the town and down a long tunnel of giant crystals
+  to the **Fate Gate**, so huge that the small figure walking up to it barely reaches its lowest symbol. The symbol you are on hovers
+  over them as a giant hologram turning through four dimensions; cycle through all 21 with the arrows, Tab or the buttons, and let fate
+  choose (there is no choosing your own wrestler on the Road). The doors open on a blinding light and you fly down to your start pad. You start as a NEWBIE, dropped from the
   sky onto your hometown's start pad, and have five weeks to reach the Main Event: train in four gyms, get booked, bet on yourself, pass
   the Commissioner's inspection, take belts, call the undercard, and wrestle for the Genesis Block. The score is **Legacy**: Clout plus a
   tenth of the $DUN and property you finish with.
@@ -31,9 +32,14 @@ and milestone is a draft for the owners (see `DESIGN.md`, which lists what chang
 - **Mt. WAGMI.** A real hill with a switchback trail up to the huge WAGMI letters: three climbs, one a day (carry a gold block, drag
   three great chains with Grapple, race six checkmarks), each raising a stat.
 - **The Underground.** Stairs down in the Undercity to a metro station; the train goes to any district.
-- **Guidance.** The quest box lists the places worth going, numbered (number keys or a tap heads there), and the way to the next one
-  glows on the small map. The live feed and the stats fold away by their titles. Dance anywhere in town with L; a mirror ball over the
-  Dance Studio shows where it is.
+- **One quest at a time.** The quest box names only the next quest, and only its door glows (in town and on the small map); there is no
+  line to follow or ride there, so you find the way. When it is done the next one comes up: the week's training at a gym not yet
+  trained in, and side quests as they open (a spar and Mt. WAGMI from week two, Hodl Park and the Underground from week three). G names
+  the quest again. The quest box, the stats, the $DUN readout and the live feed (one streaming line) all fold away by their titles, and
+  start folded on a small screen. Dance anywhere in town with L; a mirror ball over the Dance Studio shows where it is.
+- **A real gym.** Training happens in a gym, not the arena: a lifting platform and squat rack (Hash Lift), mats with a coach's pads
+  (Proof Parry), heavy bags (Combo Compile), dumbbells, lockers and people training; the cards between matches are there too. The arena
+  is only seen for the big show.
 - **Outfits.** No old-school ring gear: the roster wears futuristic gear, bio-tech armour, robot parts, high fashion, streetwear and
   samurai armour.
 - **Three parks.** Hodl Park's ring of stones for meditation (three calm meditations a day for six days earns **Flow State**: a shield
@@ -61,9 +67,9 @@ and milestone is a draft for the owners (see `DESIGN.md`, which lists what chang
 ## Controls
 
 Move with the arrows or WASD (north is up, as on the map). In town: **J** (or Space, Enter) uses what is in front of you, **K** steps on
-or off the hoverboard (it stays on once you ride, and is back under your feet when you step outside), **L** dances, **G** (or tapping the
-hint at the foot) rides you to the next place to go, a number key heads for that place in the quest box, and tapping a spot on the small
-map walks you to the door nearest it. On a walkout the stick walks and the three buttons strike poses on the beat; on a climb the stick
+or off the hoverboard (it stays on once you ride, and is back under your feet when you step outside), **L** dances, **G** names the quest
+again, and tapping a spot on the small map walks you to the door nearest it. At the Fate Gate the arrows and Tab move along the symbols
+and Enter lets fate choose. On a walkout the stick walks and the three buttons strike poses on the beat; on a climb the stick
 goes up or down the trail and Grapple heaves the chains. In a match: **Strike** J (or Z, Space), **Grapple** K (or X), **Special** L (or C). Number keys 1 to 9 pick a
 card's answers. Enter skips an entrance or fate's reveal, Escape goes back, P pauses, M and N turn the music and effects off and on. A
 gamepad's stick and pad move, A strikes, B grapples, X and Y are Special, Start pauses. A stick and buttons are on screen on every device.
@@ -92,14 +98,14 @@ milestone earned shows as a brilliant coin with confetti that flies into the cou
 - `src/app.ts`, `src/app-live.ts`, `src/app-cards.ts`, `src/app-scene.ts`, `src/app-opening.ts`: the screens and what moves between them;
   `src/app-explore.ts`, `src/app-route.ts`, `src/app-spots.ts`, `src/app-news.ts`, `src/app-doors.ts`, `src/app-goals.ts`,
   `src/app-contender.ts`: walking the town, its doors, the guide and the call-out.
-- `src/ui/`: the page's panels (the HUD and its grappling tips, the select screen, the Fate Gate's grid, the Road's cards, the town's
+- `src/ui/`: the page's panels (the HUD and its grappling tips, the select screen, the Fate Gate's panel, the Road's cards, the town's
   overlay and small map, the stat bars, the stores, the receipts, the world feed, the badges). Every word the page says lives once in
   `words.ts`, `feed-words.ts`, `town-words.ts` and `move-words.ts`.
 - `src/view/`: the Three.js show. `body/` builds every wrestler joint by joint (66 joints, each held inside its limits; fingers are rigid
   segments so a fist closes cleanly), dresses them (`styles.ts`, `style-tech.ts`, `style-wear.ts`) and animates them; `arena/` the rings,
-  fences, pit, crowd, props and screens; `scenes/` the Fate Gate and its cave, the town (its ground, fronts, start pads, parks, the Dance
-  Studio, traffic, the billboards), Mt. WAGMI, the Underground, the stores and the homes; `walkout.ts`, `climbing.ts`, `gate-shots.ts`
-  the walkout, the climbs and the gate on screen; `opening.ts` the flight;
+  fences, pit, crowd, props and screens; `scenes/` the Fate Gate, its cave and tunnel and the symbols' hologram, the town (its ground,
+  fronts, start pads, parks, the Dance Studio, traffic, the billboards), Mt. WAGMI, the Underground, the gym, the stores and the homes;
+  `walkout.ts`, `climbing.ts`, `training.ts`, `gate-shots.ts` the walkout, the climbs, training and the gate on screen; `opening.ts` the flight;
   `vhs.ts` the TAPE-369 tapes on every TV; `entrance.ts` and `vehicles.ts` the entrances; `stage.ts` the renderer and its oil-paint pass.
 - `src/roster/`: each wrestler's look, words and theme. `src/audio.ts`: the sound as data.
 - `src/replay.ts`, `src/sample-run.ts`: the verifier the platform replays; the manifest (`configs/games/ww3.ts`) pins its digest.

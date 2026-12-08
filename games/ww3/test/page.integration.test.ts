@@ -16,7 +16,7 @@ describe("the page's keys, pause and sound", () => {
     return { audio, press, stored, window };
   };
 
-  it("skips the opening on Enter, leaves the gate on Escape, opens the select screen on Enter and walks it with the arrows", async () => {
+  it("skips the opening on Enter, leaves the gate on Escape, goes back to the gate on Enter and moves along its symbols with the arrows and Tab", async () => {
     const { press, window } = await driver();
     press("Enter");
     await settle(100);
@@ -24,14 +24,17 @@ describe("the page's keys, pause and sound", () => {
     await settle(100);
     press("Enter");
     await settle(100);
-    const name = () => window.document.querySelector(".detail h3")?.textContent;
+    const name = () =>
+      window.document.querySelector(".gate .symbol-name")?.textContent;
     const first = name();
     press("ArrowRight");
     await settle(100);
     expect(name()).not.toBe(first);
-    press("ArrowDown");
+    press("Tab");
     await settle(100);
-    expect(window.document.querySelector(".tab.on")).not.toBeNull();
+    expect(
+      window.document.querySelector(".gate .symbol-count")?.textContent,
+    ).toMatch(/^3 /);
   });
 
   it("pauses on P and from its button, and says so", async () => {
@@ -50,15 +53,10 @@ describe("the page's keys, pause and sound", () => {
     press("Enter");
     await settle(50);
     const before = audio.oscillators.length;
-    const own = [...window.document.querySelectorAll("button")].find(
-      (button) => button.textContent === "Choose your own wrestler",
+    const fate = [...window.document.querySelectorAll("button")].find(
+      (button) => button.textContent === "Let fate choose",
     );
-    own?.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
-    await settle(100);
-    const choose = [...window.document.querySelectorAll("button")].find(
-      (button) => button.textContent === "Choose",
-    );
-    choose?.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+    fate?.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
     await settle(300);
     expect(audio.oscillators.length).toBeGreaterThan(before);
   });

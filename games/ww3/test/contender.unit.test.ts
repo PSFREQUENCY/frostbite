@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 
 import { createCallOut, walkScene } from "../src/app-contender.ts";
-import { goalsFor } from "../src/app-goals.ts";
+import { questFor } from "../src/app-goals.ts";
 import { idOf } from "../src/rules/fighters.ts";
 import {
   accept,
@@ -93,11 +93,7 @@ describe("the main event, earned", () => {
 
 describe("the call-out, on the walking screens", () => {
   it("comes up once a day when the player is a contender; accepting makes the fight and says so; not yet puts it off", () => {
-    const overlay = createOverlay(
-      () => undefined,
-      () => undefined,
-      () => undefined,
-    );
+    const overlay = createOverlay(() => undefined);
     document.body.replaceChildren(overlay.root);
     const chosen: number[] = [];
     const road = ready(atWeekFive());
@@ -143,20 +139,41 @@ describe("the call-out, on the walking screens", () => {
     expect(walkScene(road, walker, stroll, 0, [])).toHaveProperty("fight");
   });
 
-  it("points the quest box at the outdoor rings, the trail and home while the player works toward the main event", () => {
+  it("names one quest at a time: the day's work toward the main event, then the shuttle once the fight is made", () => {
     const road = atWeekFive();
     const home = 0;
-    const main = (): number[] =>
-      goalsFor(road, home)
-        .filter((goal) => goal.main)
-        .map((goal) => goal.at);
-    expect(main()).toEqual([frontOf("park", 1), frontOf("trail", 0)]);
+    const quest = (): number =>
+      questFor(road, home, { rode: false, sat: false }).at;
+    expect(quest()).toBe(frontOf("park", 1));
     road.sparred = road.day;
+    expect(quest()).toBe(frontOf("trail", 0));
     road.climbed = road.day;
-    expect(main()).toEqual([frontOf("home", home)]);
+    expect(quest()).toBe(frontOf("home", home));
     road.contender = 1;
-    expect(main()).toEqual([frontOf("shuttle", 0)]);
-    road.week = 2;
-    expect(main()).toHaveLength(4);
+    expect(quest()).toBe(frontOf("shuttle", 0));
+  });
+
+  it("opens the side quests one by one in the weeks before, each once, then the week's training at a gym not yet trained in", () => {
+    const road = atWeekFive();
+    road.contender = 0;
+    road.week = 1;
+    const quest = (rode = false): number =>
+      questFor(road, 0, { rode, sat: road.streak > 0 }).at;
+    expect(quest()).toBe(frontOf("gym", 0));
+    road.gyms = 1;
+    road.phase = phase.gym;
+    expect(quest()).toBe(frontOf("gym", 1));
+    road.phase = phase.story;
+    road.week = 3;
+    expect(quest()).toBe(frontOf("park", 1));
+    road.practice = 1;
+    expect(quest()).toBe(frontOf("trail", 0));
+    road.climbed = 1;
+    expect(quest()).toBe(frontOf("park", 0));
+    road.streak = 1;
+    expect(quest()).toBe(frontOf("metro", 0));
+    expect(quest(true)).toBe(frontOf("gym", 1));
+    road.gyms = 15;
+    expect(quest(true)).toBe(frontOf("gym", 2));
   });
 });

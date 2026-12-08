@@ -7,9 +7,10 @@ import { idOf } from "../src/rules/fighters.ts";
 import { climb } from "../src/rules/road/climb.ts";
 import { choose, startRoad } from "../src/rules/road/road.ts";
 import { phase, type RoadState } from "../src/rules/road/types.ts";
-import { createOverlay, metroCard } from "../src/ui/explore.ts";
+import { createOverlay, metroCard, rankOf } from "../src/ui/explore.ts";
 import { foldable } from "../src/ui/fold.ts";
-import { townWords } from "../src/ui/town-words.ts";
+import { ranks, townWords } from "../src/ui/town-words.ts";
+import { flag } from "../src/rules/road/flags.ts";
 import { turnTo } from "../src/world/street.ts";
 import { courts, frontOf } from "../src/world/town-map.ts";
 import { createWalker } from "../src/world/walker.ts";
@@ -53,17 +54,10 @@ describe("the trail and the stairs down", () => {
     expect(turnTo(0, -Math.PI * 1.5)).toBeCloseTo(Math.PI / 2);
   });
 
-  it("says how a climb went, made or out of time, and suggests the outdoor rings after", () => {
-    const overlay = createOverlay(
-      () => undefined,
-      () => undefined,
-      () => undefined,
-    );
+  it("says how a climb went, made or out of time", () => {
+    const overlay = createOverlay(() => undefined);
     document.body.replaceChildren(overlay.root);
-    let done = 0;
-    const news = createNews(overlay, () => {
-      done += 1;
-    });
+    const news = createNews(overlay);
     const road = onTheStreet();
     expect(choose(road, climb)).toBeNull();
     news.climbing(0);
@@ -71,13 +65,9 @@ describe("the trail and the stairs down", () => {
     road.phase = phase.story;
     news.after(road);
     expect(overlay.root.textContent).toContain(townWords.climbMade);
-    expect(done).toBe(1);
     news.climbing(1);
     news.after(road);
     expect(overlay.root.textContent).toContain(townWords.climbMissed);
-    expect(done).toBe(2);
-    news.after(road);
-    expect(done).toBe(2);
   });
 });
 
@@ -110,11 +100,7 @@ describe("the panels and cards of the town", () => {
   });
 
   it("fills the quest box for the week as it stands: training, the gyms, the inspection and the main event", () => {
-    const overlay = createOverlay(
-      () => undefined,
-      () => undefined,
-      () => undefined,
-    );
+    const overlay = createOverlay(() => undefined);
     const road = onTheStreet();
     const seen = new Set<string>();
     for (const [week, now] of [
@@ -131,5 +117,21 @@ describe("the panels and cards of the town", () => {
       seen.add(overlay.root.textContent);
     }
     expect(seen.size).toBe(4);
+  });
+});
+
+describe("the rank in the quest box", () => {
+  it("rises from newbie with level, to champion with a belt, and to legend with the Genesis Block", () => {
+    const road = onTheStreet();
+    const seen = [rankOf(road)];
+    for (const xp of [300, 600]) {
+      road.xp = xp;
+      seen.push(rankOf(road));
+    }
+    road.belts = 1;
+    seen.push(rankOf(road));
+    road.flags |= flag("genesis-champion");
+    seen.push(rankOf(road));
+    expect(seen).toEqual([...ranks]);
   });
 });

@@ -49,6 +49,14 @@ export function localsOf(now: Solo): readonly (readonly [string, number])[] {
     const index = teacher?.fighter.index ?? 0;
     return [[`local:studio:${String(index)}`, index]];
   }
+  if (now.kind === "gym")
+    // A coach at the pads, someone lifting and someone on the far bag.
+    return ["coach", "lifter", "boxer"].map((role, at) => {
+      const index =
+        pickable[(now.which * 61 + at * 89 + 7) % pickable.length]?.fighter
+          .index ?? 0;
+      return [`local:gym:${role}:${String(index)}`, index] as const;
+    });
   if (now.kind !== "store") return [];
   return [0, 1].map((at) => {
     const index =
@@ -69,6 +77,10 @@ export function placeLocals(now: Solo, local: Local, time: number): void {
     if (now.kind === "studio") {
       const step = danceAt(now.dance, time - now.started);
       local(key, fighter, step.act, step.shift + 1.3, -0.9, 0);
+    } else if (now.kind === "gym") {
+      const beat = Math.sin(time * 2.2 + at) > 0;
+      const [x, z, yaw, act] = gymLocals(at, beat);
+      local(key, fighter, act, x, z, yaw);
     } else if (now.kind === "town") {
       const [x, z] = neighbourSpots[at] ?? [0, -4.4];
       const walker = now.walker;
@@ -113,4 +125,16 @@ export function placeLocals(now: Solo, local: Local, time: number): void {
       );
     }
   });
+}
+
+// Where the gym's three locals stand and what they are doing: the coach holding the pads up on the mats, a lifter by the dumbbells, a
+// boxer at the far bag.
+function gymLocals(
+  at: number,
+  beat: boolean,
+): readonly [number, number, number, Act] {
+  if (at === 0) return [1.3, 0.6, Math.atan2(-1.3, -1.1), { pose: "stance" }];
+  if (at === 1)
+    return [-7.4, -2.2, 0.5, { pose: beat ? "liftHigh" : "lift", snap: 0.3 }];
+  return [7, -1.4, Math.PI, { pose: beat ? "punchHit" : "stance", snap: 0.3 }];
 }

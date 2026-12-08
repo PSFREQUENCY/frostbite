@@ -117,10 +117,24 @@ experience, and the third 400 momentum and 100 more. Drafts: the stats, the time
 **The Underground.** The stairs down in the Undercity lead to a metro station (a tiled wall, the yellow edge, a train pulling in, waiting
 and sliding away); the train goes to the middle of any district.
 
-**The Fate Gate** stands in a cyber cave (a dome of dark rock run through with glowing veins, stalactites, crystals, lines of light on the
-floor). It is so big that a figure walking up to it reaches its lowest symbol; the symbols round its door can be tapped where they are,
-or cycled with the arrows. When fate has chosen, the doors open on the light, the wrestler walks out, and the camera rushes into the
-light until the picture is white, then the Road flies down to their start pad.
+**The Fate Gate** stands deep underground: the camera comes down a long tunnel of giant crystals (cyan, magenta, violet) into a dome of
+dark rock run through with glowing veins, and finds a small figure walking up the lines of light to a gate so big they barely reach its
+lowest symbol. The symbol the player is on rises over them as a giant hologram: its glyph on three planes of light inside a hypercube
+turned in four dimensions and cast into three, with rings and a beam rising from the figure. The arrows, Tab or the buttons move along
+the 21 symbols (each move glitches the hologram over), and fate chooses; there is no choosing one's own wrestler on the Road (the rules
+still accept a named wrestler, which the tests and bots use). When fate has chosen, the hologram bursts, the doors open on the light,
+the wrestler walks out, and the camera rushes into the light until the picture is white, then the Road flies down to their start pad.
+
+**One quest at a time.** The town names one quest and lights only its door; there is no route line, arrow or ride to it. The chain:
+the shuttle once the main event is made; before that, from week five, a spar, a climb, then home to sleep, each day; in the weeks
+before, each side quest once as it opens (a spar and Mt. WAGMI from week two, Hodl Park and the Underground from week three), then the
+week's training at the first gym not yet trained in. Walking stays view only: the quest is the town's guidance, not a rule.
+
+**The gym.** Training and the cards between matches (booking, betting, results) are in a real gym: a lifting platform and squat rack
+with a loaded barbell, a bench press, dumbbells and kettlebells, mats with a coach holding pads, heavy bags on chains, lockers, a water
+cooler, a truss of lights, and people training. Each of the three drills is shown at its station: the barbell pressed overhead on every
+rep, a strike at the pads on every parry, punches and kicks into the swinging bag. The arena is kept for the big show (the main event's
+undercard, its bet, the match and its result) and the exhibition; the title stands in the town.
 
 **Outfits.** Nobody dresses like a wrestler of the old days: every look that was ring gear (bare chest, singlet, tee or vest, trunks,
 tights or shorts) is made over in one of six styles, spread through the roster: futuristic gear (light strips, shoulder pods, a visor),

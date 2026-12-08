@@ -6,7 +6,12 @@ import { breathAt, flowDays, perDay } from "../src/rules/road/flow.ts";
 import { phase } from "../src/rules/road/types.ts";
 import { gateWords, storeWords } from "../src/ui/feed-words.ts";
 import { mapScale, mapSize } from "../src/ui/minimap.ts";
-import { statWords, tips, townWords } from "../src/ui/town-words.ts";
+import {
+  questWords,
+  statWords,
+  tips,
+  townWords,
+} from "../src/ui/town-words.ts";
 import { words } from "../src/ui/words.ts";
 import { neighbourSpots } from "../src/world/street.ts";
 import { doorAt, frontOf } from "../src/world/town-map.ts";
@@ -50,10 +55,11 @@ async function onTheRoad(seed: number): Promise<Player> {
   driven.title();
   driven.click(words.road);
   driven.run(1);
-  driven.click(gateWords.pick);
-  driven.run(1);
-  driven.click(words.choose);
+  driven.click(gateWords.open);
   await flush();
+  driven.run(1);
+  // Skip fate's reveal.
+  driven.app.key("enter");
   driven.run(2);
   const road = driven.road;
   expect(road?.phase).toBe(phase.story);
@@ -185,10 +191,25 @@ describe("walking the town", () => {
     expect(driven.hold(down, at(driven, cafe), 60)).toBe(true);
   });
 
-  it("walks on to the next gym from the hint or G, stops when the stick moves, and stands still while paused", async () => {
-    const { driven } = await onTheRoad(6);
+  it("names one quest at a time with no way drawn to it: G says it again, and a map tap walks to the door tapped", async () => {
+    const player = await onTheRoad(6);
+    const { driven } = player;
+    // The quest box names the first gym, and only its door glows on the map.
+    expect(driven.ui.querySelector(".next-quest")?.textContent).toContain(
+      questWords.title,
+    );
+    expect(driven.ui.querySelector(".explore .next")).toBeNull();
+    driven.paused = true;
+    driven.app.key("go");
+    driven.paused = false;
+    driven.app.key("go");
+    driven.run(1);
+    expect(driven.ui.querySelector(".arrival")?.textContent).toContain(
+      questWords.title,
+    );
     // A map shown at twice its size still walks to the door tapped: here, the start pad's own.
     const map = driven.ui.querySelector(".explore .minimap");
+    const box = map?.getBoundingClientRect.bind(map);
     if (map !== null)
       map.getBoundingClientRect = () =>
         new DOMRect(10, 20, mapSize * 2, mapSize * 2);
@@ -197,23 +218,9 @@ describe("walking the town", () => {
     );
     driven.run(4);
     expect(driven.prompt()).toBe(townWords.goHome);
-    const hint = driven.ui.querySelector<HTMLButtonElement>(".explore .next");
-    expect(hint?.textContent).toMatch(/G$/);
-    hint?.click();
-    driven.run(6);
-    driven.stick = 0;
-    driven.run(1);
-    driven.stick = still;
-    driven.paused = true;
-    const before = driven.ui.textContent;
-    driven.app.key("go");
-    driven.run(20);
-    expect(driven.ui.textContent).toBe(before);
-    driven.paused = false;
-    driven.app.key("go");
-    expect(driven.hold(still, at(driven, townWords.trainAt))).toBe(true);
-    driven.app.press(1);
-    driven.app.press(1);
+    if (map !== null && box !== undefined) map.getBoundingClientRect = box;
+    // A walk across town to the first gym's door, tapped on the map.
+    tapTo(player, frontOf("gym", 0), townWords.trainAt);
     driven.use();
     driven.run(1);
     expect(driven.road?.phase).toBe(phase.drill);

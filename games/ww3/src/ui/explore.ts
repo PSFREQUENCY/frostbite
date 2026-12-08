@@ -3,10 +3,11 @@ import { flag } from "../rules/road/flags.ts";
 import { level } from "../rules/road/settle.ts";
 import type { RoadState } from "../rules/road/types.ts";
 import { button, el } from "./dom.ts";
+import { foldable, smallScreen } from "./fold.ts";
 import { shopWords, storeWords } from "./feed-words.ts";
 import { createMinimap, type Minimap } from "./minimap.ts";
 import { offer } from "./shop.ts";
-import { goalWords, ranks, townWords } from "./town-words.ts";
+import { questWords, ranks, townWords } from "./town-words.ts";
 
 // What sits over the picture while the player walks their hometown: the week and their rank in the corner with what to do next, a
 // banner when they arrive, what a neighbour says, the button for the door or person in front of them, and a store's counter when they
@@ -17,9 +18,8 @@ export interface Overlay {
   readonly map: Minimap;
   quest(head: string, rank: string, line: string, days: string): void;
   // The places worth going, numbered (1 to 9 or a tap heads there), the one being headed for marked.
-  goals(items: readonly GoalItem[]): void;
-  // With nothing in reach: which way the next place to go is; tapping it walks the player there.
-  hint(text: string): void;
+  // The one quest showing now, glowing in the quest box.
+  next(label: string): void;
   // The door or person in front of the player: what using it does, and whether it can be used now (null for nothing in reach).
   prompt(label: string | null, usable: boolean): void;
   say(line: string, seconds: number): void;
@@ -37,17 +37,7 @@ export function rankOf(road: RoadState): string {
   return reached >= 5 ? ranks[2] : reached >= 3 ? ranks[1] : ranks[0];
 }
 
-export interface GoalItem {
-  readonly label: string;
-  readonly distance: number;
-  readonly next: boolean;
-}
-
-export function createOverlay(
-  onUse: () => void,
-  onGo: () => void,
-  onGoal: (n: number) => void,
-): Overlay {
+export function createOverlay(onUse: () => void): Overlay {
   const root = el("section", "explore");
   const chip = el("span", "rank");
   const head = el("span", "week");
@@ -56,11 +46,11 @@ export function createOverlay(
   const top = el("p", "quest-top");
   const days = el("p", "days");
   top.append(chip, head);
-  const list = el("div", "goals");
-  quest.append(top, line, list, days, el("p", "how", townWords.howTo));
-  let listed = "";
+  const now = el("p", "next-quest");
+  // The quest box folds to its one glowing quest line.
+  const fold = foldable(quest, questWords.box, smallScreen(document));
+  quest.append(fold, top, line, now, days, el("p", "how", townWords.howTo));
   const map = createMinimap();
-  const next = button("", onGo, "next");
   const speech = el("p", "speech");
   const banner = el("div", "arrival");
   const big = el("p", "big");
@@ -68,7 +58,7 @@ export function createOverlay(
   banner.append(big, small);
   const use = button("", onUse, "use");
   const slot = el("div", "counter");
-  root.append(quest, map.root, banner, speech, use, next, slot);
+  root.append(quest, map.root, banner, speech, use, slot);
   let sayLeft = 0;
   let bannerLeft = 0;
   const set = (node: HTMLElement, text: string): void => {
@@ -88,10 +78,6 @@ export function createOverlay(
       slot.replaceChildren(...(card === null ? [] : [card]));
       root.classList.toggle("ordering", card !== null);
     },
-    hint(text) {
-      set(next, text);
-      next.hidden = text === "" || !use.hidden;
-    },
     map,
     open: () => slot.childElementCount > 0,
     prompt(label, usable) {
@@ -99,24 +85,8 @@ export function createOverlay(
       set(use, label ?? "");
       use.disabled = !usable;
     },
-    goals(items) {
-      const key = items
-        .map(
-          (item) => `${item.label}${String(item.distance)}${String(item.next)}`,
-        )
-        .join("|");
-      if (key === listed) return;
-      listed = key;
-      list.replaceChildren(
-        ...items.map((item, at) => {
-          const made = button(
-            `${String(at + 1)} · ${item.label} · ${String(item.distance)} ${goalWords.away}`,
-            () => onGoal(at + 1),
-            item.next ? "goal-item next-goal" : "goal-item",
-          );
-          return made;
-        }),
-      );
+    next(label) {
+      set(now, `${questWords.title} · ${label}`);
     },
     quest(headText, rank, goal, dayText) {
       set(chip, rank);

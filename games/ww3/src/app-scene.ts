@@ -4,7 +4,7 @@ import { noStick } from "./rules/constants.ts";
 import { homes } from "./rules/fighter-types.ts";
 import { event, item } from "./rules/match/types.ts";
 import { danceCount, studio } from "./rules/road/dance.ts";
-import { phase, type RoadState } from "./rules/road/types.ts";
+import { booking, phase, type RoadState } from "./rules/road/types.ts";
 import { blingOn } from "./ui/road.ts";
 import type { Scene3 } from "./view/show.ts";
 
@@ -17,7 +17,8 @@ export const cpuBling = (fighter: number): number =>
 
 // A Road's screen as a scene: the hometown for the story and the inspection, inside the store on show on the high street, the main ring
 // for a Dance Studio lesson (in time with the beat that started `lessonAt` seconds into the show), the walkout (its last move on the
-// beat made `lessonAt` seconds in), the ring for everything else.
+// beat made `lessonAt` seconds in), the gym for training (its last rep at `lessonAt`) and the cards between matches, and the arena
+// only for the big show.
 export function roadScene(
   road: RoadState,
   lessonAt: number,
@@ -61,7 +62,21 @@ export function roadScene(
       stage: drill.zone,
       started: lessonAt,
     };
-  return { ...base, kind: "select" };
+  // The big show (the main event's undercard, its bet and its result) is in the arena; everything before it is in the gym.
+  const bigShow =
+    road.booking === booking.main ||
+    road.phase === phase.picks ||
+    road.phase === phase.undercard;
+  if (bigShow) return { ...base, kind: "select" };
+  const drilling = drill !== null && road.phase === phase.drill;
+  return {
+    ...base,
+    drilling,
+    hit: lessonAt,
+    kind: "gym",
+    reps: drill?.score ?? 0,
+    which: Math.min(2, drill?.gym ?? 0),
+  };
 }
 
 // The dance each wrestler does in a taunt: the player's latest signature dance once they have one, a dance of their own otherwise.

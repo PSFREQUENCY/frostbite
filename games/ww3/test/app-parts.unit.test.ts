@@ -15,7 +15,7 @@ import { event, item, matchKind, news } from "../src/rules/match/types.ts";
 import { studio } from "../src/rules/road/dance.ts";
 import { startDrill } from "../src/rules/road/drills.ts";
 import { choose, startRoad } from "../src/rules/road/road.ts";
-import { phase } from "../src/rules/road/types.ts";
+import { booking, phase } from "../src/rules/road/types.ts";
 import { createSession } from "../src/session.ts";
 import { words } from "../src/ui/words.ts";
 
@@ -35,7 +35,7 @@ describe("the scenes, dances and sounds of a run", () => {
     expect(cpuBling(1)).toBeLessThan(4);
   });
 
-  it("shows the town for the story, the store on the high street, the studio for a lesson, the ring for the rest", () => {
+  it("shows the town for the story, the store on the high street, the studio for a lesson, the gym for training and the cards between, and the arena only for the big show", () => {
     const road = startRoad(12);
     choose(road, idOf("sia-stables"));
     expect(roadScene(road, 0, 2).kind).toBe("town");
@@ -49,8 +49,23 @@ describe("the scenes, dances and sounds of a run", () => {
     road.phase = phase.drilled;
     expect(roadScene(road, 4, 0).kind).toBe("studio");
     road.drill = startDrill(0, 2);
-    expect(roadScene(road, 4, 0).kind).toBe("select");
+    expect(roadScene(road, 4, 0)).toMatchObject({
+      drilling: false,
+      kind: "gym",
+      which: 0,
+    });
+    road.phase = phase.drill;
+    expect(roadScene(road, 4, 0)).toMatchObject({
+      drilling: true,
+      hit: 4,
+      kind: "gym",
+    });
     road.phase = phase.bet;
+    expect(roadScene(road, 0, 0).kind).toBe("gym");
+    road.booking = booking.main;
+    expect(roadScene(road, 0, 0).kind).toBe("select");
+    road.booking = booking.none;
+    road.phase = phase.picks;
     expect(roadScene(road, 0, 0).kind).toBe("select");
     road.fighter = 9_999;
     road.phase = phase.story;

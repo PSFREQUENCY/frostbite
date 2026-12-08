@@ -1,22 +1,12 @@
-/* The guide (`src/ui/explore.ts`): the numbered places worth going, the one being headed for glowing. The call-out card
+/* The quest (`src/ui/explore.ts`): the one quest showing now, glowing in the quest box. The call-out card
    (`src/ui/contender.ts`). The walkout's HUD (`src/ui/walkout-view.ts`). */
-.goals {
-  display: grid;
-  gap: 0.2rem;
-  margin-block-start: 0.35rem;
-}
-.goal-item {
+.next-quest {
+  margin: 0.3rem 0 0;
   padding: 0.15rem 0.45rem;
-  border: 1px solid rgb(255 255 255 / 14%);
+  border: 1px solid var(--gold);
   border-radius: 0.4rem;
-  background: rgb(10 4 20 / 55%);
-  color: #efe3c8;
-  font-size: 0.72rem;
-  text-align: start;
-}
-.next-goal {
-  border-color: var(--gold);
   color: var(--gold);
+  font-size: 0.78rem;
   box-shadow: 0 0 0.6rem rgb(242 199 74 / 45%);
   animation: next-glow 1.6s ease-in-out infinite alternate;
 }
@@ -92,62 +82,43 @@
   font-size: 0.75rem;
 }
 @media (prefers-reduced-motion: reduce) {
-  .next-goal {
+  .next-quest {
     animation: none;
   }
 }
-/* The Fate Gate with its picture (`src/ui/gate.ts`): each symbol's button laid over the symbol round the door, to tap it there. */
-.gate.around {
-  position: absolute;
-  inset: 0;
-  max-inline-size: none;
+/* The Fate Gate's panel (`src/ui/gate.ts`), under the hologram: the symbol's name between the arrows, and fate's button. */
+.gate.holo {
+  max-inline-size: min(26rem, 94%);
+  background: rgb(10 6 28 / 72%);
+  border-color: #7ff0ff;
+  box-shadow: 0 0 1.2rem rgb(127 240 255 / 35%);
+}
+.cycle {
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+  justify-content: center;
+  margin-block: 0.4rem;
+}
+.cycle .symbol-name {
+  min-inline-size: 9rem;
   margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  pointer-events: none;
+  color: #7ff0ff;
+  font-size: 1.2rem;
+  letter-spacing: 0.08em;
+  text-shadow: 0 0 0.6rem #7ff0ff;
 }
-.gate.around > * {
-  pointer-events: auto;
-}
-.gate.around h2,
-.gate.around .gate-line,
-.gate.around .symbol-name,
-.gate.around .actions {
-  position: absolute;
-  inset-inline: 0;
-  text-shadow: 0 2px 0 #12081f;
-}
-.gate.around h2 {
-  inset-block-start: 0.6rem;
-}
-.gate.around .gate-line {
-  inset-block-start: 2.6rem;
-}
-.gate.around .symbols {
-  display: block;
-  inset: 0;
-  margin: 0;
-  pointer-events: none;
-}
-.gate.around .symbol {
-  position: absolute;
+.turn {
   inline-size: 2.6rem;
   block-size: 2.6rem;
-  transform: translate(-50%, -50%);
-  border-color: rgb(242 199 74 / 40%);
-  background: rgb(18 8 31 / 20%);
-  color: transparent;
-  pointer-events: auto;
+  padding: 0;
+  border-color: #7ff0ff;
+  border-radius: 50%;
+  background: rgb(18 8 31 / 60%);
+  color: #7ff0ff;
 }
-.gate.around .symbol.on {
-  border-color: var(--gold);
-}
-.gate.around .symbol-name {
-  inset-block-end: 4.4rem;
-  font-size: 1.3rem;
-}
-.gate.around .actions {
-  inset-block-end: 1rem;
-  justify-content: center;
+.symbol-count {
+  margin: 0;
+  opacity: 0.7;
+  font-size: 0.72rem;
 }

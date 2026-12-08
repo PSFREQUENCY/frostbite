@@ -52,7 +52,7 @@ async function playOut(driven: Driven, limit: number): Promise<number> {
 }
 
 describe("the app", () => {
-  it("opens with a flight over the hometown to the Fate Gate, which leads to the title and the select screen", () => {
+  it("opens with a flight over the hometown down to the Fate Gate, where a Road begins and only fate picks the wrestler", () => {
     const driven = driveApp(null);
     driven.run(1);
     expect(has(driven, ".opening.stage0")).toBe(true);
@@ -65,14 +65,16 @@ describe("the app", () => {
     expect(text(driven)).toContain(words.road);
     driven.app.key("enter");
     driven.run(1);
-    expect(has(driven, ".detail")).toBe(true);
-    for (const key of ["right", "right", "left", "down", "up", "back"])
+    // The Road starts at the gate, and only there: no choosing one's own wrestler.
+    expect(has(driven, ".gate")).toBe(true);
+    expect(has(driven, ".detail")).toBe(false);
+    for (const key of ["right", "tab", "left", "down", "up"])
       driven.app.key(key);
     driven.run(1);
-    expect(has(driven, ".gate")).toBe(true);
-    expect(driven.click(gateWords.pick)).toBe(true);
-    driven.run(1);
-    expect(has(driven, ".detail")).toBe(true);
+    expect(driven.ui.querySelector(".symbol-count")?.textContent).toMatch(
+      /^2 /,
+    );
+    expect(driven.click(/choose your own/i)).toBe(false);
   });
 
   it("skips the opening by a key or a press", () => {
@@ -211,10 +213,10 @@ describe("the app", () => {
     driven.title();
     driven.click(words.road);
     driven.run(1);
-    driven.click(gateWords.pick);
-    driven.run(1);
-    driven.click(words.choose);
+    driven.click(gateWords.open);
     await flush();
+    driven.run(1);
+    driven.app.key("enter");
     driven.run(1);
     await playOut(driven, 20_000);
     expect(driven.finished).toHaveLength(1);

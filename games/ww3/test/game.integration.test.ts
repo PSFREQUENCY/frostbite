@@ -9,7 +9,9 @@ import {
   settle,
   type GameWindow,
 } from "./support/page.ts";
+import { mapScale, mapSize } from "../src/ui/minimap.ts";
 import { openingWords } from "../src/ui/town-words.ts";
+import { doorAt } from "../src/world/town-map.ts";
 
 afterEach(closeGame);
 
@@ -56,7 +58,7 @@ describe("WW3, bundled and run against a simulated platform", () => {
     expect(byId(window, "badges")?.textContent).toContain("/37");
   });
 
-  it("skips to the Fate Gate, lets fate choose, starts the Road with a signing bonus, and rides across town to a gym", async () => {
+  it("skips to the Fate Gate, lets fate choose, starts the Road with a signing bonus, names the first quest, and walks to a gym", async () => {
     const recorded = recordingRuns();
     const { window } = await play({ best: 0 }, {}, { runs: recorded.runs });
     installFakeAudio(window);
@@ -68,21 +70,33 @@ describe("WW3, bundled and run against a simulated platform", () => {
     enter();
     await settle(150);
     expect(byId(window, "ui")?.textContent).toContain("The Fate Gate");
-    expect(click(window, /^🐋$/)).toBe(true);
+    expect(click(window, /^Let fate choose$/)).toBe(true);
     await settle(400);
     expect(byId(window, "ui")?.textContent).toMatch(/Fate chose/);
     enter();
     await settle(300);
     expect(byId(window, "ui")?.textContent).toContain("Week 1 of 5");
-    expect(byId(window, "money")?.textContent).toBe("$DUN 500");
+    expect(byId(window, "money")?.textContent).toContain("500");
     expect(byId(window, "receipt")?.textContent).toContain("Signing bonus");
     expect(useLabel(window)).toBe("Go home");
-    // A step down the street on the stick, then G rides the hoverboard across town to the nearest gym.
-    await holdUntil(window, ["ArrowDown"], () => false, 300);
+    // The quest box names the first quest, and G says it again; then a tap on the small map at the gym's door walks there.
+    expect(
+      byId(window, "ui")?.querySelector(".next-quest")?.textContent,
+    ).toMatch(/QUEST/);
+    await holdUntil(window, ["KeyG"], () => false, 200);
+    const map = byId(window, "ui")?.querySelector<HTMLElement>(".minimap");
+    const [x = 0, z = 0] = (map?.dataset["at"] ?? "0,0").split(",").map(Number);
+    const [dx, dz] = doorAt(Number(map?.dataset["lit"] ?? "0"));
+    map?.dispatchEvent(
+      new window.MouseEvent("click", {
+        clientX: mapSize / 2 + (dx - x) * mapScale,
+        clientY: mapSize / 2 + (dz - z) * mapScale,
+      }),
+    );
     expect(
       await holdUntil(
         window,
-        ["KeyG"],
+        [],
         () => useLabel(window).startsWith("Train at"),
         20_000,
       ),
@@ -96,7 +110,7 @@ describe("WW3, bundled and run against a simulated platform", () => {
     const { window } = await play();
     await settle(3_500);
     expect(
-      byId(window, "world")?.querySelectorAll("li").length,
+      byId(window, "world")?.querySelectorAll(".world-item").length,
     ).toBeGreaterThan(0);
   });
 });

@@ -4,11 +4,19 @@
   position: relative;
 }
 .money {
+  display: flex;
+  gap: 0.4rem;
   margin: 0;
   color: var(--gold);
   font:
     700 0.95rem/1.2 ui-monospace,
     monospace;
+}
+.money .fold {
+  color: inherit;
+}
+.money.folded .money-amount {
+  display: none;
 }
 .coin-pop {
   position: absolute;
@@ -90,27 +98,6 @@
 .gate p {
   margin: 0.2rem 0;
 }
-.symbols {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 0.4rem;
-  margin-block: 0.6rem;
-}
-.symbol {
-  aspect-ratio: 1;
-  max-block-size: 3rem;
-  justify-self: center;
-  border: 2px solid #8a6a20;
-  border-radius: 50%;
-  background: radial-gradient(circle, #3a1f5a, #12081f);
-  color: #fff3c0;
-  font-size: 1.3rem;
-}
-.symbol.on,
-.symbol:focus-visible {
-  border-color: var(--gold);
-  box-shadow: 0 0 1rem var(--gold);
-}
 .symbol-name {
   color: var(--gold);
 }
@@ -154,11 +141,13 @@
 }
 .world {
   position: absolute;
-  left: 0.6rem;
+  inset-inline: 0.6rem 34%;
   top: 0.6rem;
   z-index: 4;
-  max-inline-size: min(19rem, 40%);
-  padding: 0.35rem 0.6rem;
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.25rem 0.6rem;
   border-left: 3px solid #ff4b6e;
   border-radius: 0.4rem;
   background: rgb(10 6 24 / 72%);
@@ -167,28 +156,31 @@
     monospace;
   pointer-events: none;
 }
+.world.folded {
+  inset-inline-end: auto;
+}
 .world-title {
-  margin: 0 0 0.2rem;
+  flex: none;
+  margin: 0;
   color: #ff4b6e;
   letter-spacing: 0.1em;
 }
-.world ul {
+.world-track {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.world-strip {
+  display: inline-block;
   margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.world li {
+  padding-inline-start: 100%;
   color: #e8e2ff;
-  animation: world-in 0.5s ease-out;
+  will-change: transform;
 }
-.world li + li {
-  opacity: 0.7;
-}
-@keyframes world-in {
-  from {
-    opacity: 0;
-    transform: translateX(-0.6rem);
-  }
+.world-item + .world-item::before {
+  content: "  ◆  ";
+  color: #ff4b6e;
+  white-space: pre;
 }
 @media (pointer: coarse) {
   .world {
@@ -196,7 +188,6 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .world li,
   .crack,
   .coin-pop {
     animation: none;
@@ -220,7 +211,7 @@
 .folded .fold::after {
   content: " ▸";
 }
-.world.folded ul,
+.world.folded .world-track,
 .stats-panel.folded .stat-row {
   display: none;
 }
