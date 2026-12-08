@@ -53,7 +53,7 @@ describe("WW3, bundled and run against a simulated platform", () => {
     expect(byId(window, "start")?.hasAttribute("disabled")).toBe(false);
     expect(byId(window, "note")?.textContent).toMatch(/3D/);
     expect(byId(window, "ui")?.textContent).toContain(openingWords.street);
-    expect(byId(window, "badges")?.textContent).toContain("/36");
+    expect(byId(window, "badges")?.textContent).toContain("/37");
   });
 
   it("skips to the Fate Gate, lets fate choose, starts the Road with a signing bonus, and rides across town to a gym", async () => {

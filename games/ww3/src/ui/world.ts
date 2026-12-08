@@ -1,4 +1,5 @@
 import { homeNames, roster } from "../roster/index.ts";
+import { foldable } from "./fold.ts";
 import {
   dances,
   gearTiers,
@@ -9,7 +10,8 @@ import {
 
 // The world going on without you: a live feed in the corner of the picture of what the other wrestlers of WW3 are up to, a new line
 // every few seconds (a chain bought, a fence that zapped someone, a pin in another town, a dance mastered, a fight outside the café).
-// It is the game's own world, made up as it goes from the roster; nobody else is connected, and nothing here changes a run.
+// It is the game's own world, made up as it goes from the roster; nobody else is connected, and nothing here changes a run. Its title
+// folds it away.
 
 export interface WorldFeed {
   // Moves the feed on; it shows only where `visible` says (not over a live match).
@@ -49,9 +51,8 @@ export function createWorldFeed(
 ): WorldFeed {
   const page = root.ownerDocument;
   const list = page.createElement("ul");
-  const title = page.createElement("p");
-  title.className = "world-title";
-  title.textContent = streetWords.world;
+  const title = foldable(root, streetWords.world);
+  title.classList.add("world-title");
   root.append(title, list);
   const pool = roster.filter((w) => w.fighter.tier !== "npc");
   const towns = Object.values(homeNames);

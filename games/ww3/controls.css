@@ -72,8 +72,7 @@
   opacity: 0.7;
 }
 .pad-button .walk,
-.moves.walk .pad-button .fight,
-.moves.walk .pad-button.b2 {
+.moves.walk .pad-button .fight {
   display: none;
 }
 .moves.walk .pad-button .walk {

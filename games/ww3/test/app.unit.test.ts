@@ -6,6 +6,7 @@ import { revealSeconds } from "../src/app.ts";
 import { noStick } from "../src/rules/constants.ts";
 import { phase } from "../src/rules/road/types.ts";
 import { gateWords } from "../src/ui/feed-words.ts";
+import { walkoutWords } from "../src/ui/town-words.ts";
 import { words } from "../src/ui/words.ts";
 import { openingCut } from "../src/view/opening.ts";
 import { driveApp, flush, walkOn, type Driven } from "./support/app-driver.ts";
@@ -145,7 +146,7 @@ describe("the app", () => {
     expect(text(driven)).not.toContain(words.road);
   });
 
-  it("cuts an entrance short by a key or a press, and ignores presses when nothing is live", async () => {
+  it("walks the player out on the Road: the stick walks them down, a press on the way strikes a pose, and the match follows", async () => {
     const driven = driveApp(null, 21, true);
     driven.run(1);
     driven.app.press(0);
@@ -157,19 +158,23 @@ describe("the app", () => {
     driven.app.key("enter");
     driven.run(1);
     expect(driven.roads.at(-1)?.phase).toBe(phase.story);
-    let cut = 0;
-    for (let step = 0; step < 400 && cut < 2; step += 1) {
-      if (has(driven, ".banner")) {
-        if (cut === 0) driven.app.key("enter");
-        else driven.app.press(2);
-        cut += 1;
+    let walkedOut = false;
+    for (let step = 0; step < 400 && !walkedOut; step += 1) {
+      if (driven.roads.at(-1)?.phase === phase.walkout) {
+        expect(document.body.textContent).toContain(walkoutWords.title);
+        expect(driven.mode).toBe("fight");
+        driven.app.press(2);
+        driven.stick = 2;
+        driven.run(12);
+        driven.stick = noStick;
         driven.run(1);
+        walkedOut = driven.roads.at(-1)?.phase === phase.match;
       } else if (driven.mode === "walk") walkOn(driven);
       else driven.buttons()[0]?.click();
       await flush();
       driven.run(1);
     }
-    expect(cut).toBe(2);
+    expect(walkedOut).toBe(true);
     expect(driven.sounds.length).toBeGreaterThan(0);
   });
 

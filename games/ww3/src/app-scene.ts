@@ -1,5 +1,6 @@
 import type { EffectName } from "./audio.ts";
 import { roster } from "./roster/index.ts";
+import { noStick } from "./rules/constants.ts";
 import { homes } from "./rules/fighter-types.ts";
 import { event, item } from "./rules/match/types.ts";
 import { danceCount, studio } from "./rules/road/dance.ts";
@@ -15,7 +16,8 @@ export const cpuBling = (fighter: number): number =>
   roster[fighter]?.fighter.tier === "legend" ? 5 : (fighter * 7) % 4;
 
 // A Road's screen as a scene: the hometown for the story and the inspection, inside the store on show on the high street, the main ring
-// for a Dance Studio lesson (in time with the beat that started `lessonAt` seconds into the show), the ring for everything else.
+// for a Dance Studio lesson (in time with the beat that started `lessonAt` seconds into the show), the walkout (its last move on the
+// beat made `lessonAt` seconds in), the ring for everything else.
 export function roadScene(
   road: RoadState,
   lessonAt: number,
@@ -39,6 +41,26 @@ export function roadScene(
     (road.phase === phase.drill || road.phase === phase.drilled)
   )
     return { ...base, dance: drill.zone, kind: "studio", started: lessonAt };
+  if (drill !== null && road.phase === phase.walkout)
+    return {
+      ...base,
+      at: drill.at,
+      dancing: drill.cue === 2 && road.stick === noStick,
+      kind: "walkout",
+      move: drill.cue,
+      moved: lessonAt,
+      outdoors: road.contender === 0,
+      walking: road.stick !== noStick,
+    };
+  if (drill !== null && road.phase === phase.climb)
+    return {
+      ...base,
+      at: drill.at,
+      kind: "climb",
+      made: drill.score,
+      stage: drill.zone,
+      started: lessonAt,
+    };
   return { ...base, kind: "select" };
 }
 

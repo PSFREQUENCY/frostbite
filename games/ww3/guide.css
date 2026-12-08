@@ -1,0 +1,153 @@
+/* The guide (`src/ui/explore.ts`): the numbered places worth going, the one being headed for glowing. The call-out card
+   (`src/ui/contender.ts`). The walkout's HUD (`src/ui/walkout-view.ts`). */
+.goals {
+  display: grid;
+  gap: 0.2rem;
+  margin-block-start: 0.35rem;
+}
+.goal-item {
+  padding: 0.15rem 0.45rem;
+  border: 1px solid rgb(255 255 255 / 14%);
+  border-radius: 0.4rem;
+  background: rgb(10 4 20 / 55%);
+  color: #efe3c8;
+  font-size: 0.72rem;
+  text-align: start;
+}
+.next-goal {
+  border-color: var(--gold);
+  color: var(--gold);
+  box-shadow: 0 0 0.6rem rgb(242 199 74 / 45%);
+  animation: next-glow 1.6s ease-in-out infinite alternate;
+}
+@keyframes next-glow {
+  to {
+    box-shadow: 0 0 1.2rem rgb(242 199 74 / 75%);
+  }
+}
+.challenge-card .eyebrow {
+  margin: 0;
+  color: #ff5d73;
+  font-weight: bold;
+  letter-spacing: 0.18em;
+}
+.challenge-card .tickets {
+  color: var(--gold);
+  font-weight: bold;
+}
+.walkout-view {
+  display: grid;
+  gap: 0.3rem;
+  inline-size: min(24rem, 84%);
+  margin-inline: auto;
+  color: #efe3c8;
+  text-align: center;
+}
+.beats {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+  margin: 0;
+}
+.beat {
+  inline-size: 0.8rem;
+  block-size: 0.8rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 18%);
+}
+.beat.on {
+  background: #ff7ab0;
+  box-shadow: 0 0 0.8rem #ff7ab0;
+}
+.style-meter,
+.way-down {
+  position: relative;
+  block-size: 0.6rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 12%);
+}
+.way-down {
+  block-size: 0.3rem;
+}
+.style-meter i,
+.way-down i {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: #7ff0e0;
+}
+.style-meter .cool {
+  background: var(--gold);
+  box-shadow: 0 0 0.6rem var(--gold);
+}
+.cool-mark {
+  position: absolute;
+  inset-block: -0.25rem;
+  inline-size: 0.15rem;
+  background: #ffffff;
+}
+.walkout-hint,
+.cool-line {
+  margin: 0;
+  font-size: 0.75rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .next-goal {
+    animation: none;
+  }
+}
+/* The Fate Gate with its picture (`src/ui/gate.ts`): each symbol's button laid over the symbol round the door, to tap it there. */
+.gate.around {
+  position: absolute;
+  inset: 0;
+  max-inline-size: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  pointer-events: none;
+}
+.gate.around > * {
+  pointer-events: auto;
+}
+.gate.around h2,
+.gate.around .gate-line,
+.gate.around .symbol-name,
+.gate.around .actions {
+  position: absolute;
+  inset-inline: 0;
+  text-shadow: 0 2px 0 #12081f;
+}
+.gate.around h2 {
+  inset-block-start: 0.6rem;
+}
+.gate.around .gate-line {
+  inset-block-start: 2.6rem;
+}
+.gate.around .symbols {
+  display: block;
+  inset: 0;
+  margin: 0;
+  pointer-events: none;
+}
+.gate.around .symbol {
+  position: absolute;
+  inline-size: 2.6rem;
+  block-size: 2.6rem;
+  transform: translate(-50%, -50%);
+  border-color: rgb(242 199 74 / 40%);
+  background: rgb(18 8 31 / 20%);
+  color: transparent;
+  pointer-events: auto;
+}
+.gate.around .symbol.on {
+  border-color: var(--gold);
+}
+.gate.around .symbol-name {
+  inset-block-end: 4.4rem;
+  font-size: 1.3rem;
+}
+.gate.around .actions {
+  inset-block-end: 1rem;
+  justify-content: center;
+}

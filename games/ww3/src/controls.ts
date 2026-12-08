@@ -134,7 +134,7 @@ export function createHands(target: Window, options: HandsOptions): Hands {
         hint.textContent = key;
         made.append(fight);
         // While walking the town: use what is in front, or ride the hoverboard.
-        const walking = ["Use", "Board"][index];
+        const walking = ["Use", "Board", "Dance"][index];
         if (walking !== undefined) {
           const walk = document.createElement("span");
           walk.className = "walk";

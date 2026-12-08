@@ -46,6 +46,16 @@ export const townWords = {
   sparWon: "SPAR WON",
   sparLost: "GOOD SPAR",
   hover: "Ride the bowl",
+  ride: "Ride the metro",
+  down: "Down to the Underground",
+  metro: "METRO",
+  arrivedAt: "Off the train at",
+  climb: "Climb the WAGMI mountain",
+  climbedToday: "Climbed today: sleep at home first",
+  summitMade: "The summit is made",
+  summit: "SUMMIT",
+  climbMade: "CLIMB MADE",
+  climbMissed: "OUT OF TIME",
   hoverPark: "HOVER PARK",
   hoverLine: "On your board: K steps off, G rides you on",
   calmToday: "calm today",
@@ -120,4 +130,29 @@ export const statWords = {
   short: "LV",
   momentum: "Momentum",
   xp: "XP",
+} as const;
+
+// The goals listed in the quest box, besides the doors that move the week on.
+export const goalWords = {
+  meditate: "HODL PARK · meditate",
+  spar: "SPARRING GROUNDS · spar",
+  climb: "WAGMI TRAIL · climb",
+  underground: "THE UNDERGROUND · metro",
+  away: "m",
+} as const;
+
+// The three WAGMI climbs, and what each asks.
+export const climbWords = [
+  "carry the gold block",
+  "drag the three chains (K heaves)",
+  "beat the six checkmarks",
+] as const;
+
+// The walkout before each match on the Road.
+export const walkoutWords = {
+  title: "WALKOUT",
+  style: "style",
+  hint: "Walk with the stick · on the beat: J flex, K point, stop and L to dance",
+  goal: "500 style for CAT WALK",
+  cool: "CAT WALK!",
 } as const;

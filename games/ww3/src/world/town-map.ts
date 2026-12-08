@@ -6,7 +6,8 @@ import { pick } from "./pick.ts";
 // buildings round its north side facing in: Downtown, the Strip, the Waterfront, the Parkland, the Farmland and the Undercity. Every hometown
 // is a start pad in one of them (a farm by the falls, a penthouse tower, a bench in the park, stairs down to the underground, a
 // houseboat, a beach hut...), and the stores, the gyms, three parks (Hodl Park's meditation stones, the Sparring Grounds' practice
-// rings and the Hover Park's bowl) and the Genesis Shuttle are spread among them. Nothing here
+// rings and the Hover Park's bowl), the trail up the WAGMI mountain, the stairs down to the Underground's metro, and the Genesis Shuttle
+// are spread among them. Nothing here
 // is in the rules: walking decides nothing.
 
 export const plaza = { edge: 27.5, ring: 24, spire: 3 } as const;
@@ -59,7 +60,8 @@ export const slotsOf = (at: number): readonly number[] => {
 };
 
 export interface Front {
-  readonly kind: "home" | "store" | "park" | "gym" | "shuttle";
+  readonly kind:
+    "home" | "store" | "park" | "gym" | "shuttle" | "trail" | "metro";
   // Which home (the rules' home number), store, gym or park (0 Hodl Park, 1 the Sparring Grounds, 2 the Hover Park); 0 for the shuttle.
   readonly which: number;
   readonly sign: string;
@@ -137,6 +139,8 @@ export const fronts: readonly Front[] = [
   home("social", 3, 1),
   home("wilds", 3, 2),
   { court: 3, kind: "park", sign: "SPARRING GROUNDS", slot: 3, which: 1 },
+  { court: 0, kind: "trail", sign: "WAGMI TRAIL", slot: 6, which: 0 },
+  { court: 5, kind: "metro", sign: "THE UNDERGROUND", slot: 5, which: 0 },
   home("falls", 4, 0),
   home("badlands", 4, 1),
   home("swamp", 4, 2),

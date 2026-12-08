@@ -3,7 +3,7 @@ import { homes } from "./rules/fighter-types.ts";
 import { flowDays, perDay } from "./rules/road/flow.ts";
 import { phase, type RoadState } from "./rules/road/types.ts";
 import { storeWords } from "./ui/feed-words.ts";
-import { townWords } from "./ui/town-words.ts";
+import { climbWords, townWords } from "./ui/town-words.ts";
 import { words } from "./ui/words.ts";
 import { fronts, type Spot } from "./world/street.ts";
 
@@ -38,6 +38,7 @@ export function promptFor(
   if (spot.kind === "tv") return [townWords.tv, true];
   if (spot.kind === "bed") return [townWords.sleep, true];
   if (spot.kind === "exit") return [townWords.out, true];
+  if (spot.kind === "train") return [townWords.ride, true];
   const front = fronts[spot.at];
   if (front === undefined) return null;
   const finale = road.week >= 5;
@@ -67,6 +68,16 @@ export function promptFor(
       ? [`${name}: ${townWords.storesShut}`, false]
       : [`${townWords.enter} ${name}`, true];
   }
+  if (front.kind === "metro") return [townWords.down, true];
+  if (front.kind === "trail")
+    return road.summit >= 3
+      ? [townWords.summitMade, false]
+      : road.climbed === road.day
+        ? [townWords.climbedToday, false]
+        : [
+            `${townWords.climb} ${String(road.summit + 1)}/3 · ${climbWords[road.summit] ?? ""}`,
+            true,
+          ];
   if (front.kind === "gym")
     return finale
       ? [townWords.gymsShut, false]

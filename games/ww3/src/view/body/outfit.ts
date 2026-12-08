@@ -7,6 +7,7 @@ import { girthOf, topOf, wornOf } from "./extras.ts";
 import { gripSpace, heldOf } from "./held.ts";
 import { gearOf } from "./gear.ts";
 import { hairOf } from "./hair.ts";
+import { dressUp, type Style } from "./styles.ts";
 import type { HeadPlan } from "./heads.ts";
 import type { Kit } from "./kit.ts";
 import type { Build, Dress } from "./palette.ts";
@@ -23,6 +24,8 @@ export interface Wearer {
   readonly bling: number;
   // How much hair to grow, 0.2 to 1.
   readonly amount: number;
+  // The style their ring gear is made over in (`styles.ts`), or none for a costume of their own.
+  readonly style: Style | null;
 }
 
 export interface Outfit {
@@ -39,6 +42,7 @@ export function outfitOf(kit: Kit, held: Kit, wearer: Wearer): Outfit {
   const hair = hairOf(kit, plan, look, dress, bones, wearer.amount);
   gearOf(kit, plan, look, dress);
   wornOf(kit, look, dress, girth);
+  if (wearer.style !== null) dressUp(kit, wearer.style, dress, girth);
   const chestCovered = dress.colour.chest !== dress.skin;
   const attached = [
     ...hair.attached,

@@ -4,12 +4,15 @@ import { gateWords, symbols } from "./feed-words.ts";
 import { words } from "./words.ts";
 
 // The Fate Gate's panel: the twenty-one symbols as buttons (the arrows walk them, Enter picks), with the one under the cursor glowing on
-// the gate behind. Picking one asks fate for a wrestler.
+// the gate behind. Where the gate is drawn, each button sits over its symbol round the door, so the symbols themselves are tapped;
+// without a picture they stand in a grid. Picking one asks fate for a wrestler.
 
 export interface GatePanel {
   readonly root: HTMLElement;
   key(name: string): void;
   hover(): number;
+  // Lays the buttons over the symbols on screen (0 to 1 across and down), or back in a grid (none).
+  place(spots: readonly (readonly [number, number])[]): void;
 }
 
 export interface GateOptions {
@@ -62,6 +65,15 @@ export function createGatePanel(options: GateOptions): GatePanel {
   );
   return {
     hover: () => at,
+    place(spots) {
+      const around = spots.length === fateSymbols;
+      root.classList.toggle("around", around);
+      grid.querySelectorAll("button").forEach((each, index) => {
+        const [x = 0, y = 0] = spots[index] ?? [];
+        each.style.left = around ? `${(x * 100).toFixed(2)}%` : "";
+        each.style.top = around ? `${(y * 100).toFixed(2)}%` : "";
+      });
+    },
     key(name) {
       const step =
         name === "left"

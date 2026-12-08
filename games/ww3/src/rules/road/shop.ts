@@ -23,6 +23,7 @@ export const reason = {
   purse: 1,
   start: 0,
   tape: 9,
+  tickets: 10,
 } as const;
 
 // The weekly errands: what each costs and what it gives.

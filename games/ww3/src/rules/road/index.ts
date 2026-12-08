@@ -7,7 +7,7 @@ import type {
 
 import { verifierId, verifierVersion } from "../constants.ts";
 import { fieldsFor, playBatch, timed, type Play } from "../inputs.ts";
-import { roadEarned } from "./flags.ts";
+import { catWalk, roadEarned } from "./flags.ts";
 import {
   choose,
   copyRoad,
@@ -18,6 +18,7 @@ import {
 } from "./road.ts";
 import { legacy } from "./settle.ts";
 import type { RoadState } from "./types.ts";
+import { catwalkCool } from "./walkout.ts";
 
 // The Road to Genesis Mania as a replayable cabinet: every choice, and every stick move and button press, each on its tick. Its score
 // is Legacy.
@@ -71,7 +72,10 @@ function apply(state: RoadState, input: RunInput): Stepped<RoadState> {
 }
 
 export const roadRules: GameVerifier<RoadState> = {
-  earned: (state) => roadEarned(state.flags),
+  earned: (state) => [
+    ...roadEarned(state.flags),
+    ...(state.catwalk >= catwalkCool ? [catWalk] : []),
+  ],
   id: verifierId,
   init(seed, config) {
     const fields = fieldsOf(config, []);

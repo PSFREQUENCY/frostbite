@@ -16,8 +16,11 @@ import {
   startDrill,
   starsFor,
 } from "./drills.ts";
+import { climb, climbPress, climbTick, startClimb } from "./climb.ts";
+import { accept, acceptChallenge, mainEventOn } from "./contender.ts";
 import { flag } from "./flags.ts";
 import { endSpar, spar, startSpar } from "./spar.ts";
+import { startWalkout, walkoutPress, walkoutTick } from "./walkout.ts";
 import {
   affordable,
   markMatch,
@@ -110,6 +113,8 @@ export function choose(road: RoadState, choice: number): string | null {
   const onStreet = road.phase === phase.story || road.phase === phase.shop;
   if (onStreet && choice === spar)
     return startSpar(road, startState(draw(road)));
+  if (onStreet && choice === climb) return startClimb(road, draw(road));
+  if (onStreet && choice === acceptChallenge) return accept(road);
   if (onStreet && (choice === meditate || choice === sleep))
     return streetChoice(road, choice);
   switch (road.phase) {
@@ -124,11 +129,15 @@ export function choose(road: RoadState, choice: number): string | null {
       return null;
     case phase.story:
       if (choice === enterShop) road.phase = phase.shop;
+      else if (choice === 0 && !mainEventOn(road))
+        return "no main event yet: the top contender has not called you out";
       else if (choice === 0) afterStory(road);
       else return "go on with 0, or 1 for the shop";
       return null;
     case phase.shop:
-      if (choice === shopping.leave) afterStory(road);
+      if (choice === shopping.leave && !mainEventOn(road))
+        road.phase = phase.story;
+      else if (choice === shopping.leave) afterStory(road);
       else return buy(road, choice);
       return null;
     case phase.inspect:
@@ -169,7 +178,7 @@ export function choose(road: RoadState, choice: number): string | null {
     case phase.bet:
       if (!affordable(road, choice)) return "that bet is not on offer";
       road.bet = choice === noBet ? -1 : choice;
-      startMatch(road);
+      startWalkout(road);
       return null;
     case phase.result: {
       if (choice !== 0) return "go on with 0";
@@ -189,6 +198,11 @@ export function choose(road: RoadState, choice: number): string | null {
 function tickRoad(road: RoadState): void {
   road.tick += 1;
   if (road.phase === phase.meditate) return breathTick(road);
+  if (road.phase === phase.climb) return climbTick(road);
+  if (road.phase === phase.walkout) {
+    if (walkoutTick(road)) startMatch(road);
+    return;
+  }
   if (road.phase === phase.drill && road.drill !== null) {
     drillTick(road.drill);
     if (road.drill.tick < drillTicks) return;
@@ -218,7 +232,9 @@ export function roadTo(road: RoadState, tick: number): RoadState {
     const live =
       next.phase === phase.drill ||
       next.phase === phase.match ||
-      next.phase === phase.meditate;
+      next.phase === phase.meditate ||
+      next.phase === phase.climb ||
+      next.phase === phase.walkout;
     if (!live) {
       next.tick = tick;
       break;
@@ -237,6 +253,14 @@ export function stickOn(road: RoadState, direction: number): void {
 export function pressOn(road: RoadState, button: number): string | null {
   if (road.phase === phase.meditate && road.drill !== null) {
     breathPress(road.drill);
+    return null;
+  }
+  if (road.phase === phase.walkout && road.drill !== null) {
+    walkoutPress(road.drill, button, road.stick);
+    return null;
+  }
+  if (road.phase === phase.climb && road.drill !== null) {
+    climbPress(road.drill, button);
     return null;
   }
   if (road.phase === phase.drill && road.drill !== null) {

@@ -202,3 +202,25 @@
     animation: none;
   }
 }
+/* A panel's title folds it away (`src/ui/fold.ts`). */
+.fold {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.fold::after {
+  content: " ▾";
+  opacity: 0.7;
+}
+.folded .fold::after {
+  content: " ▸";
+}
+.world.folded ul,
+.stats-panel.folded .stat-row {
+  display: none;
+}

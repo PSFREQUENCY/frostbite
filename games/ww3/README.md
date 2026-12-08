@@ -7,8 +7,9 @@ and milestone is a draft for the owners (see `DESIGN.md`, which lists what chang
 
 ## What a player does
 
-- **The Road to Genesis Mania** (the run that ranks). It opens on a night flight over the town to the **Fate Gate**: a huge gate of 21
-  glowing symbols, one of which matches you to a wrestler by the run's seed (or choose your own). You start as a NEWBIE, dropped from the
+- **The Road to Genesis Mania** (the run that ranks). It opens on a night flight over the town to the **Fate Gate**, standing in a cyber
+  cave: a huge gate of 21 glowing symbols round its door (tap one, or cycle them), one of which matches you to a wrestler by the run's
+  seed (or choose your own); the doors open on a blinding light and you fly down to your start pad. You start as a NEWBIE, dropped from the
   sky onto your hometown's start pad, and have five weeks to reach the Main Event: train in four gyms, get booked, bet on yourself, pass
   the Commissioner's inspection, take belts, call the undercard, and wrestle for the Genesis Block. The score is **Legacy**: Clout plus a
   tenth of the $DUN and property you finish with.
@@ -21,6 +22,20 @@ and milestone is a draft for the owners (see `DESIGN.md`, which lists what chang
   the POW Gym). Every one of the 13 hometowns is a start pad somewhere in town, and only your own lets you in (your bed and TV are there).
   A small map in the corner shows the town round you; neighbours from home hang about and have tips; traffic, a sky tram, drones and a
   blimp go over.
+- **The main event is earned.** From week five, Genesis Mania's main event stays off until you are a contender (power, outdoor-ring
+  practice and badges make your rating, shown in the quest box). Then the top contender calls you out; accept, and the tickets sell for
+  $DUN while billboards and flyers go up all over town. Every match before it is wrestled at the outdoor rings; the arena is for the main
+  event.
+- **The walkout.** You walk yourself out to every Road match: hold the stick to walk down, hit the beat with Strike (flex), Grapple
+  (point) or Special (stop and dance). Style pumps the crowd into the match, and 500 earns **CAT WALK**.
+- **Mt. WAGMI.** A real hill with a switchback trail up to the huge WAGMI letters: three climbs, one a day (carry a gold block, drag
+  three great chains with Grapple, race six checkmarks), each raising a stat.
+- **The Underground.** Stairs down in the Undercity to a metro station; the train goes to any district.
+- **Guidance.** The quest box lists the places worth going, numbered (number keys or a tap heads there), and the way to the next one
+  glows on the small map. The live feed and the stats fold away by their titles. Dance anywhere in town with L; a mirror ball over the
+  Dance Studio shows where it is.
+- **Outfits.** No old-school ring gear: the roster wears futuristic gear, bio-tech armour, robot parts, high fashion, streetwear and
+  samurai armour.
 - **Three parks.** Hodl Park's ring of stones for meditation (three calm meditations a day for six days earns **Flow State**: a shield
   you can raise once a match, when down or behind, that stands you up and turns the fight); the **Sparring Grounds**, three practice
   rings out in the open where you can spar with someone from home once a day for experience (no Clout, money or belts); and the **Hover
@@ -46,17 +61,19 @@ and milestone is a draft for the owners (see `DESIGN.md`, which lists what chang
 ## Controls
 
 Move with the arrows or WASD (north is up, as on the map). In town: **J** (or Space, Enter) uses what is in front of you, **K** steps on
-or off the hoverboard, **G** (or tapping the hint at the foot) rides you to the next place to go, and tapping a spot on the small map walks
-you to the door nearest it. In a match: **Strike** J (or Z, Space), **Grapple** K (or X), **Special** L (or C). Number keys 1 to 9 pick a
+or off the hoverboard (it stays on once you ride, and is back under your feet when you step outside), **L** dances, **G** (or tapping the
+hint at the foot) rides you to the next place to go, a number key heads for that place in the quest box, and tapping a spot on the small
+map walks you to the door nearest it. On a walkout the stick walks and the three buttons strike poses on the beat; on a climb the stick
+goes up or down the trail and Grapple heaves the chains. In a match: **Strike** J (or Z, Space), **Grapple** K (or X), **Special** L (or C). Number keys 1 to 9 pick a
 card's answers. Enter skips an entrance or fate's reveal, Escape goes back, P pauses, M and N turn the music and effects off and on. A
 gamepad's stick and pad move, A strikes, B grapples, X and Y are Special, Start pauses. A stick and buttons are on screen on every device.
 
-## Milestones (36, every one decided by replaying the run)
+## Milestones (37, every one decided by replaying the run)
 
-Road (32): The Golden Invite, Finisher!, Tap Out, Kick Out at Two, Reversal, High-Flyer, Perfect Drill, Every Gym, Tag Champs, Mythic Art,
+Road (33): The Golden Invite, Finisher!, Tap Out, Kick Out at Two, Reversal, High-Flyer, Perfect Drill, Every Gym, Tag Champs, Mythic Art,
 Cold Storage, Rug Exposed, Inspection Passed, Enforcers Beaten, Gas Fee Champion, Genesis Champion, Three Belts, Ten Times on Yourself,
 Back from Zero, Called It, Untouchable, Quick Win, Iron-Node Hat Trick, Legacy 2,500, Legacy 5,000, Moon Shot, Laid to Rest, Dance Master,
-Signature Moves, Penthouse, Full Drip, Flow State. Exhibition (4): Exhibition Winner, Scramble Survivor, Cage Escape, Top of the Ladder. A
+Signature Moves, Penthouse, Full Drip, Flow State, CAT WALK. Exhibition (4): Exhibition Winner, Scramble Survivor, Cage Escape, Top of the Ladder. A
 milestone earned shows as a brilliant coin with confetti that flies into the counter in the corner (the flashy badges effect,
 `src/ui/badges.ts` and `medal.css`).
 
@@ -65,20 +82,24 @@ milestone earned shows as a brilliant coin with confetti that flies into the cou
 - `src/rules/`: the rules, a pure seeded state machine in whole numbers (millimetres, 30 ticks a second, eight directions): the roster
   (`fighters.ts`), the arena of three rings (`arena.ts`, `route.ts`), the Fate Gate (`fate.ts`), a match (`match/`: moves, throws by
   direction, pins, holds, Flow State, the fences, the feed and its power-ups, the computer's wrestling), the Road (`road/`: bookings,
-  drills, the Dance Studio, the stores and $DUN, meditation and Flow State, sparring, settling bets and milestones) and the exhibition.
+  drills, the Dance Studio, the stores and $DUN, meditation and Flow State, sparring, the WAGMI climbs, the walkout, the contender and
+  the main event's tickets, settling bets and milestones) and the exhibition.
   Both cabinets are combined behind one verifier (`index.ts`).
 - `src/world/`: the town as a map (`town-map.ts`: districts, fronts, start pads, where a walker can go), the way across it (`paths.ts`),
   its spots and rooms (`street.ts`) and walking (`walker.ts`). None of it is in the rules: walking decides nothing; going through a door
   makes the choice the Road records.
 - `src/session.ts`, `src/record.ts`: one run as the player plays it, and the run record its inputs make (packed, a letter a press).
 - `src/app.ts`, `src/app-live.ts`, `src/app-cards.ts`, `src/app-scene.ts`, `src/app-opening.ts`: the screens and what moves between them;
-  `src/app-explore.ts`, `src/app-route.ts`, `src/app-spots.ts`, `src/app-news.ts`: walking the town.
+  `src/app-explore.ts`, `src/app-route.ts`, `src/app-spots.ts`, `src/app-news.ts`, `src/app-doors.ts`, `src/app-goals.ts`,
+  `src/app-contender.ts`: walking the town, its doors, the guide and the call-out.
 - `src/ui/`: the page's panels (the HUD and its grappling tips, the select screen, the Fate Gate's grid, the Road's cards, the town's
   overlay and small map, the stat bars, the stores, the receipts, the world feed, the badges). Every word the page says lives once in
   `words.ts`, `feed-words.ts`, `town-words.ts` and `move-words.ts`.
 - `src/view/`: the Three.js show. `body/` builds every wrestler joint by joint (66 joints, each held inside its limits; fingers are rigid
-  segments so a fist closes cleanly) and animates them; `arena/` the rings, fences, pit, crowd, props and screens; `scenes/` the Fate Gate,
-  the town (its ground, fronts, start pads, parks, the Dance Studio, traffic), the stores and the homes; `opening.ts` the flight;
+  segments so a fist closes cleanly), dresses them (`styles.ts`, `style-tech.ts`, `style-wear.ts`) and animates them; `arena/` the rings,
+  fences, pit, crowd, props and screens; `scenes/` the Fate Gate and its cave, the town (its ground, fronts, start pads, parks, the Dance
+  Studio, traffic, the billboards), Mt. WAGMI, the Underground, the stores and the homes; `walkout.ts`, `climbing.ts`, `gate-shots.ts`
+  the walkout, the climbs and the gate on screen; `opening.ts` the flight;
   `vhs.ts` the TAPE-369 tapes on every TV; `entrance.ts` and `vehicles.ts` the entrances; `stage.ts` the renderer and its oil-paint pass.
 - `src/roster/`: each wrestler's look, words and theme. `src/audio.ts`: the sound as data.
 - `src/replay.ts`, `src/sample-run.ts`: the verifier the platform replays; the manifest (`configs/games/ww3.ts`) pins its digest.
@@ -94,7 +115,8 @@ tick that goes backwards, a choice not on offer) is refused with a reason rather
 
 `pnpm --filter @game/ww3 test:unit`, `test:integration`, `test:coverage`. Bots play the Road and the exhibition on many seeds until every
 milestone is earned (one meditates its way to Flow State), and every bot run replays to the same milestones. The app tests walk the town
-as a player does: tapping the map across town, a store's counter, a spar, six days of meditation, and a whole Road from gym to gym. The view is built and played in jsdom with a 2D context that draws
+as a player does: tapping the map across town, a store's counter, a spar, six days of meditation, a walkout, and a whole Road from gym to
+gym. The bots walk out on the beat for CAT WALK, climb Mt. WAGMI and spar until the top contender calls them out. The view is built and played in jsdom with a 2D context that draws
 nothing (and once in node with no document at all); the WebGL stage itself (`src/view/stage.ts`) needs a real graphics context, so it is
 left out of the coverage report and looked at in Chromium through the preview instead. The integration tests run the bundled page against
 a simulated platform, where it says it cannot draw in 3D and stays playable.

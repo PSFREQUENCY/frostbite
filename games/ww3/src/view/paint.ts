@@ -76,7 +76,8 @@ void main() {
   vec2 centred = vUv - 0.5;
   painted *= 1.0 - dot(centred, centred) * 0.85;
   painted += (hash(gl_FragCoord.xy + time) - 0.5) * 0.025;
-  painted = mix(painted, flashColour, clamp(flash, 0.0, 1.0) * 0.55);
+  // A flash up to 1 tints the picture; past 1 (fate's light) it whites it out entirely.
+  painted = mix(painted, flashColour, clamp(flash, 0.0, 1.0) * 0.55 + clamp(flash - 1.0, 0.0, 1.0) * 0.45);
   gl_FragColor = vec4(clamp(painted, 0.0, 1.0), 1.0);
 }`,
   name: "WW3OilPaint",

@@ -133,10 +133,17 @@ export function opponents(
 }
 
 // A number key picks that answer on the card on screen (as in Degen Dungeon); true if it was a number.
-export function answerByNumber(ui: HTMLElement, name: string): boolean {
+export function answerByNumber(
+  ui: HTMLElement,
+  name: string,
+  go?: (n: number) => void,
+): boolean {
   if (!/^[1-9]$/.test(name)) return false;
-  ui.querySelectorAll<HTMLButtonElement>(".card .actions button")[
-    Number(name) - 1
-  ]?.click();
+  const answer = ui.querySelectorAll<HTMLButtonElement>(
+    ".card .actions button",
+  )[Number(name) - 1];
+  // With no card's answer to pick, a number heads for that place in the quest box.
+  if (answer === undefined) go?.(Number(name));
+  else answer.click();
   return true;
 }

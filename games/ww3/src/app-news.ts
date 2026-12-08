@@ -1,35 +1,59 @@
-import { daysLine } from "./app-spots.ts";
+import { daysLine, homeOf } from "./app-spots.ts";
+import { homeNames, roster } from "./roster/index.ts";
+import { homes } from "./rules/fighter-types.ts";
 import { calmFrom, flowDays } from "./rules/road/flow.ts";
+import { climbStat } from "./rules/road/climb.ts";
 import { sparXp } from "./rules/road/spar.ts";
-import type { RoadState } from "./rules/road/types.ts";
-import type { Overlay } from "./ui/explore.ts";
-import { statWords, townWords } from "./ui/town-words.ts";
+import { phase, type RoadState } from "./rules/road/types.ts";
+import { ratingLine } from "./ui/contender.ts";
+import { rankOf, type Overlay } from "./ui/explore.ts";
+import { statWords, townWords, weekBeats } from "./ui/town-words.ts";
+import { words } from "./ui/words.ts";
 
 // What the town says once something is over, as a banner: how a meditation went (calm or restless, and the days so far), how a spar
-// went (won or a good one, and the experience it gave), and a new day after a night's sleep (the Flow streak kept or lost, or Flow
+// went (won or a good one, and the experience it gave), how a WAGMI climb went (made, and the stat it raised, or out of time), and a new day after a night's sleep (the Flow streak kept or lost, or Flow
 // State earned).
 
 export interface News {
   // Note that a meditation is on, or a spar from `xp` experience.
   meditating(): void;
   sparring(xp: number): void;
+  // Note that a climb is on, from `summit` climbs made.
+  climbing(summit: number): void;
   // Banners for whatever has finished since, on a walking screen of the Road.
   after(now: RoadState): void;
   reset(): void;
 }
 
-export function createNews(overlay: Overlay): News {
+export function createNews(overlay: Overlay, done: () => void): News {
   let day = 1;
   let meditating = false;
   let sparFrom = -1;
+  let climbFrom = -1;
+  const climbed = (now: RoadState): void => {
+    if (climbFrom < 0 || now.drill === null) return;
+    done();
+    const stat = climbStat[climbFrom] ?? 0;
+    overlay.banner(
+      now.summit > climbFrom ? townWords.climbMade : townWords.climbMissed,
+      now.summit > climbFrom
+        ? `+1 ${words.stats[stat] ?? ""} · ${String(now.summit)}/3`
+        : `${String(now.summit)}/3`,
+      3,
+    );
+    climbFrom = -1;
+  };
   return {
     after(now) {
-      if (meditating && now.drill !== null)
+      climbed(now);
+      if (meditating && now.drill !== null) {
         overlay.banner(
           calmFrom(now.drill) ? townWords.calm : townWords.restless,
           daysLine(now),
           3,
         );
+        done();
+      }
       meditating = false;
       if (sparFrom >= 0 && !now.sparring) {
         const gained = now.xp - sparFrom;
@@ -53,6 +77,9 @@ export function createNews(overlay: Overlay): News {
           3,
         );
     },
+    climbing(summit) {
+      climbFrom = summit;
+    },
     meditating() {
       meditating = true;
     },
@@ -60,9 +87,37 @@ export function createNews(overlay: Overlay): News {
       day = 1;
       meditating = false;
       sparFrom = -1;
+      climbFrom = -1;
     },
     sparring(xp) {
       sparFrom = xp;
     },
   };
+}
+
+// The banner for a new week: the arrival in town on the first, the week's beat after.
+export function weekBanner(overlay: Overlay, now: RoadState): void {
+  const me = roster[now.fighter]?.name ?? "";
+  const town = homeNames[homes[homeOf(now)] ?? ""] ?? "";
+  if (now.week === 1)
+    overlay.banner(rankOf(now), `${me} ${townWords.arrives} ${town}`, 5);
+  else overlay.banner(words.week(now.week), weekBeats[now.week - 1] ?? "", 4);
+}
+
+// The quest box: the week and its beat, the rank, what the week asks, and the days so far.
+export function questOf(overlay: Overlay, now: RoadState): void {
+  overlay.quest(
+    `${words.week(Math.max(1, now.week))} · ${weekBeats[Math.max(0, now.week - 1)] ?? ""}`,
+    rankOf(now),
+    now.phase === phase.gym
+      ? townWords.gymOnly
+      : now.week >= 5 && now.contender === 0
+        ? ratingLine(now)
+        : now.week >= 5
+          ? townWords.genesis
+          : now.week === 4
+            ? townWords.inspect
+            : townWords.train,
+    daysLine(now),
+  );
 }

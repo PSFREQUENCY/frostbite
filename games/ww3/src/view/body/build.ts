@@ -18,6 +18,7 @@ import type { Frame } from "./frame.ts";
 import { at, joints } from "./joints.ts";
 import { createKit } from "./kit.ts";
 import { outfitOf } from "./outfit.ts";
+import { restyled, styleFor } from "./styles.ts";
 import { buildOf, dressOf, type Build, type Dress } from "./palette.ts";
 import { regions } from "./shape.ts";
 import { statureOf, type Stature } from "./stature.ts";
@@ -91,7 +92,8 @@ function piecesMesh(
 
 export function createBody(wrestler: Wrestler, options: BodyOptions): Body {
   const { detail } = options;
-  const { look } = wrestler;
+  const style = styleFor(wrestler.look, wrestler.fighter.index);
+  const look = restyled(wrestler.look, style);
   const base = baseFor(look.species, detail);
   const { frame } = base;
   const dress = dressOf(look);
@@ -138,6 +140,7 @@ export function createBody(wrestler: Wrestler, options: BodyOptions): Body {
     dress,
     look,
     plan: base.plan,
+    style,
   });
   const pieces = piecesMesh(kit.pieces, skeleton, group, piecesInk);
   const held = outfit.carries

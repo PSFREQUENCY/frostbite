@@ -19,9 +19,8 @@ import { createPicker, type Picker } from "./ui/select.ts";
 import { words } from "./ui/words.ts";
 
 // The game's screens and what moves between them: the opening's flight to the Fate Gate (where a Road begins), the menu, the select
-// screen and fate's reveal, the exhibition's setup, the run (its walkable hometown, entrances, matches, drills and the Road's cards, in
-// `app-live.ts`), and the card after a run. It owns the run's session; the page (`main.ts`) joins it to the platform, the sound and the
-// frame.
+// screen and fate's reveal, the exhibition's setup, the run (in `app-live.ts`), and the card after a run. It owns the run's session;
+// the page (`main.ts`) joins it to the platform, the sound and the frame.
 
 export type { AppOptions } from "./app-live.ts";
 
@@ -179,6 +178,7 @@ export function createApp(options: AppOptions): App {
       } else if (shared.screen === "gate" && gate !== null) {
         const shown = gate;
         draw("gate", () => shown.root);
+        shown.place(show?.gateSpots() ?? []);
         show?.set({
           bling: options.bling(browsed),
           fighter: browsed,
@@ -256,7 +256,7 @@ export function createApp(options: AppOptions): App {
       options.controls(shared.mode);
     },
     key(name) {
-      if (answerByNumber(ui, name)) return;
+      if (answerByNumber(ui, name, runner.explorer.go)) return;
       if (shared.screen === "opening") openGate();
       else if (
         shared.screen === "run" &&
@@ -281,6 +281,7 @@ export function createApp(options: AppOptions): App {
       if (shared.screen === "run" && shared.mode === "walk") {
         if (button === 0) runner.explorer.use();
         else if (button === 1) runner.explorer.board();
+        else runner.explorer.dance(clock);
         return;
       }
       if (shared.screen === "entrance") {

@@ -9,6 +9,8 @@ export const phase = {
   gym: 3,
   inspect: 2,
   match: 9,
+  climb: 15,
+  walkout: 16,
   meditate: 14,
   over: 12,
   picks: 7,
@@ -116,6 +118,15 @@ export interface RoadState {
   // The day of the last spar at the Sparring Grounds (0 before any), and whether one is on now.
   sparred: number;
   sparring: boolean;
+  // Practice at the outdoor rings: two for each spar won, one for each lost.
+  practice: number;
+  // The WAGMI mountain: the climbs made (0 to 3) and the day of the last try (0 before any).
+  summit: number;
+  climbed: number;
+  // The best walkout's style (CAT WALK at 500), whether the main event's fight is made (1), and what its tickets sold for.
+  catwalk: number;
+  contender: number;
+  tickets: number;
   // Milestone flags, as bits (see milestones.ts), and the score once the Road is over.
   flags: number;
   score: number;

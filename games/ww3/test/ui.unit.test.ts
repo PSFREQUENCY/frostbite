@@ -239,7 +239,9 @@ describe("the Road's card", () => {
         now === phase.select ||
         now === phase.match ||
         now === phase.drill ||
-        now === phase.meditate
+        now === phase.meditate ||
+        now === phase.climb ||
+        now === phase.walkout
       )
         continue;
       expect(made?.classList.contains("low")).toBe(true);

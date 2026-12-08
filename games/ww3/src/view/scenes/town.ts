@@ -16,7 +16,9 @@ import { pick } from "../../world/pick.ts";
 import { createFolk, type Path } from "../folk.ts";
 import type { Tape } from "../vhs.ts";
 import { createSpire, faceIn, neonSign } from "./architecture.ts";
-import { doorLamps, shuttlePad, storeFront } from "./fronts.ts";
+import { doorLamps, gateFront, shuttlePad, storeFront } from "./fronts.ts";
+import { createBillboards } from "./billboards.ts";
+import { createMountain, type Mountain } from "./mountain.ts";
 import { studioFront } from "./dance-studio.ts";
 import { createHoverPark } from "./hover-park.ts";
 import { createPark, createTrees, townTrees } from "./nature.ts";
@@ -58,6 +60,10 @@ export interface Town {
   light(lit: readonly number[]): void;
   // Where the player is, so the spire never stands between them and the camera.
   near(x: number, z: number): void;
+  // The WAGMI mountain over the town, where the climbs happen.
+  readonly mountain: Mountain;
+  // The main event's posters, once the fight is made (the player and the top contender), or none.
+  fight(pair: readonly [number, number] | null): void;
   update(time: number): void;
 }
 
@@ -128,7 +134,17 @@ export function createTown(tapes: readonly Tape[]): Town {
   const folk = createFolk(walks, 5);
   const trees = createTrees(townTrees(), 2);
   const traffic = createTraffic();
-  group.add(ground.group, spire.group, folk.mesh, trees.group, traffic.group);
+  const mountain = createMountain();
+  const billboards = createBillboards();
+  group.add(
+    mountain.group,
+    billboards.group,
+    ground.group,
+    spire.group,
+    folk.mesh,
+    trees.group,
+    traffic.group,
+  );
   const moving: { update(time: number): void }[] = [
     ground,
     spire,
@@ -176,6 +192,9 @@ export function createTown(tapes: readonly Tape[]): Town {
       const studio = studioFront(at, pick(paints, at));
       group.add(studio.group, doorLamps(at));
       moving.push(studio);
+    } else if (front.kind === "trail" || front.kind === "metro") {
+      const down = front.kind === "metro";
+      group.add(gateFront(at, down ? "#3fb4e8" : "#f2c74a", down));
     } else if (front.kind === "shuttle") {
       const pad = shuttlePad(at);
       group.add(pad.group);
@@ -209,6 +228,8 @@ export function createTown(tapes: readonly Tape[]): Town {
         beacon.visible = lit.includes(at);
       });
     },
+    fight: billboards.show,
+    mountain,
     near(x, z) {
       spire.group.visible = !(Math.abs(x) < 6 && z < 0 && z > -15);
     },

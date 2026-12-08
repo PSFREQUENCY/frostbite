@@ -18,8 +18,7 @@ import {
   type Saved,
 } from "./progress.ts";
 import { roster } from "./roster/index.ts";
-import { exhibitionMilestoneBits } from "./rules/exhibition.ts";
-import { roadMilestones } from "./rules/road/flags.ts";
+import { milestoneIds } from "./rules/road/flags.ts";
 import { createStats } from "./ui/stats.ts";
 import { createBadges } from "./ui/badges.ts";
 import { createHud } from "./ui/hud.ts";
@@ -64,10 +63,7 @@ const money = element("money", "p");
 const receipt = element("receipt", "aside");
 const crack = element("crack", "div");
 const world = createWorldFeed(element("world", "aside"), Math.random);
-const badges = createBadges(
-  arena,
-  roadMilestones.length + Object.keys(exhibitionMilestoneBits).length,
-);
+const badges = createBadges(arena, milestoneIds.length);
 
 let play: PlatformPlay | null = null;
 let saved: Saved = freshSave;

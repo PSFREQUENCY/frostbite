@@ -62,14 +62,16 @@ export function createRig(camera: PerspectiveCamera): Rig {
             .multiplyScalar(around.length)
             .add(you)
             .divideScalar(around.length + 1);
-        const distance = Math.min(16, Math.max(7.4, 6.4 + spread * 1.4));
-        wantLook.set(centre.x, 0.9, centre.z - 0.6);
+        // Far enough back to keep everyone in frame (across all three rings if need be: the player's weight pulls the middle toward
+        // them, so a quarter more), and high enough that the near ring's ropes and posts never stand between the camera and the fight.
+        const distance = Math.min(34, Math.max(8.2, 6.6 + spread * 1.25 * 1.7));
+        wantLook.set(centre.x, 0.8, centre.z - 0.4);
         wantPosition.set(
-          centre.x + Math.sin(time * 0.21) * 1.6,
-          2.8 + distance * 0.42,
-          centre.z + distance * 0.8,
+          centre.x + Math.sin(time * 0.21) * 1.2,
+          2.6 + distance * 0.56,
+          centre.z + distance * 0.76,
         );
-        wantFov = 36;
+        wantFov = 38;
         rate = 3.4;
       } else if (shot.kind === "entrance") {
         wantLook.copy(shot.at).add(new Vector3(0, 1.2, 0));

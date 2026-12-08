@@ -5,6 +5,9 @@ import { ringCentres } from "./arena/layout.ts";
 import type { Act } from "./body/animate.ts";
 import type { Shot } from "./camera.ts";
 import { danceAt } from "./dances.ts";
+import { climbing } from "./climbing.ts";
+import { atTheGate } from "./gate-shots.ts";
+import { walkingOut } from "./walkout.ts";
 import { placeLocals, type Local, type Solo } from "./locals.ts";
 import { openingShot } from "./opening.ts";
 import type { Stroll } from "./scene3.ts";
@@ -23,6 +26,7 @@ export interface Sets {
   readonly stores: Stores;
   readonly studio: { update(time: number): void };
   readonly town: Town;
+  readonly under: { update(time: number): void };
 }
 
 export type { Local, Solo } from "./locals.ts";
@@ -53,19 +57,30 @@ function arrivalShot(walker: Stroll, since: number): Shot {
 }
 
 // The walker in place, and the camera following them from overhead: higher on the street, closer indoors.
-function strolling(walker: Stroll, place: Place, indoors: boolean): Shot {
+function strolling(
+  walker: Stroll,
+  place: Place,
+  indoors: boolean,
+  time: number,
+): Shot {
+  const dance =
+    walker.dance === undefined
+      ? null
+      : danceAt(walker.dance.id, time - walker.dance.started);
   place(
-    walker.sitting === true
-      ? { pose: "meditate", snap: 0.5 }
-      : walker.board === true
-        ? // On the hoverboard: a rider's crouch, legs still (gait -1), carried a hand's width up.
-          { gait: -1, lift: 0.24, pose: "ride", snap: 0.6 }
-        : walker.moving
-          ? { gait: 1, pose: "stand" }
-          : { pose: "stand" },
-    walker.x,
+    dance !== null
+      ? dance.act
+      : walker.sitting === true
+        ? { pose: "meditate", snap: 0.5 }
+        : walker.board === true
+          ? // On the hoverboard: a rider's crouch, legs still (gait -1), carried a hand's width up.
+            { gait: -1, lift: 0.24, pose: "ride", snap: 0.6 }
+          : walker.moving
+            ? { gait: 1, pose: "stand" }
+            : { pose: "stand" },
+    walker.x + (dance?.shift ?? 0),
     walker.z,
-    0,
+    dance?.turn ?? 0,
     walker.yaw,
   );
   const lead = walker.moving ? 1.1 : 0.3;
@@ -107,28 +122,12 @@ export function soloShot(
         Math.sin(time * 0.5) * 0.5,
       );
       return { at: new Vector3(ringX, 0, ringZ), kind: "close", turn: 0 };
-    case "gate": {
-      const open = now.opened < 0 ? 0 : Math.min(1, (time - now.opened) / 1.6);
-      sets.gate.update(time, now.hover, open);
-      // Nobody stands at the gate until fate has chosen; then they walk out of its light.
-      if (now.opened >= 0) {
-        const walk = Math.min(1, Math.max(0, (time - now.opened - 1.4) / 1.8));
-        place(
-          walk < 1 ? { gait: 1, pose: "stand" } : { pose: "flex" },
-          0,
-          -4.2 + walk * 4.7,
-        );
-      }
-      return {
-        at: new Vector3(0, 5.6, -2.6),
-        back: 16.6,
-        kind: "wide",
-        up: -3.4,
-      };
-    }
+    case "gate":
+      return atTheGate(now, sets.gate, place, time);
     case "town": {
       sets.town.set(now.home);
       sets.town.light(now.lit ?? []);
+      sets.town.fight(now.fight ?? null);
       sets.town.update(time);
       const walker = now.walker ?? {
         look: -Math.PI / 2,
@@ -138,14 +137,16 @@ export function soloShot(
         z: doorAt(0)[1],
       };
       sets.town.near(walker.x, walker.z);
-      const shot = strolling(walker, place, false);
+      sets.town.mountain.climb(-1, 0, 0);
+      const shot = strolling(walker, place, false, time);
       const since = time - (now.arrived ?? -99);
       return since < arrival ? arrivalShot(walker, since) : shot;
     }
     case "store":
       sets.stores.set(now.store);
       sets.stores.update(time);
-      if (now.walker !== undefined) return strolling(now.walker, place, true);
+      if (now.walker !== undefined)
+        return strolling(now.walker, place, true, time);
       place(
         { mix: breathe(0.6), next: "point", pose: "stand" },
         -1.2,
@@ -155,7 +156,8 @@ export function soloShot(
       return { at: new Vector3(0, 1.6, -1), back: 8.4, kind: "wide", up: 0.9 };
     case "home":
       sets.home.set(now.tier);
-      if (now.walker !== undefined) return strolling(now.walker, place, true);
+      if (now.walker !== undefined)
+        return strolling(now.walker, place, true, time);
       place(
         { mix: breathe(0.7), next: "flex", pose: "stand" },
         -1.8,
@@ -168,6 +170,21 @@ export function soloShot(
         kind: "wide",
         up: 0.5,
       };
+    case "under":
+      sets.under.update(time);
+      if (now.walker !== undefined) {
+        // The station is wider than a room: the camera stands further back and higher, to see the train.
+        const shot = strolling(now.walker, place, true, time);
+        return shot.kind === "follow"
+          ? { ...shot, back: shot.back * 1.7, up: shot.up * 1.5 }
+          : shot;
+      }
+      place({ pose: "stand" }, 0, 3.8, 0, Math.PI);
+      return { at: new Vector3(0, 1.4, 0), back: 7, kind: "wide", up: 1 };
+    case "climb":
+      return climbing(now, sets.town, place, time);
+    case "walkout":
+      return walkingOut(now, place, time);
     case "studio": {
       // In the Dance Studio, on its light-up square, the teacher dancing the same steps alongside.
       sets.studio.update(time);

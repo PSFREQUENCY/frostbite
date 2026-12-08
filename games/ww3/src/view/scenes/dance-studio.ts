@@ -1,6 +1,7 @@
 import {
   CapsuleGeometry,
   Color,
+  ConeGeometry,
   CylinderGeometry,
   DoubleSide,
   Group,
@@ -144,6 +145,19 @@ export function studioFront(
     return one;
   });
   place(room, angle, court.face + 2.6, 0);
+  // The beacon that says where the studio is from anywhere in town: a great mirror ball turning high over it, in a cone of pink light.
+  const beacon = discoBall(1.6);
+  place(beacon, angle, court.face + 2.6, 15);
+  const beam = new Mesh(
+    new ConeGeometry(4, 12, 24, 1, true),
+    new MeshBasicMaterial({
+      color: "#ff7ab0",
+      opacity: 0.12,
+      transparent: true,
+      depthWrite: false,
+    }),
+  );
+  place(beam, angle, court.face + 2.6, 8.4);
   group.add(
     tower(
       Math.cos(angle) * (court.face + 9),
@@ -158,6 +172,7 @@ export function studioFront(
     update(time) {
       tiles.update(time);
       ball.rotation.y = time * 0.8;
+      beacon.rotation.y = -time * 0.5;
       crew.forEach((one, index) => one.dance(time + index * 0.35));
     },
   };

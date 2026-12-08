@@ -44,6 +44,8 @@ export function startSpar(road: RoadState, seed: number): string | null {
 // The end of a spar: the experience, and back to the town.
 export function endSpar(road: RoadState, match: MatchState): void {
   road.xp += match.winner === 0 ? sparXp.won : sparXp.lost;
+  // Practice at the outdoor rings counts toward contention: two for a win, one for a good go.
+  road.practice += match.winner === 0 ? 2 : 1;
   road.sparring = false;
   road.match = null;
   road.phase = road.resume === phase.shop ? phase.shop : phase.story;

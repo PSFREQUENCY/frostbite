@@ -12,6 +12,10 @@ export interface Stroll {
   readonly sitting?: boolean;
   // Riding the hoverboard.
   readonly board?: boolean;
+  // Dancing where they stand: which dance, and since when (seconds).
+  readonly dance?: { readonly id: number; readonly started: number };
+  // The way to where they are heading, glowing on the ground.
+  readonly trail?: readonly (readonly [number, number])[];
 }
 
 // What the show can be asked to put on screen: nothing; the opening's flight over the town to the Fate Gate (from `started` seconds into
@@ -42,6 +46,8 @@ export type Scene3 =
       readonly lit?: readonly number[];
       // When the player arrived in town (seconds), for the flight down to their start pad.
       readonly arrived?: number;
+      // Once the main event is made: the player and the top contender, on every billboard.
+      readonly fight?: readonly [number, number];
     }
   | {
       readonly kind: "store";
@@ -58,11 +64,41 @@ export type Scene3 =
       readonly walker?: Stroll;
     }
   | {
+      // Down in the Underground's metro station.
+      readonly kind: "under";
+      readonly fighter: number;
+      readonly bling: number;
+      readonly walker?: Stroll;
+    }
+  | {
+      // Climbing the WAGMI mountain: which climb, how far along the trail (0 to 2000), and the time it started.
+      readonly kind: "climb";
+      readonly fighter: number;
+      readonly bling: number;
+      readonly stage: number;
+      readonly at: number;
+      readonly made: number;
+      readonly started: number;
+    }
+  | {
       readonly kind: "studio";
       readonly fighter: number;
       readonly bling: number;
       readonly dance: number;
       readonly started: number;
+    }
+  // The walkout before a match on the Road: `at` the way down (0 to 1000), walking now or not, the last move on the beat and when, and
+  // whether it was a dance; in the park before the main event is made (outdoors), in the arena for it.
+  | {
+      readonly kind: "walkout";
+      readonly fighter: number;
+      readonly bling: number;
+      readonly at: number;
+      readonly walking: boolean;
+      readonly move: number;
+      readonly moved: number;
+      readonly dancing: boolean;
+      readonly outdoors: boolean;
     }
   | {
       readonly kind: "entrance";

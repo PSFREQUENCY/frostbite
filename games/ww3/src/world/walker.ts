@@ -30,8 +30,11 @@ export const boardSpeed = 10;
 
 // Which way the camera looks from behind the walker (an angle in the ground plane: x is cos, z is sin): always north.
 export const north = -Math.PI / 2;
+// The board is for the town: indoors everyone walks, and the board is back under their feet when they step outside.
+export const riding = (walker: Walker): boolean =>
+  walker.board && walker.where === "town";
 const paceOf = (walker: Walker, dt: number): number =>
-  (walker.board ? boardSpeed : walkSpeed) * Math.min(dt, 0.25);
+  (riding(walker) ? boardSpeed : walkSpeed) * Math.min(dt, 0.25);
 
 // Moves the walker by (dx, dz) as far as the place allows: in town, along whichever of the two directions stays on the map.
 function stepBy(walker: Walker, dx: number, dz: number): void {

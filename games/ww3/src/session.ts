@@ -136,7 +136,9 @@ export function createSession(options: SessionOptions): Session {
           !road.ended &&
           (road.phase === phase.drill ||
             road.phase === phase.match ||
-            road.phase === phase.meditate)
+            road.phase === phase.meditate ||
+            road.phase === phase.climb ||
+            road.phase === phase.walkout)
         );
       return (
         exhibition !== null &&

@@ -2,6 +2,7 @@ import { fighterAt } from "../rules/fighters.ts";
 import { level } from "../rules/road/settle.ts";
 import type { RoadState } from "../rules/road/types.ts";
 import { el } from "./dom.ts";
+import { foldable } from "./fold.ts";
 import { statWords } from "./town-words.ts";
 import { words } from "./words.ts";
 
@@ -91,7 +92,9 @@ export function createStats(
 ): StatsPanel {
   const root = el("section", "stats-panel");
   root.setAttribute("aria-label", statWords.title);
-  root.append(el("p", "stats-title", statWords.title));
+  const title = foldable(root, statWords.title);
+  title.classList.add("stats-title");
+  root.append(title);
   root.hidden = true;
   const parts: { row: HTMLElement; gauge: HTMLElement; value: HTMLElement }[] =
     [];

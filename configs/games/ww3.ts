@@ -21,11 +21,12 @@ const once = (
   }) as const;
 
 // WW3: Crypto Championship Wrestling. Every name, title and line here is a draft for the owners. A milestone's id is one the game's code asks
-// the platform to unlock, decided by replaying the run: thirty-two on the Road (bits of its flags) and four in the exhibition.
+// the platform to unlock, decided by replaying the run: thirty-three on the Road (thirty-two bits of its flags, and CAT WALK from its best
+// walkout) and four in the exhibition.
 export const ww3Game = defineGame({
   capabilities: ["milestone:claim", "run:submit"],
   description:
-    "A toon wrestling RPG of 256 crypto-parody wrestlers, from 3 ft critters to 6 ft giants. Let the 21-symbol Fate Gate pick your wrestler (or choose), start as a newbie at your hometown's pad in a town of six districts, and take the Road to the Main Event at Genesis Mania: walk or ride a hoverboard across town, train in four gyms, master 69 dances in the Dance Studio, spar in the park, meditate for Flow State, earn $DUN for gear and a better home, bet on yourself, and wrestle across three round rings joined by electric fences that short out. The big screens carry the live market: a pump drops green candles for the Moon Shot, a crash drops red candles and FUD tears, a world panic drops a coffin. Every milestone is checked by replaying your run.",
+    "A toon wrestling RPG of 256 crypto-parody wrestlers, from 3 ft critters to 6 ft giants, dressed in futuristic gear, bio-tech armour, robot parts, high fashion, streetwear and samurai plate. Let the 21-symbol Fate Gate in its cyber cave pick your wrestler (or choose), start as a newbie at your hometown's pad in a town of six districts, and earn your way to the Main Event at Genesis Mania: train in four gyms, master 69 dances in the Dance Studio, spar at the outdoor rings, climb Mt. WAGMI, meditate for Flow State, ride the metro, earn $DUN for gear and a better home, and walk yourself out to every match, dancing on the beat. Once your power and badges make you a contender, the top contender calls you out: accept, sell the tickets, and see the town papered with the fight. In the arena, three round rings are joined by electric fences that short out, and the big screens carry the live market. Every milestone is checked by replaying your run.",
   id: "ww3",
   launch: { mode: "embedded" },
   milestones: [
@@ -222,6 +223,12 @@ export const ww3Game = defineGame({
       "A shield of calm, ready for one match at a time.",
     ),
     once(
+      "cat-walk",
+      "CAT WALK",
+      "Walk yourself down to the ring on the Road with 500 style or more.",
+      "Poses on the beat, then stop and dance.",
+    ),
+    once(
       "exhibition-win",
       "Exhibition Winner",
       "Win an exhibition match.",
@@ -257,7 +264,7 @@ export const ww3Game = defineGame({
     replay: {
       id: "ww3",
       sha256:
-        "3f6d30acb823d9902ec5fa165f7591b0385860418d7f18adb2f1f48dedad8474",
+        "47a01e3566d6bd104e2ef02154260167b1a175b25b9f28e81f01f274ca8bec93",
       version: 1,
     },
   },

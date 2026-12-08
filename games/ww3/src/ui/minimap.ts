@@ -25,6 +25,8 @@ export interface Minimap {
     yaw: number,
     lit: readonly number[],
     time: number,
+    // The way to where the player is heading, glowing on the map.
+    path?: readonly (readonly [number, number])[],
   ): void;
 }
 
@@ -50,7 +52,7 @@ const icons: Readonly<Record<Front["kind"], readonly string[]>> = {
     "🏭",
     "🏨",
     "🏙",
-    "🚇",
+    "🕳",
     "🏝",
     "⛵",
     "🌵",
@@ -61,8 +63,10 @@ const icons: Readonly<Record<Front["kind"], readonly string[]>> = {
     "📣",
   ],
   park: ["🌳", "🤼", "🛹"],
+  metro: ["🚇"],
   shuttle: ["🚀"],
   store: ["☕", "🕹", "💎", "📼", "🔑"],
+  trail: ["⛰"],
 };
 // Downtown, the Strip, the Waterfront, the Parkland, the Farmland and the Undercity.
 const districtTints = [
@@ -76,9 +80,11 @@ const districtTints = [
 const tints: Readonly<Record<Front["kind"], string>> = {
   gym: "#8a3a3a",
   home: "#8a6a2a",
+  metro: "#2a5a8a",
   park: "#2f7a36",
   shuttle: "#1f6a7a",
   store: "#5a3a8a",
+  trail: "#7a5a3a",
 };
 
 export function createMinimap(): Minimap {
@@ -89,7 +95,7 @@ export function createMinimap(): Minimap {
   root.setAttribute("aria-hidden", "true");
   const ink = root.getContext("2d");
   return {
-    draw(where, x, z, yaw, lit, time) {
+    draw(where, x, z, yaw, lit, time, path = []) {
       if (ink === null) return;
       ink.clearRect(0, 0, size, size);
       ink.fillStyle = "rgba(18, 8, 43, 0.85)";
@@ -154,6 +160,17 @@ export function createMinimap(): Minimap {
           }
           ink.fillText(icons[front.kind][front.which] ?? "🏠", ax(dx), az(dz));
         });
+        if (path.length > 0) {
+          ink.strokeStyle = `rgba(242, 199, 74, ${String(0.55 + pulse * 0.45)})`;
+          ink.lineWidth = 3;
+          ink.setLineDash([5, 4]);
+          ink.lineDashOffset = -time * 14;
+          ink.beginPath();
+          ink.moveTo(ax(x), az(z));
+          for (const [px, pz] of path) ink.lineTo(ax(px), az(pz));
+          ink.stroke();
+          ink.setLineDash([]);
+        }
         ink.fillStyle = "#efe3c8";
         for (const [nx, nz] of neighbourSpots) {
           ink.beginPath();

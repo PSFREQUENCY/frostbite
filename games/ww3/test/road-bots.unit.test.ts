@@ -1,7 +1,7 @@
 import { replayRecord } from "@frostbite/game-sdk/replay";
 import { describe, expect, it } from "vitest";
 
-import { roadMilestones } from "../src/rules/road/flags.ts";
+import { catWalk, roadMilestones } from "../src/rules/road/flags.ts";
 import { ww3Rules } from "../src/rules/index.ts";
 import { playRoad, type RoadPlan } from "./support/road-bot.ts";
 
@@ -69,6 +69,8 @@ const plans: readonly RoadPlan[] = [
   },
 ];
 
+const every = [...roadMilestones, catWalk];
+
 describe("the Road, played through by bots", () => {
   it("earns every Road milestone between the plans, each run replaying to the same claims", () => {
     const earned = new Set<string>();
@@ -82,8 +84,7 @@ describe("the Road, played through by bots", () => {
     );
     for (const [seed, at] of runs) {
       const plan = plans[at];
-      if (plan === undefined || roadMilestones.every((id) => earned.has(id)))
-        continue;
+      if (plan === undefined || every.every((id) => earned.has(id))) continue;
       const played = playRoad(seed, plan);
       expect(played.state.ended).toBe(true);
       const replayed = replayRecord(ww3Rules, played.record);
@@ -97,7 +98,7 @@ describe("the Road, played through by bots", () => {
         `${String(seed)}/${String(at)}: ${played.record.claims.join(",")}`,
       );
     }
-    const missing = roadMilestones.filter((id) => !earned.has(id));
+    const missing = every.filter((id) => !earned.has(id));
     expect(missing, log.join("\n")).toEqual([]);
   }, 600_000);
 

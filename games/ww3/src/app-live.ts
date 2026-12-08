@@ -4,7 +4,7 @@ import type { EffectName } from "./audio.ts";
 import type { Hands } from "./controls.ts";
 import { roster } from "./roster/index.ts";
 import { noStick } from "./rules/constants.ts";
-import { phase, type RoadState } from "./rules/road/types.ts";
+import { type Drill, phase, type RoadState } from "./rules/road/types.ts";
 import type { Cabinet, Session } from "./session.ts";
 import type { Hud } from "./ui/hud.ts";
 import { beltsOn, blingOn, roadCard } from "./ui/road.ts";
@@ -74,6 +74,19 @@ export function createRunner(
   const { hud, show } = options;
   let lastStick = noStick;
   let entranceFor = -1;
+  let walkMoves = -1;
+  // The walkout's beat: the music starts as it opens, and each move that scores is heard and seen.
+  const walkedOut = (drill: Drill, fighter: number, time: number): void => {
+    if (drill.tick <= 1 && walkMoves !== 0) {
+      walkMoves = 0;
+      shared.lessonAt = time - 9;
+      options.music(fighter);
+    }
+    if (drill.code.length === walkMoves) return;
+    walkMoves = drill.code.length;
+    shared.lessonAt = time;
+    options.sfx("pick");
+  };
   let matchesSeen = 0;
   const explorer = createExplorer(options, shared);
   const live = (dt: number): void => {
@@ -105,11 +118,12 @@ export function createRunner(
     const match = running.match();
     // A spar at the Sparring Grounds starts straight away, with no entrance.
     const sparring = road?.sparring === true;
+    // An exhibition match opens on its entrance; on the Road the player walks themselves out instead.
     if (
       match !== null &&
       running.live() &&
       entranceFor !== matchesSeen &&
-      !sparring
+      road === null
     ) {
       entranceFor = matchesSeen;
       const me = match.wrestlers[0]?.fighter ?? 0;
@@ -146,12 +160,15 @@ export function createRunner(
           dances: dancesFor(fighters, road),
           kind: "match",
           match: now,
-          outdoors: sparring,
+          // Before the main event is made, the Road's matches are at the outdoor rings: the arena is for the main event.
+          outdoors: sparring || road?.contender === 0,
         });
         if (now.over) matchesSeen += 1;
       } else if (road?.drill !== null && road?.drill !== undefined) {
         hud.drill(road.drill, road.drill.gym);
-        if (road.drill.tick <= 1) shared.lessonAt = time;
+        if (road.phase === phase.walkout)
+          walkedOut(road.drill, road.fighter, time);
+        else if (road.drill.tick <= 1) shared.lessonAt = time;
         if (road.phase === phase.meditate) explorer.sit(road, time);
         else show?.set(roadScene(road, shared.lessonAt, shared.storeAt));
       }

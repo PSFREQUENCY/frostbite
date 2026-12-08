@@ -22,6 +22,7 @@ import {
   createWalker,
   inside,
   outside,
+  riding,
   walk,
   walkSpeed,
   walkTo,
@@ -131,7 +132,7 @@ describe("walking the town", () => {
     });
   });
 
-  it("walks a route door to door on the board, then steps off it as it was", () => {
+  it("rides a route door to door on the board, stays on it after, and walks indoors", () => {
     const walker = createWalker();
     outside(walker, frontOf("home", 0));
     const route = createRoute();
@@ -141,14 +142,17 @@ describe("walking the town", () => {
     expect(walker.board).toBe(true);
     let frames = 0;
     while (route.step(walker, 0.1) && frames < 2_000) frames += 1;
-    expect(walker.board).toBe(false);
+    expect(riding(walker)).toBe(true);
     const [x, z] = doorAt(frontOf("gym", 3));
     expect(Math.hypot(walker.x - x, walker.z - z)).toBeLessThan(0.5);
-    route.to(walker, frontOf("park", 2));
-    route.stop(walker);
-    expect(route.going()).toBe(false);
-    expect(walker.board).toBe(false);
     expect(walkTo(walker, x, z, 0.1)).toBe(true);
+    route.to(walker, frontOf("park", 2));
+    route.stop();
+    expect(route.going()).toBe(false);
+    inside(walker, "home");
+    expect(riding(walker)).toBe(false);
+    outside(walker, frontOf("gym", 3));
+    expect(riding(walker)).toBe(true);
     const [px, pz] = doorAt(frontOf("park", 2));
     expect(walkTo(walker, px, pz, 0.1)).toBe(false);
   });

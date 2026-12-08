@@ -75,6 +75,8 @@ function tapTo(player: Player, front: number, label: string): void {
   );
   expect(driven.hold(still, at(driven, label), 600)).toBe(true);
   driven.run(3);
+  // The ride there put the player on the hoverboard, and it stays on: step off, to walk at a walking pace.
+  driven.app.press(1);
   player.here = [x, z];
 }
 

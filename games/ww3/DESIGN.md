@@ -60,13 +60,13 @@ pit between the rings. Move with the stick, **Strike** (A), **Grapple** (B), **S
 
 ## The Road to Genesis Mania (the run that ranks)
 
-| Week | Story beat                                       | Choice                                                                              |
-| ---- | ------------------------------------------------ | ----------------------------------------------------------------------------------- |
-| 1    | Home Node: the Golden Hash Invite arrives        | Train, bet, Hometown Showcase                                                       |
-| 2    | The Airdrop: corporate giants buy up the dojos   | Tornado tag for the **Liquidity Pool** belts, or a scramble for **1-of-1**          |
-| 3    | The Rug: the Collapse Crew rigs the brackets     | Cage match for **Cold Storage**, or a street fight to expose the rigging            |
-| 4    | Inspection: Commissioner Gavel audits the roster | Pass (Clout and level), or win the Enforcers' handicap; then the **Gas-Fee** ladder |
-| 5    | GENESIS MANIA                                    | Pick two undercard winners; Iron-Node triple threat for the **Genesis Block**       |
+| Week | Story beat                                       | Choice                                                                                                                 |
+| ---- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| 1    | Home Node: the Golden Hash Invite arrives        | Train, bet, Hometown Showcase                                                                                          |
+| 2    | The Airdrop: corporate giants buy up the dojos   | Tornado tag for the **Liquidity Pool** belts, or a scramble for **1-of-1**                                             |
+| 3    | The Rug: the Collapse Crew rigs the brackets     | Cage match for **Cold Storage**, or a street fight to expose the rigging                                               |
+| 4    | Inspection: Commissioner Gavel audits the roster | Pass (Clout and level), or win the Enforcers' handicap; then the **Gas-Fee** ladder                                    |
+| 5+   | GENESIS MANIA, once earned                       | Become a contender, accept the call-out, pick two undercard winners; Iron-Node triple threat for the **Genesis Block** |
 
 Training is four gyms: three drills (Proof-of-Work Gym, Zero-Knowledge Dojo, Smart Contract Lab), each a twenty-second timing game that
 raises stats, and the **Dance Studio**, where a lesson teaches one of 69 dances in three tiers, eight steps on the beat; three stars
@@ -92,20 +92,53 @@ only inside a run.
 
 The score is **Legacy**: Clout earned on the Road plus a tenth of the $DUN and property you finish with.
 
-**Entrances.** Each match opens with the player's entrance: through the crowd, up through the floor, or down on a sky lift. Legends and
-three-belt champions arrive by jet, rocket or UFO, and the cinematic entrances (Legends, anyone holding a belt) add flames, wild fans and
-a grab at the camera that cracks the fourth wall.
+**The main event is earned.** From week five the main event is off until the player is a contender: a **contender rating** of power
+(level, the stats training and the mountain have added, and practice at the outdoor rings: two for a spar won, one for one lost) plus two
+for every badge (the milestones earned on the Road) must reach 34. Until then the guide points to the day's work: a spar at the outdoor
+rings, a climb of Mt. WAGMI, home to sleep. Once they are a contender the top contender (the first of the main event's two opponents)
+calls them out with a card, once a day; accepting makes the fight and sells the tickets ($DUN: 400, 150 a badge and a quarter of the
+Clout, at most 4,000, paid that day), and the town is papered with it: a billboard by every avenue and flyers round every court, the
+player against the contender. Every Road match before the fight is made is wrestled at the outdoor rings in the Parkland; the arena,
+with its crowd and big screens, is for the main event. Drafts for the owners: the rating and its 34, the ticket prices.
+
+**The walkout.** On the Road the player walks themselves out to every match: the stick walks them down (through the arena's crowd, or
+through the park to the outdoor rings), and a press on the beat (every half second) scores style, 40 for a pose while walking and 80 for
+a dance standing still (Special), half again for a change of move, 10 off for a press off the beat. It ends at the ring or after twenty
+seconds; style adds a quarter of itself to the match's momentum and a tenth to Clout, and a walkout of 500 or more earns **CAT WALK**.
+Exhibition matches keep the cinematic entrances: through the crowd, up through the floor, down on a sky lift, and by jet, rocket or UFO
+for Legends and three-belt champions, with flames, wild fans and a grab at the camera that cracks the fourth wall for the top of the card.
+
+**Mt. WAGMI.** A real hill off the town to the north-west (ridges and gullies, grass at its foot, brush and rock up its sides, boulders and
+pines), its dirt trail switchbacking up the face, lit along its edges, to the foot of the huge WAGMI letters near the top. Three climbs,
+one a day, up to the letters and back down inside 45 seconds: carrying a gold block (power +1), dragging three great chains that move
+only while Grapple heaves them (toughness +1), and racing six checkmarks each by its time (speed +1); each made climb also gives 40
+experience, and the third 400 momentum and 100 more. Drafts: the stats, the times, the paces.
+
+**The Underground.** The stairs down in the Undercity lead to a metro station (a tiled wall, the yellow edge, a train pulling in, waiting
+and sliding away); the train goes to the middle of any district.
+
+**The Fate Gate** stands in a cyber cave (a dome of dark rock run through with glowing veins, stalactites, crystals, lines of light on the
+floor). It is so big that a figure walking up to it reaches its lowest symbol; the symbols round its door can be tapped where they are,
+or cycled with the arrows. When fate has chosen, the doors open on the light, the wrestler walks out, and the camera rushes into the
+light until the picture is white, then the Road flies down to their start pad.
+
+**Outfits.** Nobody dresses like a wrestler of the old days: every look that was ring gear (bare chest, singlet, tee or vest, trunks,
+tights or shorts) is made over in one of six styles, spread through the roster: futuristic gear (light strips, shoulder pods, a visor),
+bio-tech armour (ribs, a spine of spikes, glowing veins), robot parts (a chrome arm, a reactor, a chrome knee), high fashion (a towering
+collar, long coat panels, a sash), streetwear (an oversized hoodie, cargo pockets, chunky sneakers, a cap) and samurai (laced shoulder
+plates, a banded chest, hakama, a headband). Costumes of their own (a gi, a robe, a suit, an apron) stay.
 
 **The world.** The town and the stores are full of locals going about their day, the TVs everywhere play the TAPE-369 tape,
 and a feed in the corner tells what the rest of WW3's wrestlers are up to. That feed is made up from the roster as it goes: the frame has
 no network, so no other players are connected, and nothing in the feed changes a run.
 
-## Milestones (36, all replay-checked)
+## Milestones (37, all replay-checked)
 
-Road (32): golden invite, first finisher, first submission win, kick out, reversal, top-rope dive, perfect drill, all four gyms, the tag
+Road (33): golden invite, first finisher, first submission win, kick out, reversal, top-rope dive, perfect drill, all four gyms, the tag
 titles, the scramble, the cage, the street fight, inspection passed, enforcers beaten, the Gas Fee ladder, the Main Event, three belts in
 one Road, a 10x bet won, back from liquidation, both picks right, untouchable win, quick win, Iron-Node hat-trick, Legacy 2,500 and 5,000,
-the Moon Shot, laid to rest, a dance mastered, three signature dances, the penthouse, full drip, Flow State. Exhibition (4): first win, scramble
+the Moon Shot, laid to rest, a dance mastered, three signature dances, the penthouse, full drip, Flow State, CAT WALK (a walkout of 500
+style; decided by the Road's best walkout, beyond the 32 flags). Exhibition (4): first win, scramble
 survivor, cage escape, ladder climb. Each shows as a brilliant coin with confetti that flies into the counter (the flashy badges effect).
 
 ## Look

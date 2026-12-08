@@ -29,6 +29,9 @@ import { createTown, type Town } from "./scenes/town.ts";
 import { createBoard } from "./board.ts";
 import { deck } from "./arena/layout.ts";
 import { createStudioRoom } from "./scenes/dance-studio.ts";
+import { createUnderground } from "./scenes/underground.ts";
+import { castOf, keyOf, nobody } from "./cast-keys.ts";
+import { gateSpots, gateWhite } from "./gate-shots.ts";
 import { sparringAt } from "./scenes/sparring.ts";
 import { createStores, type Stores } from "./scenes/stores.ts";
 import { openingPlace } from "./opening.ts";
@@ -53,6 +56,8 @@ export interface Show {
   crack(): number;
   // Draws the live picture for the big middle screen, before the frame.
   prerender(renderer: WebGLRenderer): void;
+  // Where the Fate Gate's symbols are on screen (0 to 1 across and down), while the gate is showing; none otherwise.
+  gateSpots(): readonly (readonly [number, number])[];
 }
 
 export function createShow(
@@ -73,6 +78,7 @@ export function createShow(
   const stores: Stores = createStores(tapes);
   const board = createBoard();
   const studio = createStudioRoom();
+  const under = createUnderground(tapes);
   world.add(
     arena.group,
     gate.group,
@@ -80,6 +86,7 @@ export function createShow(
     town.group,
     stores.group,
     studio.group,
+    under.group,
     board.group,
   );
   const effects: Effects = createEffects(world);
@@ -96,7 +103,7 @@ export function createShow(
     heat: 0.2,
   };
   const broadcast = createBroadcast(scene, arena.screens);
-  const sets: Sets = { gate, home, stores, studio, town };
+  const sets: Sets = { gate, home, stores, studio, town, under };
   // A spar is wrestled in the Sparring Grounds: the town moves under the match so the grounds' rings sit where the arena's do.
   const [sparX, sparZ] = sparringAt();
   let showing: Scene3 = { kind: "empty" };
@@ -124,24 +131,6 @@ export function createShow(
     }
     cast.move(actor, act, x, z, null, dt, clock, turn);
   };
-  // Scenes with nobody of the player's in them: the opening, and the Fate Gate before fate has chosen.
-  const nobody = (next: Scene3): boolean =>
-    next.kind === "opening" || (next.kind === "gate" && next.opened < 0);
-  const keyOf = (next: Scene3): string =>
-    next.kind === "match" || next.kind === "empty" || next.kind === "opening"
-      ? next.kind
-      : `solo:${String(next.fighter)}:${String(next.bling)}`;
-  // Who is in a scene: a change of it is the one thing that makes or lets go of bodies.
-  const castOf = (next: Scene3): string =>
-    next.kind === "match"
-      ? `match:${next.match.wrestlers.map((w) => String(w.fighter)).join(",")}:${next.blings.join(",")}`
-      : next.kind === "entrance"
-        ? `entrance:${String(next.fighter)}`
-        : next.kind === "empty" || nobody(next)
-          ? next.kind
-          : `${keyOf(next)}|${localsOf(next)
-              .map(([key]) => key)
-              .join(",")}`;
   let lastCast = "";
   let lastCard = "";
   return {
@@ -152,21 +141,27 @@ export function createShow(
     flash() {
       return [Math.max(0, mood.flashLeft), mood.flashColour];
     },
+    gateSpots: () => gateSpots(showing, camera),
     frame(dt, time, frac) {
       clock = time;
       let shot: Shot = { kind: "ring" };
       const now = showing;
       const kind =
         now.kind === "opening" ? openingPlace(time - now.started) : now.kind;
-      const outdoors = now.kind === "match" && now.outdoors === true;
+      const outdoors =
+        (now.kind === "match" || now.kind === "walkout") &&
+        now.outdoors === true;
       arena.group.visible =
         !outdoors &&
-        !["gate", "home", "store", "studio", "town"].includes(kind);
+        !["gate", "home", "store", "studio", "town", "under", "climb"].includes(
+          kind,
+        );
       gate.group.visible = kind === "gate";
       home.group.visible = kind === "home";
       stores.group.visible = kind === "store";
       studio.group.visible = kind === "studio";
-      town.group.visible = kind === "town" || outdoors;
+      under.group.visible = kind === "under";
+      town.group.visible = kind === "town" || kind === "climb" || outdoors;
       if (outdoors) {
         town.group.position.set(-sparX, -deck, -sparZ);
         town.update(time);
@@ -236,6 +231,11 @@ export function createShow(
       }
       mood.finisherLeft -= dt;
       mood.flashLeft -= dt * 2.5;
+      const white = gateWhite(now, time);
+      if (white > 0) {
+        mood.flashColour = [1, 1, 1];
+        mood.flashLeft = Math.max(mood.flashLeft, white);
+      }
       mood.heat = Math.max(0.15, mood.heat - dt * 0.08);
       arena.update(
         dt,

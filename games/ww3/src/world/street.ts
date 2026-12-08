@@ -24,7 +24,8 @@ export {
   type Front,
 } from "./town-map.ts";
 
-export type Where = "town" | "store" | "home";
+// The town, inside a store, at the start pad, or down in the Underground's metro station.
+export type Where = "town" | "store" | "home" | "under";
 
 export interface Bounds {
   readonly minX: number;
@@ -37,6 +38,7 @@ export interface Bounds {
 export const rooms: Readonly<Record<Exclude<Where, "town">, Bounds>> = {
   home: { maxX: 5.8, maxZ: 4.4, minX: -5.8, minZ: -1.2 },
   store: { maxX: 5.6, maxZ: 4.4, minX: -5.6, minZ: -1.6 },
+  under: { maxX: 10.5, maxZ: 4.4, minX: -10.5, minZ: -2.6 },
 };
 
 // Where three wrestlers from the player's hometown hang about town: on the plaza, on the Strip, and in the Parkland.
@@ -52,6 +54,7 @@ export type Spot =
   | { readonly kind: "counter" }
   | { readonly kind: "tv" }
   | { readonly kind: "bed" }
+  | { readonly kind: "train" }
   | { readonly kind: "exit" };
 
 // Every spot in a place: what it is, where, and how near counts as at it.
@@ -69,6 +72,7 @@ export function spotsIn(
     ];
   const out = [[{ kind: "exit" }, 0, 4.2, 1.3]] as const;
   if (where === "store") return [[{ kind: "counter" }, 2.6, -1.4, 1.5], ...out];
+  if (where === "under") return [[{ kind: "train" }, 0, -2.4, 2.4], ...out];
   return [
     [{ kind: "tv" }, -0.2, -1.0, 1.5],
     [{ kind: "bed" }, -4, -0.9, 1.6],

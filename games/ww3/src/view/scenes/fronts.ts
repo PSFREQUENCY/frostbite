@@ -198,3 +198,35 @@ export function shuttlePad(at: number): {
     },
   };
 }
+
+// The trailhead up the WAGMI mountain and the stairs down to the Underground: an arch of light between two stone pillars (the stairs
+// with the dark of the way down and its steps glowing).
+export function gateFront(at: number, colour: string, down: boolean): Group {
+  const { group, place } = courtGroup(pick(fronts, at).court);
+  const angle = frontAngle(at);
+  place(
+    new Mesh(archShape(3.2, 4.2), glow(colour, 1.6)),
+    angle,
+    court.face - 0.4,
+    0,
+  );
+  for (const side of [-1, 1]) {
+    const pillar = new Mesh(
+      new CapsuleGeometry(0.5, 4, 6, 12),
+      clay("#6a6058", { prints: 0.2 }),
+    );
+    place(pillar, angle + side * 0.15, court.face - 0.4, 2.4);
+  }
+  if (down)
+    for (let step = 0; step < 5; step += 1) {
+      const edge = new Mesh(
+        new PlaneGeometry(2.6, 0.08),
+        glow(colour, 1.2 - step * 0.2),
+      );
+      // Flat on the ground first, then turned to face the court.
+      edge.rotation.order = "YXZ";
+      edge.rotation.x = -Math.PI / 2;
+      place(edge, angle, court.face - 1.2 + step * 0.5, 0.04);
+    }
+  return group;
+}

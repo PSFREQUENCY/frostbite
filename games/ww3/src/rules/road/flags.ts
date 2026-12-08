@@ -50,7 +50,11 @@ export const exhibitionMilestones = [
   "ladder-climb",
 ] as const;
 
+// Milestones decided by the Road's state beyond its 32 flags: CAT WALK, a walkout of 500 style or more (`walkout.ts`).
+export const catWalk = "cat-walk";
+
 export const milestoneIds: readonly string[] = [
   ...roadMilestones,
+  catWalk,
   ...exhibitionMilestones,
 ];

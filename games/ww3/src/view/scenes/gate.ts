@@ -9,15 +9,17 @@ import {
   MeshBasicMaterial,
   PlaneGeometry,
   TorusGeometry,
+  Vector3,
 } from "three";
 
 import { symbols } from "../../ui/feed-words.ts";
 import { lettering, paintedTexture } from "../canvas.ts";
 import { clay, glow, metal } from "../clay.ts";
+import { createCave } from "./gate-cave.ts";
 
-// The Fate Gate: a great arched gate of gold-banded stone at the arena's front, twenty-one glowing symbols set round its arch and down
-// its pillars. The symbol the player is on glows brightest; when fate is asked, the doors swing open on a flood of light and the
-// wrestler fate has picked walks out of it.
+// The Fate Gate: a huge arched gate of gold-banded stone in a cyber cave (`gate-cave.ts`), twenty-one glowing symbols set round its arch
+// and down its pillars, so big a person walking up to it comes no higher than its lowest symbol. The symbol the player is on glows
+// brightest; when fate is asked, the doors swing open on a flood of light and the wrestler fate has picked walks out of it.
 
 export interface Gate {
   readonly group: Group;
@@ -25,9 +27,16 @@ export interface Gate {
   update(time: number, hover: number, open: number): void;
 }
 
-// Half the gate's width (pillar to pillar) and the height its arch springs from.
+// Half the gate's width (pillar to pillar) and the height its arch springs from, before it is scaled up to stand in the cave.
 const span = 4.6;
 const top = 6.4;
+export const gateScale = 3.2;
+
+// Where symbol `at` is in the scene (for the panel's buttons, laid over the picture).
+export const symbolWorld = (at: number): Vector3 => {
+  const [x, y] = symbolSpot(at);
+  return new Vector3(x * gateScale, y * gateScale, -3.05 * gateScale);
+};
 
 // Where each of the twenty-one symbols sits: along the arch, then down both pillars.
 export function symbolSpot(at: number): readonly [number, number] {
@@ -41,16 +50,13 @@ export function symbolSpot(at: number): readonly [number, number] {
 }
 
 export function createGate(): Gate {
+  const outer = new Group();
+  outer.add(createCave());
   const group = new Group();
+  group.scale.setScalar(gateScale);
+  outer.add(group);
   const stone = clay("#4a3a5a", { prints: 0.08 });
   const gold = metal("#f2c74a");
-  const ground = new Mesh(
-    new PlaneGeometry(60, 40),
-    clay("#2a1f33", { prints: 0.05 }),
-  );
-  ground.rotation.x = -Math.PI / 2;
-  ground.receiveShadow = true;
-  group.add(ground);
   for (const side of [-1, 1]) {
     const pillar = new Mesh(new BoxGeometry(1.7, top, 1.7), stone);
     pillar.position.set(side * span, top / 2, -4);
@@ -132,7 +138,7 @@ export function createGate(): Gate {
     return { disc, rim };
   });
   return {
-    group,
+    group: outer,
     update(time, hover, open) {
       for (const { hinge, side } of doors)
         hinge.rotation.y = side * open * 1.35;

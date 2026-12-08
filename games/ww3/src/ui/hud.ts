@@ -10,6 +10,10 @@ import type { Drill } from "../rules/road/types.ts";
 import { event, mode, type MatchState } from "../rules/match/types.ts";
 import { bar, el, setBar } from "./dom.ts";
 import { breathView } from "./breath.ts";
+import { climbClock, climbView } from "./climb-view.ts";
+import { climbGym } from "../rules/road/climb.ts";
+import { walkoutGym } from "../rules/road/walkout.ts";
+import { walkoutClock, walkoutView } from "./walkout-view.ts";
 import { grappleTip, thrownBy } from "./grapple.ts";
 import { townWords } from "./town-words.ts";
 import { breathGym, breathTicks } from "../rules/road/flow.ts";
@@ -102,6 +106,16 @@ export function createHud(): Hud {
     drill(drill, gym) {
       plates.replaceChildren();
       built = -1;
+      if (gym === walkoutGym) {
+        clock.textContent = walkoutClock(drill);
+        drillBox.replaceChildren(walkoutView(drill));
+        return;
+      }
+      if (gym === climbGym) {
+        clock.textContent = climbClock(drill);
+        drillBox.replaceChildren(climbView(drill));
+        return;
+      }
       if (gym === breathGym) {
         clock.textContent = `${townWords.meditate} · ${String(Math.max(0, Math.ceil((breathTicks - drill.tick) / 30)))}s`;
         drillBox.replaceChildren(breathView(drill));

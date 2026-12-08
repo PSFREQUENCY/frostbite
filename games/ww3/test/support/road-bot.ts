@@ -25,6 +25,14 @@ import {
   sleep,
 } from "../../src/rules/road/flow.ts";
 import { buy, enterShop, shopping } from "../../src/rules/road/shop.ts";
+import { climb, summit } from "../../src/rules/road/climb.ts";
+import {
+  acceptChallenge,
+  calledOut,
+  contenderWeek,
+} from "../../src/rules/road/contender.ts";
+import { spar } from "../../src/rules/road/spar.ts";
+import { beat, catwalkCool } from "../../src/rules/road/walkout.ts";
 import { roadTo } from "../../src/rules/road/road.ts";
 import { affordable, noBet } from "../../src/rules/road/settle.ts";
 import { phase, type RoadState } from "../../src/rules/road/types.ts";
@@ -89,6 +97,20 @@ function drillPlay(state: RoadState, plan: RoadPlan): Play | null {
     : null;
 }
 
+// The walkout: a cool one stands and dances on the beat (Special, then a pose, in turn) until it has the style, then walks down; a weak
+// one just walks.
+function walkoutMove(state: RoadState, cool: boolean): Play | null {
+  const drill = state.drill;
+  if (drill === null) return null;
+  if (cool && drill.score < catwalkCool + 100 && drill.tick < 400) {
+    if (state.stick !== noStick) return { stick: noStick };
+    return drill.tick > 0 && drill.tick % beat === 0
+      ? { button: drill.code.length % 2 === 0 ? 2 : 0 }
+      : null;
+  }
+  return state.stick === noStick ? { stick: 2 } : null;
+}
+
 function choiceFor(state: RoadState, plan: RoadPlan): number {
   switch (state.phase) {
     case phase.select:
@@ -96,6 +118,8 @@ function choiceFor(state: RoadState, plan: RoadPlan): number {
         ? idOf(plan.fighter)
         : fateBase + plan.fate;
     case phase.story:
+      if (state.week >= contenderWeek && state.contender === 0)
+        return grind(state);
       if (state.week === 1 && state.day <= (plan.meditateDays ?? 0))
         return state.calm < perDay ? meditate : sleep;
       return wants(state, plan) === null ? 0 : enterShop;
@@ -114,6 +138,13 @@ function choiceFor(state: RoadState, plan: RoadPlan): number {
     default:
       return 0;
   }
+}
+
+// Before the main event is made: accept the call-out once it comes, and until then climb, spar and sleep, a day at a time.
+function grind(state: RoadState): number {
+  if (calledOut(state)) return acceptChallenge;
+  if (state.summit < 3 && state.climbed !== state.day) return climb;
+  return state.sparred === state.day ? sleep : spar;
 }
 
 // The next thing on this week's shopping list that the $DUN covers, or null.
@@ -150,6 +181,16 @@ export function playRoad(seed: number, plan: RoadPlan): Played {
     if (state.phase === phase.meditate && state.drill !== null) {
       // A press as each breath turns.
       if (state.drill.tick === breathAt(state.drill.at)) play({ button: 0 });
+      state = roadTo(state, state.tick + 1);
+    } else if (state.phase === phase.walkout && state.drill !== null) {
+      const move = walkoutMove(state, plan.weak !== true);
+      if (move !== null) play(move);
+      state = roadTo(state, state.tick + 1);
+    } else if (state.phase === phase.climb && state.drill !== null) {
+      const way = state.drill.at < summit ? 2 : 6;
+      if (state.stick !== way) play({ stick: way });
+      if (state.drill.zone === 1 && state.drill.tick % 10 === 0)
+        play({ button: 1 });
       state = roadTo(state, state.tick + 1);
     } else if (state.phase === phase.drill) {
       const move = drillPlay(state, plan);
