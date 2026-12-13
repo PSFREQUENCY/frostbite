@@ -155,12 +155,14 @@ export function shownOf(
           snap: 2.5,
         },
       };
+    // A pin, for the take-down view up close: the one on top bearing down, the one underneath hurt, then straining as they fight free.
     case mode.pinning:
-      return { ...here, act: { pose: "cover", snap: 2 } };
+      return { ...here, act: { face: "fierce", pose: "cover", snap: 2 } };
     case mode.pinned:
       return {
         ...here,
         act: {
+          face: self.escape > 0 ? "strain" : "hurt",
           lie: 1,
           mix: self.escape > 0 ? 0.8 : 0,
           next: "kickout",

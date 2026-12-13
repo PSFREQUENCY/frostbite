@@ -142,26 +142,10 @@
 .opening p {
   margin: 0.2rem 0;
 }
-.opening .kicker {
-  font-size: clamp(3rem, 14cqi, 8rem);
-  font-weight: bold;
-  color: var(--gold);
-  letter-spacing: 0.12em;
-  animation: arrive 1.2s ease-out both;
-}
-.opening .title {
-  font-size: clamp(0.9rem, 2.6cqi, 1.6rem);
-  letter-spacing: 0.3em;
-}
 .opening .line {
   margin-block-start: 1rem;
   font-size: clamp(1rem, 2.8cqi, 1.6rem);
   font-style: italic;
-}
-.opening.stage2 .line {
-  color: var(--gold);
-  font-style: normal;
-  font-weight: bold;
 }
 .opening .skip {
   position: absolute;
@@ -171,8 +155,7 @@
   opacity: 0.7;
 }
 @media (prefers-reduced-motion: reduce) {
-  .arrival,
-  .opening .kicker {
+  .arrival {
     animation: none;
   }
 }

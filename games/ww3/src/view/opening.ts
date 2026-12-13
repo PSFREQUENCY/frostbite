@@ -47,8 +47,14 @@ export function openingShot(
     };
   }
   const k = Math.min(1, (t - openingCut) / (openingLength - openingCut - 1));
-  const lit = Math.floor((t - openingCut) * 5);
-  gate.update(time, { holo: 0, hover: lit % 21, open: 0, spark: -1 });
+  gate.update(time, {
+    holo: 0,
+    hover: -1,
+    open: 0,
+    picked: -1,
+    spark: null,
+    wake: 0,
+  });
   const swoop = ease(k);
   // Down out of the dark to the mouth of the long tunnel, ending where the gate's own flight down it begins.
   return {

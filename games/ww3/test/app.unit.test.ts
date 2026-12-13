@@ -60,6 +60,14 @@ describe("the app", () => {
     expect(has(driven, ".opening.stage1")).toBe(true);
     driven.run(Math.ceil((openingLength - openingCut) * 5) + 1);
     expect(has(driven, ".gate")).toBe(true);
+    // The gate's way in plays the first time; Enter skips it without asking fate, and a return starts ready.
+    const stage = () =>
+      driven.ui.querySelector(".gate-stage")?.getAttribute("data-stage");
+    expect(stage()).toBe("flight");
+    driven.app.key("enter");
+    driven.run(1);
+    expect(stage()).toBe("ready");
+    expect(text(driven)).not.toContain(words.fate);
     driven.app.key("back");
     driven.run(1);
     expect(text(driven)).toContain(words.road);
@@ -67,6 +75,7 @@ describe("the app", () => {
     driven.run(1);
     // The Road starts at the gate, and only there: no choosing one's own wrestler.
     expect(has(driven, ".gate")).toBe(true);
+    expect(stage()).toBe("ready");
     expect(has(driven, ".detail")).toBe(false);
     for (const key of ["right", "tab", "left", "down", "up"])
       driven.app.key(key);
@@ -87,6 +96,11 @@ describe("the app", () => {
       skip(driven);
       driven.run(1);
       expect(has(driven, ".gate")).toBe(true);
+      driven.app.press(0);
+      driven.run(1);
+      expect(
+        driven.ui.querySelector(".gate-stage")?.getAttribute("data-stage"),
+      ).toBe("ready");
     }
   });
 

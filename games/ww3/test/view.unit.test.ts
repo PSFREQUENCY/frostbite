@@ -85,7 +85,11 @@ describe("the show", () => {
       [4, 4],
       [20, 20],
     ] as const)
-      run(show, { bling: 1, fighter, hover, kind: "gate", opened }, 1.2);
+      run(
+        show,
+        { bling: 1, fighter, hover, kind: "gate", opened, started: 0 },
+        1.2,
+      );
     for (const home of [0, 2, 4])
       run(show, { bling: 0, fighter, home, kind: "town" }, 1.5);
     // Walking the town: standing, walking, riding the board, sitting to meditate, and arriving from the sky; then the opening's flight.

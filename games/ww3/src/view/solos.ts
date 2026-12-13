@@ -87,23 +87,25 @@ function strolling(
     dance?.turn ?? 0,
     walker.yaw,
   );
-  const lead = walker.moving ? 1.1 : 0.3;
+  const lead = walker.moving ? 0.6 : 0.2;
   const sitting = walker.sitting === true;
-  // Outdoors the camera stands low behind the walker and looks well ahead the way they are going, at the height of the doors, so what
-  // is in front of them fills the picture rather than the ground.
+  // Outdoors the camera follows close, just behind and above the walker's head, and looks past the head along the way they are going,
+  // so they stand big in the picture with what is ahead of them beyond; on the board, going faster, it hangs a little further back.
   const street = !sitting && !indoors;
-  const ahead = street ? 5 : 0;
+  const board = walker.board === true;
+  // The boom hangs `back` behind the point `ahead` of the walker, so it stands about four metres behind them (five on the board).
+  const ahead = street ? 2.4 : 0;
   return {
     at: new Vector3(walker.x, 0, walker.z),
-    back: sitting ? 3.4 : indoors ? 4.8 : 11,
+    back: sitting ? 3.4 : indoors ? 4.8 : board ? 7.6 : 6.6,
     from: new Vector3(-Math.cos(walker.look), 0, -Math.sin(walker.look)),
     kind: "follow",
     lead: new Vector3(
       Math.sin(walker.yaw) * lead + Math.cos(walker.look) * ahead,
-      street ? 1.5 : 0,
+      street ? 0.6 : 0,
       Math.cos(walker.yaw) * lead * 0.6 + Math.sin(walker.look) * ahead,
     ),
-    up: sitting ? 2.4 : indoors ? 4.4 : 3.2,
+    up: sitting ? 2.4 : indoors ? 4.4 : board ? 2 : 1.8,
   };
 }
 

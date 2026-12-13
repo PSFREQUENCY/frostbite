@@ -11,7 +11,7 @@ import { startRoad } from "../src/rules/road/road.ts";
 import { createBadges, flyMs, revealMs } from "../src/ui/badges.ts";
 import { markOf } from "../src/ui/emblems.ts";
 import { createReceipts } from "../src/ui/receipts.ts";
-import { paintShader } from "../src/view/paint.ts";
+import { finishShader } from "../src/view/finish.ts";
 import {
   createLadder,
   isSoftware,
@@ -198,7 +198,15 @@ describe("the quality ladder", () => {
     for (let frame = 0; frame < 4_000; frame += 1) ladder.frame(8);
     expect(ladder.step()).toBe(3);
     expect(qualityAt(99)).toEqual(qualityAt(3));
-    expect(paintShader.uniforms).toHaveProperty("radius");
+    // Crisp at every step: never fewer pixels than the screen's, smooth edges above the bottom step, and a finish with no brush or grain.
+    for (let step = 0; step < 4; step += 1)
+      expect(qualityAt(step).pixels).toBeGreaterThanOrEqual(1);
+    expect(qualityAt(2).samples).toBe(4);
+    expect(Object.keys(finishShader.uniforms).sort()).toEqual([
+      "flash",
+      "flashColour",
+      "tDiffuse",
+    ]);
   });
 
   it("tells software drawing from hardware by what the context says it runs on", () => {

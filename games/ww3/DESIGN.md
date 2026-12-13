@@ -6,7 +6,7 @@ compendium disagree, the rules win and the change is listed at the end.
 
 ## The game
 
-A toon wrestling RPG in an oil-painted clay world. You pick a fighter (or let the **Fate Gate**'s 21 glowing symbols pick one), start in
+A toon wrestling RPG in a crisp, clear clay world. You pick a fighter (or let the **Fate Gate**'s 21 glowing symbols pick one), start in
 their home node, and get the **Golden Hash Invite** to **GENESIS MANIA: The Main Event**. Over five weeks you train, wrestle, place side
 bets and pass the Commissioner's inspection, then wrestle for the **Genesis Block World Heavyweight Championship**. A second mode,
 **Exhibition**, is any match with any unlocked fighters.
@@ -45,6 +45,10 @@ pit between the rings. Move with the stick, **Strike** (A), **Grapple** (B), **S
   (toward: signature slam, none: suplex, away: whip into the ropes, who comes back running). Pressing Grapple as an attack starts reverses it,
   in a window set by technique.
 - Down opponents: Grapple at the head pins (1, 2, 3; the pinned mash to kick out), at the legs locks a submission (rope breaks count).
+  **The take-down view:** while a pin is counted the match runs at 60% speed and the camera flies in low and close on the face of the
+  one on top bearing down, cutting to a new angle and pushing nearer on each count; on a kick-out the match slows further for a moment
+  and the camera cuts to the face of the one who kicked out, and on the three it holds on the winner's, before handing back to the ring.
+  Only the pace of the ticks changes, and presses in slow motion are let through in step with the ticks, so a kick-out is no easier.
   Strike at a corner climbs for a dive.
 - Momentum fills from landing moves and taunts (Special when not full). Full momentum makes Special the finisher.
 - **The feed and its power-ups.** Three big screens hang over the crowd: the live market, the news wire and the match. Every so often a
@@ -119,16 +123,24 @@ and sliding away); the train goes to the middle of any district.
 
 **The Fate Gate** stands deep underground: a magical spark (a white-hot core, a soft halo, circling sparkles, a trail, and a light of its
 own on the rock) leads the camera down a long tunnel, weaving between clusters of crystals (six-sided prisms, cyan, magenta and violet,
-lit from inside) growing from the walls, past glowing veins and drifting motes, out into a dome of dark rock and round the gate, and
-lands where a small figure has walked up the lines of light to a gate so big they barely reach its lowest symbol. The symbol the player is on rises over them as a giant hologram: its glyph on three planes of light inside a hypercube
-turned in four dimensions and cast into three, with rings and a beam rising from the figure. The arrows, Tab or the buttons move along
-the 21 symbols (each move glitches the hologram over), and fate chooses; there is no choosing one's own wrestler on the Road (the rules
-still accept a named wrestler, which the tests and bots use). When fate has chosen, the hologram bursts, the doors open on the light,
-the wrestler walks out, and the camera rushes into the light until the picture is white, then the Road flies down to their start pad.
+lit from inside) growing from the walls, past glowing veins and drifting motes, out into a dome of dark rock and round the gate, and comes
+to hang before its closed doors as a small figure walks up the lines of light, so small beside the gate they barely reach its lowest
+symbol. The camera holds on the whole gate, low and looking up: the title **WW3** slams in, and its line flashes in under it (COME SMELL
+WHAT THE BLOCK IS COOKIN: a pun on a famous wrestling catchphrase, for the owners to clear); the 21 symbols, dark until now, come to life
+one after another, up the left pillar, over the arch and down the right, each flipping over like a coin and popping out bright; then the
+spark comes down in a loose spiral over the figure, swells and opens out into the hologram as the title fades and the camera eases down
+to it. The hologram is the symbol the player is on: its glyph square to the camera and domed like a lens, with ghosts of it turning
+inside a hypercube turned in four dimensions and cast into three, rings and a beam rising from the figure. Any key skips the way in
+(Enter only skips, so nobody asks fate by mistake), and a later visit starts ready. The arrows, Tab or the buttons move along the 21
+symbols: each one reached bulges out of the stone on a spring, swelling past its size and wobbling back, and the hologram glitches over
+and bulges out with it. Fate chooses; there is no choosing one's own wrestler on the Road (the rules still accept a named wrestler, which
+the tests and bots use). When fate is asked, the symbol swells bigger still and a ripple of bulges runs out round the gate, the hologram
+swells and bursts, the doors open on the light, the wrestler walks out, and the camera rushes into the light until the picture is white,
+then the Road flies down to their start pad.
 
-**The town's camera** stands low behind the player and swings round behind them as they go (on a slower spring than their body, and
-straight behind them out of a door or off the metro), looking ahead at the height of the doors, so what is in front of them fills the
-picture; the stick is the camera's (up walks the way it looks; indoors north is up); walking
+**The town's camera** follows close, about four metres behind the player and just above their head (five on the board), looking past
+their head along the way they are going, so they stand big in the picture with what is ahead beyond; it swings round behind them as they
+go (on a slower spring than their body, and straight behind them out of a door or off the metro); the stick is the camera's (up walks the way it looks; indoors north is up); walking
 into a district (after the one they start in) it turns round the court for a few seconds to show its fronts, then settles back. The
 quest box, the stats, the $DUN readout and the live feed fold by their titles and fold themselves 15 seconds after being opened.
 
@@ -165,7 +177,9 @@ survivor, cage escape, ladder climb. Each shows as a brilliant coin with confett
 ## Look
 
 Peaceful Savage's canon, sculpted in clay: soft clay bodies with thumbprint texture, painted light in warm bands, a gold key light and
-purple-teal shadows, a gold rim, a brown ink line, and a whole-screen oil pass (a Kuwahara brush filter, canvas weave, a warm grade).
+purple-teal shadows, a gold rim and a brown ink line, drawn crisp and clear like Peaceful Savage's own game: smoothed edges, never fewer
+pixels drawn than the screen has (two for each on a sharp screen), bloom on the glows, and only a light finish over the frame (a touch of
+gold in the light, purple in the deepest shadows, a soft vignette). There is no blur, brush or grain.
 Bitcoin orange (#F7931A) stays reserved: it flashes only on the three-count and the belt being lifted.
 
 ## Changed from the compendium (for the owners)

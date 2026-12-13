@@ -119,7 +119,7 @@ export const openingWords = {
   title: "CRYPTO CHAMPIONSHIP WRESTLING",
   street: "Every hometown has a hero nobody has met yet.",
   gate: "Past the town stands the Fate Gate.",
-  choose: "Choose your symbol",
+  cookin: "COME SMELL WHAT THE BLOCK IS COOKIN",
   skip: "Any key to skip",
 } as const;
 

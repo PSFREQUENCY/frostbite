@@ -1,22 +1,23 @@
-// How much the picture does, in steps the page moves between by how long frames take: sharper pixels, shadows, bloom, a wider oil
-// brush, more coils of hair and more of the crowd at the top; at the bottom, enough to stay quick on a phone or in software.
+// How much the picture does, in steps the page moves between by how long frames take: sharper pixels, smoother edges, shadows, bloom,
+// more coils of hair and more of the crowd at the top; at the bottom, enough to stay quick on a phone or in software. Never fewer than
+// one pixel drawn for each pixel on the screen, so the picture is never blurred up from a smaller one.
 export interface Quality {
-  // Device pixels per CSS pixel, at most.
+  // Device pixels per CSS pixel, at most (never under 1).
   readonly pixels: number;
+  // Samples a pixel for smooth edges (0 for none).
+  readonly samples: number;
   // The key light's shadow map size, 0 for none.
   readonly shadows: number;
   readonly bloom: boolean;
-  // The oil brush's radius in pixels (0 turns the painting off).
-  readonly brush: number;
   // How much hair, crowd and confetti to make, 0.2 to 1.
   readonly amount: number;
 }
 
 export const qualities: readonly Quality[] = [
-  { amount: 0.25, bloom: false, brush: 1, pixels: 0.75, shadows: 0 },
-  { amount: 0.5, bloom: true, brush: 2, pixels: 1, shadows: 1_024 },
-  { amount: 0.8, bloom: true, brush: 3, pixels: 1.5, shadows: 1_024 },
-  { amount: 1, bloom: true, brush: 4, pixels: 2, shadows: 2_048 },
+  { amount: 0.25, bloom: false, pixels: 1, samples: 0, shadows: 0 },
+  { amount: 0.5, bloom: true, pixels: 1.5, samples: 2, shadows: 1_024 },
+  { amount: 0.8, bloom: true, pixels: 2, samples: 4, shadows: 1_024 },
+  { amount: 1, bloom: true, pixels: 2, samples: 4, shadows: 2_048 },
 ];
 
 // Where a machine starts: the top for a desktop, a step down for a touch screen, the bottom in software.
@@ -61,8 +62,8 @@ export const qualityAt = (step: number): Quality =>
   qualities[Math.max(0, Math.min(qualities.length - 1, step))] ?? {
     amount: 0.25,
     bloom: false,
-    brush: 1,
-    pixels: 0.75,
+    pixels: 1,
+    samples: 0,
     shadows: 0,
   };
 

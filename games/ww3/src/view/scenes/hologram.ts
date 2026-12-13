@@ -16,11 +16,13 @@ import {
 
 import { symbols } from "../../ui/feed-words.ts";
 import { paintedTexture } from "../canvas.ts";
+import { createSpring, domed } from "./bulge.ts";
 
 // The symbol the player is on, as a giant hologram over them before the Fate Gate: its glyph on three planes of light turning through
 // each other, inside a hypercube (a four-dimensional cube, turned in four dimensions and cast down into three, so its inner cube
-// swallows the outer and turns inside out), with two rings and a beam of light rising from the player beneath it. Moving to another
-// symbol glitches it over.
+// swallows the outer and turns inside out), with two rings and a beam of light rising from the player beneath it. It opens out of the
+// spark from a point, overshooting and settling. Moving to another symbol glitches it over and bulges the glyph out like a lens on a
+// spring; when fate is asked it swells and bulges further, then bursts.
 
 const cyan = "#7ff0ff";
 // The hypercube's sixteen corners, and its thirty-two edges (corners that differ in one coordinate).
@@ -52,17 +54,30 @@ export function cast(
   return [x1 * scale, y1 * scale, z2 * scale];
 }
 
+export interface HoloMoment {
+  // The symbol shown; how far it has opened out (0 gone, 1 open); how far it has swelled as fate is asked, and how far it has burst
+  // (each 0 to 1).
+  readonly symbol: number;
+  readonly shown: number;
+  readonly swell: number;
+  readonly burst: number;
+}
+
 export interface Hologram {
   readonly group: Group;
-  // Shows symbol `symbol` at (x, y, z) (the beam rising from the ground beneath), `shown` 0 (gone) to 1, and how big a burst (0 to 1).
+  // Shows the hologram at (x, y, z), the beam rising from the ground beneath.
   update(
     time: number,
-    symbol: number,
-    shown: number,
+    now: HoloMoment,
     at: readonly [number, number, number],
-    burst: number,
   ): void;
 }
+
+// Opening out with a little overshoot.
+const outBack = (t: number): number => {
+  const f = Math.max(0, Math.min(1, t)) - 1;
+  return 1 + 2.7 * f ** 3 + 1.7 * f ** 2;
+};
 
 export function createHologram(): Hologram {
   const group = new Group();
@@ -80,15 +95,15 @@ export function createHologram(): Hologram {
   const faceOf = (symbol: number): CanvasTexture | null => {
     const known = faces[symbol];
     if (known !== undefined) return known;
-    const made = paintedTexture(256, 256, (ink, width, height) => {
+    const made = paintedTexture(384, 384, (ink, width, height) => {
       ink.clearRect(0, 0, width, height);
-      ink.font = "180px sans-serif";
+      ink.font = "270px sans-serif";
       ink.textAlign = "center";
       ink.textBaseline = "middle";
       ink.shadowColor = cyan;
-      ink.shadowBlur = 24;
+      ink.shadowBlur = 36;
       ink.fillStyle = "#e8ffff";
-      ink.fillText(symbols[symbol]?.[0] ?? "", width / 2, height / 2 + 8);
+      ink.fillText(symbols[symbol]?.[0] ?? "", width / 2, height / 2 + 12);
     });
     if (made !== null) faces[symbol] = made;
     return made;
@@ -98,6 +113,12 @@ export function createHologram(): Hologram {
     group.add(plane);
     return plane;
   });
+  // The glyph again, square to the camera before the gate, domed so it swells out toward the player like a lens.
+  const front = new Mesh(
+    domed(new PlaneGeometry(6, 6, 18, 18), 3),
+    light(0.95),
+  );
+  group.add(front);
   const cube = new LineSegments(
     new BufferGeometry(),
     new LineBasicMaterial({
@@ -122,29 +143,44 @@ export function createHologram(): Hologram {
   group.add(beam);
   let last = -1;
   let changed = -9;
+  let then = -1;
+  const bulge = createSpring(120, 9);
   return {
     group,
-    update(time, symbol, shown, [x, y, z], burst) {
+    update(time, { burst, shown, swell, symbol }, [x, y, z]) {
       group.visible = shown > 0;
+      const dt = then < 0 ? 0 : Math.max(0, time - then);
+      then = time;
       if (!group.visible) return;
       if (symbol !== last) {
+        if (last >= 0) bulge.kick(14);
         last = symbol;
         changed = time;
         const face = faceOf(symbol);
-        for (const plane of glyphs) {
+        for (const plane of [...glyphs, front]) {
           plane.material.map = face;
           plane.material.needsUpdate = true;
         }
       }
-      const glitch = Math.max(0, 1 - (time - changed) / 0.45);
-      const size = (0.4 + 0.6 * shown) * (1 + burst * 1.5);
+      const glitch = Math.max(0, 1 - (time - changed) / 0.35);
+      const pop = bulge.to(0, dt);
+      const size =
+        (0.02 + 0.98 * outBack(shown)) *
+        (1 + 0.5 * pop + 0.45 * swell) *
+        (1 + burst * 1.5);
+      const lens = 0.35 + 1.6 * Math.max(-0.2, pop) + 1.4 * swell + 3 * burst;
       const flicker = 1 - glitch * (Math.sin(time * 90) * 0.5 + 0.5) * 0.6;
       glyphs.forEach((plane, at) => {
         plane.position.set(x + glitch * Math.sin(time * 70 + at) * 0.3, y, z);
         plane.rotation.set(0, time * 0.6 + (at * Math.PI) / 3, 0);
         plane.scale.setScalar(size);
-        plane.material.opacity = 0.95 * shown * flicker * (1 - burst);
+        plane.material.opacity =
+          0.22 * Math.min(1, shown * 1.5) * flicker * (1 - burst);
       });
+      front.position.set(x, y, z + 0.4);
+      front.scale.set(size * 1.05, size * 1.05, size * lens);
+      front.material.opacity =
+        0.95 * Math.min(1, shown * 1.5) * flicker * (1 - burst * 0.6);
       const turn = time * 0.8 + glitch * 3;
       edges.forEach(([a, b], at) => {
         for (const [end, corner] of [

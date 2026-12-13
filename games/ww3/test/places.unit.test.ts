@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { PerspectiveCamera, Scene } from "three";
+import { PerspectiveCamera, PlaneGeometry, Scene } from "three";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { idOf } from "../src/rules/fighters.ts";
@@ -12,6 +12,9 @@ import { heightAt, trailPoint } from "../src/view/scenes/mountain-terrain.ts";
 import { createShow, type Scene3, type Show } from "../src/view/show.ts";
 import { walkoutPoint } from "../src/view/walkout.ts";
 import { cast } from "../src/view/scenes/hologram.ts";
+import { createSpring, domed } from "../src/view/scenes/bulge.ts";
+import { rankOf } from "../src/view/scenes/gate-symbols.ts";
+import { gateStage, gateTimes, wakeAt } from "../src/view/gate-time.ts";
 import { installFakeCanvas } from "./support/fake-canvas.ts";
 
 // The new places on screen, in jsdom with a canvas that draws nothing: the Underground's station, the climbs of Mt. WAGMI, the walkout
@@ -107,15 +110,12 @@ describe("the new places", () => {
     run(show, { bling: 0, fighter, home: 2, kind: "town" }, 0.2);
   });
 
-  it("comes down the crystal tunnel to the Fate Gate, raises the symbol's hologram over the figure, and goes white on the rush into its light", () => {
-    for (const hover of [3, 3, 4])
-      run(show, { bling: 0, fighter, hover, kind: "gate", opened: -1 }, 4);
-    run(
-      show,
-      { bling: 0, fighter, hover: 4, kind: "gate", opened: 20 },
-      4.5,
-      20,
-    );
+  it("follows the spark down the crystal tunnel to the Fate Gate's doors, wakes its symbols, opens the spark into the hologram over the figure, bulges each symbol moved to, and goes white on the rush into its light", () => {
+    const gate = { bling: 0, fighter, kind: "gate", started: 0 } as const;
+    run(show, { ...gate, hover: 3, opened: -1 }, gateTimes.ready + 1);
+    for (const hover of [4, 5])
+      run(show, { ...gate, hover, opened: -1 }, 0.6, gateTimes.ready + 1);
+    run(show, { ...gate, hover: 5, opened: 20 }, 4.5, 20);
     expect(show.flash()[0]).toBeGreaterThan(1);
     expect(show.flash()[1]).toEqual([1, 1, 1]);
     // The hypercube's corners, cast into three dimensions, stay in a bounded box however it turns.
@@ -126,6 +126,32 @@ describe("the new places", () => {
       ])
         for (const axis of cast(corner, turn))
           expect(Math.abs(axis)).toBeLessThan(1);
+  });
+
+  it("times the gate's way in, wakes its symbols round it in order, and bulges a symbol out on a spring that overshoots and settles", () => {
+    expect([0, 9.1, 10.3, 11.5, 15, 17].map(gateStage)).toEqual([
+      "flight",
+      "title",
+      "cookin",
+      "wake",
+      "turn",
+      "ready",
+    ]);
+    expect([0, gateTimes.wake, 12.5, 20].map(wakeAt)).toEqual([0, 0, 0.5, 1]);
+    // Up the left pillar from its foot, over the arch from the left, and down the right pillar.
+    expect([15, 11, 10, 0, 16, 20].map(rankOf)).toEqual([0, 4, 5, 15, 16, 20]);
+    const lens = domed(new PlaneGeometry(2, 2, 2, 2), 1).getAttribute(
+      "position",
+    );
+    const depths = Array.from({ length: lens.count }, (_, at) => lens.getZ(at));
+    expect(Math.max(...depths)).toBe(1);
+    expect(Math.min(...depths)).toBe(0);
+    const spring = createSpring();
+    const path = Array.from({ length: 120 }, () => spring.to(1, 1 / 60));
+    expect(Math.max(...path)).toBeGreaterThan(1.1);
+    expect(spring.value).toBeCloseTo(1, 2);
+    spring.kick(10);
+    expect(spring.to(1, 1 / 60)).toBeGreaterThan(1.1);
   });
 
   it("trains in a real gym: a lift, the pads, the bag, and standing on the mats between drills", () => {

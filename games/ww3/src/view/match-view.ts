@@ -19,13 +19,16 @@ import {
 import { announcers, seats } from "./arena/pit.ts";
 import { shownOf } from "./acts.ts";
 import { at } from "./body/joints.ts";
+import type { Shot } from "./camera.ts";
 import type { Cast } from "./cast.ts";
 import { glow } from "./clay.ts";
 import { itemModel } from "./items.ts";
+import { createTakedown } from "./takedown.ts";
 
 // A match as it is shown: every wrestler posed from the rules each frame, with what they hold in their hand, a glow of Diamond Hands
 // round their feet, a coffin over anyone laid to rest and a sky-high arc for anyone hit with the Moon Shot; the referee keeping to the
-// action's near side and getting down to count; and the announcers in the pit, on their feet for the big moments.
+// action's near side and getting down to count; the announcers in the pit, on their feet for the big moments; and, while anyone is
+// counted down in a pin, the take-down view in close on their faces (`takedown.ts`).
 
 export const referee: Wrestler = (() => {
   const base = roster[0];
@@ -40,6 +43,8 @@ export interface Posed {
   // Where the action is (for the camera) and the keys of every actor shown.
   readonly around: readonly Vector3[];
   readonly keys: readonly string[];
+  // The take-down view's shot while a pin is on (and a moment after), or none.
+  readonly takedown: Shot | null;
 }
 
 export interface MatchView {
@@ -92,6 +97,9 @@ export function createMatchView(world: Group, cast: Cast): MatchView {
     return made;
   };
   const wrist = new Vector3();
+  const takedown = createTakedown();
+  const heads: Vector3[] = [];
+  const faces: Vector3[] = [];
   return {
     frame(match, blings, dances, frac, dt, time, hype) {
       const around: Vector3[] = [];
@@ -145,6 +153,9 @@ export function createMatchView(world: Group, cast: Cast): MatchView {
         extra.coffin.visible = rest;
         if (rest) extra.coffin.position.set(shown.x, 0.02, shown.z);
         if (w.mode !== mode.out) around.push(new Vector3(shown.x, 0, shown.z));
+        const head = actor.body.bones[at("head")];
+        head?.getWorldPosition((heads[index] ??= new Vector3()));
+        head?.getWorldDirection((faces[index] ??= new Vector3()));
       });
       // The referee keeps to the action's near side, out of the way, and goes down to count a pin.
       const ref = cast.actor("referee", referee, 0);
@@ -200,9 +211,14 @@ export function createMatchView(world: Group, cast: Cast): MatchView {
           time,
         );
       });
-      return { around, keys };
+      return {
+        around,
+        keys,
+        takedown: takedown.frame(match, heads, faces, time),
+      };
     },
     land(code, match, time) {
+      takedown.land(code, time);
       const kind = Math.floor(code / 16);
       const who = code % 16;
       const self = match.wrestlers[who];

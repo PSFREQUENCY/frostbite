@@ -1,3 +1,4 @@
+import { createSlowMo } from "./app-slowmo.ts";
 import { createExplorer, type Explorer } from "./app-explore.ts";
 import { cpuBling, dancesFor, roadScene, soundOf } from "./app-scene.ts";
 import type { EffectName } from "./audio.ts";
@@ -55,6 +56,8 @@ export interface Shared {
   session: Session | null;
   runId: string | null;
   acc: number;
+  // How fast the match runs now (1 at full speed; slower in a pin).
+  pace: number;
   entranceEnds: number;
   lessonAt: number;
   // The high street's store on show (the Drip Shop first).
@@ -71,6 +74,8 @@ export function createRunner(
   readonly start: () => void;
   readonly frame: (running: Session, dt: number, time: number) => void;
   readonly explorer: Explorer;
+  // A button pressed in the match, at the pace it runs (`app-slowmo.ts`).
+  readonly press: (button: number) => void;
 } {
   const { hud, show } = options;
   let lastStick = noStick;
@@ -98,10 +103,12 @@ export function createRunner(
   };
   let matchesSeen = 0;
   const explorer = createExplorer(options, shared);
-  const live = (dt: number): void => {
+  const slowmo = createSlowMo();
+  const live = (dt: number, time: number): void => {
     const running = shared.session;
     if (running === null || options.paused()) return;
-    shared.acc = Math.min(shared.acc + dt * 30, 6);
+    shared.pace = slowmo.pace(running.match(), time);
+    shared.acc = Math.min(shared.acc + dt * 30 * shared.pace, 6);
     while (shared.acc >= 1) {
       shared.acc -= 1;
       const stick = options.hands.stick();
@@ -112,6 +119,7 @@ export function createRunner(
       running.tick();
       const match = running.match();
       if (match !== null && match.events.length > 0) {
+        slowmo.saw(match.events, time);
         show?.land(match.events, match);
         hud.callout(match.events, match);
         for (const code of match.events) {
@@ -123,6 +131,7 @@ export function createRunner(
     }
   };
   const frame = (running: Session, dt: number, time: number): void => {
+    shared.pace = 1;
     const road = running.road();
     const match = running.match();
     // A spar at the Sparring Grounds starts straight away, with no entrance.
@@ -153,7 +162,7 @@ export function createRunner(
     }
     if (running.live()) {
       shared.mode = "fight";
-      live(dt);
+      live(dt, time);
       const now = running.match();
       if (now !== null) {
         hud.match(now);
@@ -218,6 +227,9 @@ export function createRunner(
   return {
     explorer,
     frame,
+    press: (button) => {
+      if (slowmo.press()) shared.session?.press(button);
+    },
     start: () => {
       matchesSeen = 0;
       explorer.reset();

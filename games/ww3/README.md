@@ -1,6 +1,6 @@
 # WW3: Crypto Championship Wrestling
 
-An original, family-friendly toon wrestling RPG for the platform's arcade: 256 crypto-parody wrestlers sculpted in clay and painted in oil,
+An original, family-friendly toon wrestling RPG for the platform's arcade: 256 crypto-parody wrestlers sculpted in clay and drawn crisp and clear,
 from three-foot critters to six-foot giants, each with their own head, hair, gear, three named moves and a procedural entrance theme. It is
 client-only: no server, no network, nothing stored by the game itself (the platform keeps progress and milestones). Every name, line, stat
 and milestone is a draft for the owners (see `DESIGN.md`, which lists what changed from the compendium and why).
@@ -8,10 +8,13 @@ and milestone is a draft for the owners (see `DESIGN.md`, which lists what chang
 ## What a player does
 
 - **The Road to Genesis Mania** (the run that ranks). It opens on a night flight over the town; then a magical spark leads the camera
-  down a long tunnel lined with clusters of glowing crystals, out into the cave and round the **Fate Gate**, so huge that the small
-  figure walking up to it barely reaches its lowest symbol. The symbol you are on hovers
-  over them as a giant hologram turning through four dimensions; cycle through all 21 with the arrows, Tab or the buttons, and let fate
-  choose (there is no choosing your own wrestler on the Road). The doors open on a blinding light and you fly down to your start pad. You start as a NEWBIE, dropped from the
+  down a long tunnel lined with clusters of glowing crystals, out into the cave and round the **Fate Gate** to hang before its doors.
+  **WW3** slams in over the gate, with its line flashing in beneath it (COME SMELL WHAT THE BLOCK IS COOKIN); the gate's 21 symbols come
+  to life one after another round its arch and pillars; and the spark comes down over the small figure at the doors and opens out into
+  a giant hologram of the symbol you are on, turning through four dimensions (any key skips all this; Enter only skips). Cycle through
+  all 21 with the arrows, Tab or the buttons (each symbol swells and bulges out as you reach it, on the gate and in the hologram), and
+  let fate choose: the symbol swells bigger still and a ripple of bulges runs round the gate. There is no choosing your own wrestler on
+  the Road. The doors open on a blinding light and you fly down to your start pad. You start as a NEWBIE, dropped from the
   sky onto your hometown's start pad, and have five weeks to reach the Main Event: train in four gyms, get booked, bet on yourself, pass
   the Commissioner's inspection, take belts, call the undercard, and wrestle for the Genesis Block. The score is **Legacy**: Clout plus a
   tenth of the $DUN and property you finish with.
@@ -110,7 +113,7 @@ milestone earned shows as a brilliant coin with confetti that flies into the cou
   fences, pit, crowd, props and screens; `scenes/` the Fate Gate, its cave and tunnel and the symbols' hologram, the town (its ground,
   fronts, start pads, parks, the Dance Studio, traffic, the billboards), Mt. WAGMI, the Underground, the gym, the stores and the homes;
   `walkout.ts`, `climbing.ts`, `training.ts`, `gate-shots.ts` the walkout, the climbs, training and the gate on screen; `opening.ts` the flight;
-  `vhs.ts` the TAPE-369 tapes on every TV; `entrance.ts` and `vehicles.ts` the entrances; `stage.ts` the renderer and its oil-paint pass.
+  `vhs.ts` the TAPE-369 tapes on every TV; `entrance.ts` and `vehicles.ts` the entrances; `stage.ts` the renderer (smoothed edges, never fewer pixels than the screen's) and `finish.ts` its light grade and flash; `takedown.ts` the take-down view in close on a pin.
 - `src/roster/`: each wrestler's look, words and theme. `src/audio.ts`: the sound as data.
 - `src/replay.ts`, `src/sample-run.ts`: the verifier the platform replays; the manifest (`configs/games/ww3.ts`) pins its digest.
 - `src/main.ts`: joins the above to the page and the platform.

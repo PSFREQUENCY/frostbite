@@ -16,7 +16,14 @@ describe("the show without a document", () => {
     expect(typeof document).toBe("undefined");
     const show = createShow(new Scene(), new PerspectiveCamera(), qualityAt(1));
     const fighter = idOf("sia-stables");
-    show.set({ bling: 2, fighter, hover: 3, kind: "gate", opened: -1 });
+    show.set({
+      bling: 2,
+      fighter,
+      hover: 3,
+      kind: "gate",
+      opened: -1,
+      started: 0,
+    });
     show.frame(0.1, 0.1, 0);
     show.set({ bling: 2, fighter, home: 1, kind: "town" });
     show.frame(0.1, 0.2, 0);

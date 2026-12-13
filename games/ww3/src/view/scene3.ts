@@ -32,6 +32,8 @@ export type Scene3 =
       readonly fighter: number;
       readonly bling: number;
       readonly hover: number;
+      // When the way in began, and when fate was asked (below 0 before), in seconds.
+      readonly started: number;
       readonly opened: number;
     }
   | {

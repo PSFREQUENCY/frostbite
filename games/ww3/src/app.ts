@@ -46,11 +46,13 @@ export function createApp(options: AppOptions): App {
   let drawn = "";
   let clock = 0;
   let openedAt = -1;
+  let gateSeen = false;
   const nameOf = (at: number): string => roster[at]?.name ?? "";
   const unlocked = (w: Wrestler): boolean =>
     w.fighter.tier !== "legend" || options.legends();
   const shared: Shared = {
     acc: 0,
+    pace: 1,
     draw: (key, build) => {
       if (key === drawn) return;
       drawn = key;
@@ -69,6 +71,19 @@ export function createApp(options: AppOptions): App {
   const banner = (text: string): void =>
     draw(`banner-${text}`, () => el("p", "banner", text));
   const runner = createRunner(options, shared);
+  const atGate = (fighter: number, opened: number, started: number): void =>
+    show?.set({
+      bling: options.bling(fighter),
+      fighter,
+      hover: hovered,
+      kind: "gate",
+      opened,
+      started,
+    });
+  const roadGate = (): void => {
+    pickFor = "road";
+    openGate();
+  };
   const others = (count: number, avoid: number): number[] =>
     opponents(count, avoid, unlocked, options.random);
   const begin = async (cabinet: Cabinet): Promise<void> => {
@@ -86,6 +101,7 @@ export function createApp(options: AppOptions): App {
     shared.screen = "gate";
     picker = null;
     gate = createGatePanel({
+      at: clock,
       onBack: () => {
         gate = null;
         shared.screen = pickFor === "road" ? "title" : "setup";
@@ -112,7 +128,9 @@ export function createApp(options: AppOptions): App {
           shared.screen = "fate";
         }
       },
+      wayIn: !gateSeen,
     });
+    gateSeen = true;
   };
   const openPicker = (purpose: "road" | "player"): void => {
     pickFor = purpose;
@@ -177,22 +195,11 @@ export function createApp(options: AppOptions): App {
       } else if (shared.screen === "gate" && gate !== null) {
         const shown = gate;
         draw("gate", () => shown.root);
-        show?.set({
-          bling: options.bling(browsed),
-          fighter: browsed,
-          hover: hovered,
-          kind: "gate",
-          opened: -1,
-        });
+        shown.frame(time);
+        atGate(browsed, -1, shown.started());
       } else if (shared.screen === "fate") {
         banner(`${words.fate}: ${nameOf(fateFighter)}`);
-        show?.set({
-          bling: options.bling(fateFighter),
-          fighter: fateFighter,
-          hover: hovered,
-          kind: "gate",
-          opened: fateAt,
-        });
+        atGate(fateFighter, fateAt, fateAt);
         if (time - fateAt >= revealSeconds)
           shared.screen = pickFor === "road" ? "run" : "setup";
       } else if (shared.screen === "setup") {
@@ -223,12 +230,8 @@ export function createApp(options: AppOptions): App {
           overCard(
             shared.session,
             () => {
-              const road = shared.session?.cabinet === "road";
-              shared.screen = road ? "title" : "setup";
-              if (road) {
-                pickFor = "road";
-                openGate();
-              }
+              if (shared.session?.cabinet === "road") roadGate();
+              else shared.screen = "setup";
             },
             () => {
               shared.screen = "title";
@@ -242,16 +245,13 @@ export function createApp(options: AppOptions): App {
               setup.fighters = [browsed, ...others(1, browsed)];
               shared.screen = "setup";
             },
-            road: () => {
-              pickFor = "road";
-              openGate();
-            },
+            road: roadGate,
           }),
         );
         // The title stands in the town: the arena is kept for the big show.
         show?.set({ bling: 3, fighter: browsed, home: 2, kind: "town" });
       }
-      show?.frame(dt, time, shared.acc);
+      show?.frame(dt * shared.pace, time, shared.acc);
       options.controls(shared.mode);
     },
     key(name) {
@@ -268,16 +268,15 @@ export function createApp(options: AppOptions): App {
       else if (shared.screen === "run" && name === "go") runner.explorer.go();
       else if (shared.screen === "pick") picker?.key(name);
       else if (shared.screen === "gate") gate?.key(name);
-      else if (name === "enter" && shared.screen === "title") {
-        pickFor = "road";
-        openGate();
-      } else if (name === "enter" && shared.screen === "entrance")
+      else if (name === "enter" && shared.screen === "title") roadGate();
+      else if (name === "enter" && shared.screen === "entrance")
         shared.entranceEnds = clock;
       else if (name === "enter" && shared.screen === "fate")
         fateAt = clock - revealSeconds;
     },
     press(button) {
       if (shared.screen === "opening") return openGate();
+      if (shared.screen === "gate") return void gate?.skip();
       if (shared.screen === "run" && shared.mode === "walk") {
         if (button === 0) runner.explorer.use();
         else if (button === 1) runner.explorer.board();
@@ -294,7 +293,7 @@ export function createApp(options: AppOptions): App {
       }
       if (shared.session === null || !shared.session.live() || options.paused())
         return;
-      shared.session.press(button);
+      runner.press(button);
     },
   };
 }

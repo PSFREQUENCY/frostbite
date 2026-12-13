@@ -13,10 +13,11 @@ import {
 
 import { paintedTexture } from "../canvas.ts";
 
-import { sparkAt } from "./gate-path.ts";
+import type { Way } from "./gate-path.ts";
 
 // The magical spark that leads the way to the Fate Gate: a white-hot core in a soft cyan halo, a few sparkles circling it, a trail of
-// fading light behind it along its way, and a light of its own that washes the rock and crystals it passes.
+// fading light behind it along its way, and a light of its own that washes the rock and crystals it passes. Waiting at the doors it
+// bobs with its trail drawn in; coming down to open into the hologram it swells and fades out into it.
 
 const trailLength = 28;
 const light = (colour: string, opacity: number): MeshBasicMaterial =>
@@ -29,10 +30,20 @@ const light = (colour: string, opacity: number): MeshBasicMaterial =>
     transparent: true,
   });
 
+// Where the spark is: `u` along a way (0 to 1); how big it has swelled (1 as it flies); how long its trail is (0 to 1); and how far it
+// has faded into the hologram (0 to 1).
+export interface SparkMoment {
+  readonly way: Way;
+  readonly u: number;
+  readonly swell: number;
+  readonly tail: number;
+  readonly fade: number;
+}
+
 export interface Spark {
   readonly group: Group;
-  // The spark `u` along its way (0 to 1), or gone (below 0).
-  update(u: number, time: number): void;
+  // Shows the spark where it is now, or nothing.
+  update(now: SparkMoment | null, time: number): void;
 }
 
 export function createSpark(): Spark {
@@ -71,30 +82,39 @@ export function createSpark(): Spark {
   const place = new Object3D();
   return {
     group,
-    update(u, time) {
-      group.visible = u >= 0;
-      if (!group.visible) return;
-      const { at } = sparkAt(u);
+    update(now, time) {
+      group.visible = now !== null && now.fade < 1;
+      if (now === null || !group.visible) return;
+      const { fade, swell, tail, u, way } = now;
+      const at = way.at(u);
+      at.y += Math.sin(time * 2.2) * 0.18 * (1 - tail);
+      const shown = 1 - fade;
       core.position.copy(at);
+      core.scale.setScalar(swell);
+      core.material.opacity = shown;
       halo.position.copy(at);
-      halo.scale.setScalar(2.4 + Math.sin(time * 9) * 0.25);
+      halo.scale.setScalar((2.4 + Math.sin(time * 9) * 0.25) * swell);
+      halo.material.opacity = shown;
       glow.position.copy(at);
+      glow.intensity = 30 * shown * swell;
       for (let n = 0; n < 6; n += 1) {
         const turn = time * 4 + (n / 6) * Math.PI * 2;
         place.position.set(
-          at.x + Math.cos(turn) * 0.6,
-          at.y + Math.sin(turn * 1.3 + n) * 0.4,
-          at.z + Math.sin(turn) * 0.6,
+          at.x + Math.cos(turn) * 0.6 * swell,
+          at.y + Math.sin(turn * 1.3 + n) * 0.4 * swell,
+          at.z + Math.sin(turn) * 0.6 * swell,
         );
-        place.scale.setScalar(1);
+        place.scale.setScalar(shown);
         place.updateMatrix();
         sparkles.setMatrixAt(n, place.matrix);
       }
       sparkles.instanceMatrix.needsUpdate = true;
       for (let n = 0; n < trailLength; n += 1) {
-        place.position.copy(sparkAt(u - (n + 1) * 0.0025).at);
+        place.position.copy(way.at(u - (n + 1) * way.step * tail));
         place.position.y += Math.sin(time * 6 + n) * 0.05;
-        place.scale.setScalar(Math.max(0.05, 2.2 * (1 - n / trailLength)));
+        place.scale.setScalar(
+          Math.max(0.05, 2.2 * (1 - n / trailLength)) * tail * shown,
+        );
         place.updateMatrix();
         trail.setMatrixAt(n, place.matrix);
       }

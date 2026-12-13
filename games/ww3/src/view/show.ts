@@ -233,7 +233,8 @@ export function createShow(
           mood.heat,
         );
         around = posed.around;
-        if (mood.finisherLeft > 0 && mood.finisherAt !== null)
+        if (posed.takedown !== null) shot = posed.takedown;
+        else if (mood.finisherLeft > 0 && mood.finisherAt !== null)
           shot = { at: mood.finisherAt, kind: "finisher" };
       }
       mood.finisherLeft -= dt;

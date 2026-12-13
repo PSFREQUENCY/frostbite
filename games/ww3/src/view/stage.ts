@@ -1,5 +1,6 @@
 import {
   ACESFilmicToneMapping,
+  HalfFloatType,
   PCFShadowMap,
   PerspectiveCamera,
   PMREMGenerator,
@@ -7,6 +8,7 @@ import {
   SRGBColorSpace,
   Vector2,
   WebGLRenderer,
+  WebGLRenderTarget,
 } from "three";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
@@ -15,12 +17,12 @@ import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
-import { paintShader } from "./paint.ts";
+import { finishShader } from "./finish.ts";
 import type { Quality } from "./quality.ts";
 
 // The stage the arena is drawn on: a WebGL renderer on the page's world canvas, filmic tone mapping, soft shadows from the key light,
-// a dim room for the gold to reflect, bloom for the glows and, last, the oil paint. Where the browser has no WebGL there is no stage,
-// and the page says so and stays usable.
+// a dim room for the gold to reflect, smoothed edges (several samples a pixel), bloom for the glows and, last, a light finish
+// (`finish.ts`). Where the browser has no WebGL there is no stage, and the page says so and stays usable.
 
 export interface Stage {
   readonly renderer: WebGLRenderer;
@@ -62,29 +64,38 @@ export function createStage(
   scene.environment = environment;
   scene.environmentIntensity = 0.35;
   const camera = new PerspectiveCamera(42, 16 / 9, 0.1, 400);
-  const composer = new EffectComposer(renderer);
+  const composer = new EffectComposer(
+    renderer,
+    new WebGLRenderTarget(640, 360, {
+      samples: quality.samples,
+      type: HalfFloatType,
+    }),
+  );
   const bloom = new UnrealBloomPass(new Vector2(640, 360), 0.32, 0.35, 1.05);
-  const paint = new ShaderPass(paintShader);
+  const finish = new ShaderPass(finishShader);
   composer.addPass(new RenderPass(scene, camera));
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
-  composer.addPass(paint);
+  composer.addPass(finish);
   let size: readonly [number, number] = [640, 360];
   const set = (name: string, value: unknown): void => {
-    const uniform: { value: unknown } | undefined = paint.uniforms[name];
+    const uniform: { value: unknown } | undefined = finish.uniforms[name];
     if (uniform !== undefined) uniform.value = value;
   };
   const apply = (next: Quality): void => {
-    renderer.setPixelRatio(
+    const ratio = Math.max(
+      1,
       Math.min(next.pixels, globalThis.devicePixelRatio || 1),
     );
-    composer.setPixelRatio(
-      Math.min(next.pixels, globalThis.devicePixelRatio || 1),
-    );
+    renderer.setPixelRatio(ratio);
+    composer.setPixelRatio(ratio);
+    for (const target of [composer.renderTarget1, composer.renderTarget2])
+      if (target.samples !== next.samples) {
+        target.samples = next.samples;
+        target.dispose();
+      }
     renderer.shadowMap.enabled = next.shadows > 0;
     bloom.enabled = next.bloom;
-    set("radius", next.brush);
-    set("spacing", next.brush >= 4 ? 2 : next.brush >= 3 ? 1.6 : 1.2);
     resize(size[0], size[1]);
   };
   const resize = (width: number, height: number): void => {
@@ -93,15 +104,12 @@ export function createStage(
     composer.setSize(width, height);
     camera.aspect = width / Math.max(1, height);
     camera.updateProjectionMatrix();
-    const ratio = renderer.getPixelRatio();
-    set("resolution", new Vector2(width * ratio, height * ratio));
   };
   apply(quality);
   return {
     apply,
     camera,
     render(seconds, flash, flashColour) {
-      set("time", seconds % 100);
       set("flash", flash);
       set("flashColour", [...flashColour]);
       composer.render();
