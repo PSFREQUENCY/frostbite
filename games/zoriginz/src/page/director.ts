@@ -1,3 +1,4 @@
+import { nearestPeak } from "../agents/intent.ts";
 import { roleTitle, workTitle } from "../agents/lexicon.ts";
 import { placeTarget } from "../rules/acts.ts";
 import { here, living } from "../rules/settlements.ts";
@@ -153,6 +154,8 @@ export function onKey(
       return choose({ kind: "wait", span: action }, ui);
     case "dig":
       return choose({ kind: "dig" }, ui);
+    case "mountain":
+      return choose({ kind: "journey", peak: nearestPeak(world) }, ui);
     case "history":
       return { kind: "history" };
     case "speak":
@@ -216,6 +219,8 @@ export function onTap(
   switch (hit.kind) {
     case "sigil":
       return choose({ answer: hit.stance, kind: "commune" }, ui);
+    case "peak":
+      return choose({ kind: "journey", peak: hit.peak }, ui);
     case "person":
       return {
         kind: "ui",

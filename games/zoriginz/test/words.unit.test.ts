@@ -210,13 +210,14 @@ describe("an intent the player types", () => {
   it("walks, waits, digs, climbs, seals and answers the Archon", () => {
     expect(intent("walk north")).toEqual({ dir: 0, kind: "travel" });
     expect(intent("go south-west")).toMatchObject({ kind: "travel" });
+    // A peak with no way named is a journey to its foot.
     expect(intent("travel to the obsidian peak")).toEqual({
-      dir: toward(begin(), 0),
-      kind: "travel",
+      kind: "journey",
+      peak: 0,
     });
     expect(intent("head for the mountain")).toEqual({
-      dir: toward(begin(), nearestPeak(begin())),
-      kind: "travel",
+      kind: "journey",
+      peak: nearestPeak(begin()),
     });
     expect(intent("wait")).toEqual({ kind: "wait", span: "season" });
     expect(intent("rest a year")).toEqual({ kind: "wait", span: "year" });

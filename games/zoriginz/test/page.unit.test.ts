@@ -7,6 +7,7 @@ import { element } from "../src/page/elements.ts";
 import { narrate, openingLine, refusalLine } from "../src/page/narrator.ts";
 import { pageParts } from "../src/page/parts.ts";
 import { rootsOf, threadsOf } from "../src/page/tapestry.ts";
+import { peaks } from "../src/rules/chunks.ts";
 import { legacyParts } from "../src/rules/score.ts";
 import type { Entry, EntryKind, World } from "../src/rules/types.ts";
 import { play } from "./support/bots.ts";
@@ -255,6 +256,16 @@ describe("the narrator", () => {
     expect(
       (await said({ dir: 0, kind: "travel" }, world, away(world))).say,
     ).toMatch(/^The open road, /u);
+    // A journey says how long the road was; a peak's foot says how to climb.
+    const there = shaped(world, (copy) =>
+      Object.assign(copy, peaks(testSeed)[0] ?? {}),
+    );
+    expect(
+      (await said({ kind: "journey", peak: 0 }, world, there)).say,
+    ).toMatch(/on the road\. The foot of the Peak of Obsidian Echoes/u);
+    expect((await said({ dir: 0, kind: "travel" }, world, there)).say).toMatch(
+      /Climb with R, or type climb\.$/u,
+    );
     expect(
       (
         await said(

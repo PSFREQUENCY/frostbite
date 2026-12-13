@@ -5,8 +5,8 @@ import type { Action } from "./director.ts";
 // What the hands can do. Enter starts (and, in a chronicle, opens or picks from a ring), P pauses. Arrows or WASD walk (Q, E, Z and C
 // the diagonals), and turn a ring; R and F climb up and down. [ and ] (or , and .) choose who or what to deal with, 1 to 9 do a deed to
 // them (at a summit, 1 to 4 answer the Archon), Space opens the ring. J, K and L turn the wheel by a season, a year or a decade; G digs
-// a stretch of the village tunnel; H opens the tapestry; / goes to the intent line; End seals the chronicle; Escape closes. A touch on
-// the screen goes to the director as a tap.
+// a stretch of the village tunnel; M sets out for the nearest peak's foot; H opens the tapestry; / goes to the intent line; End seals the
+// chronicle; Escape closes. A touch on the screen goes to the director as a tap.
 export const keys = {
   ...standardKeys,
   ArrowDown: "south",
@@ -37,6 +37,7 @@ export const keys = {
   KeyJ: "season",
   KeyK: "year",
   KeyL: "decade",
+  KeyM: "mountain",
   KeyQ: "northWest",
   KeyR: "up",
   KeyS: "south",

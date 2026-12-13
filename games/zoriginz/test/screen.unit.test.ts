@@ -256,7 +256,12 @@ describe("the scene a chronicle shows", () => {
     ).toEqual(["pitons", "rope"]);
     expect(goodsRing(begin(), 0, 800, 450)).toBeNull();
     expect(goodsRing(begin(), 99, 800, 450)).toBeNull();
-    expect(walkRing(begin(), 800, 450).options).toHaveLength(8);
+    // Eight ways and, away from a foot, the journey to the nearest peak.
+    expect(walkRing(begin(), 800, 450).options).toHaveLength(9);
+    expect(walkRing(begin(), 800, 450).options.at(-1)).toMatchObject({
+      choice: { kind: "journey" },
+      label: "Peak",
+    });
     const atFoot = shaped(begin(), (copy) =>
       Object.assign(copy, { x: foot.x, y: foot.y }),
     );

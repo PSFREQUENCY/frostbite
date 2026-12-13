@@ -5,9 +5,9 @@ import type { World } from "../rules/types.ts";
 import type { SceneModel } from "../screen/scene.ts";
 import { createArchon3d, type Archon3d } from "./archon3d.ts";
 import { createPeaks, type Peaks } from "./peaks.ts";
-import type { Building } from "./pick.ts";
+import type { Building, Spire } from "./pick.ts";
 import { createSky, type Sky } from "./sky.ts";
-import { chunkSize, half } from "./space.ts";
+import { chunkSize, half, spireHeight, spireRadius } from "./space.ts";
 import { createTerrain, type Terrain } from "./terrain.ts";
 import { createTunnel } from "./tunnel.ts";
 import { createVillage, type Village } from "./village.ts";
@@ -24,6 +24,8 @@ export interface Scenery {
   readonly chunk: () => { readonly x: number; readonly y: number };
   readonly ground: (x: number, z: number) => number;
   readonly sky: Sky;
+  // The peaks' spires where they stand, for a tap on one.
+  spires(): Spire[];
   // On a summit the spire's crown of light gives way to its Archon; elsewhere every crown shines.
   summit(peak: number | null): void;
   // Brings everything up to the state; answers whether the wanderer has just come into a place.
@@ -93,6 +95,13 @@ export function createScenery(scene: Scene): Scenery {
     chunk: () => chunk,
     ground,
     sky,
+    spires: () =>
+      (built?.peaks.spires ?? []).map((spire, peak) => ({
+        height: spireHeight,
+        peak,
+        position: spire.position,
+        radius: spireRadius,
+      })),
     summit(peak) {
       built?.peaks.spires.forEach((spire, index) => {
         for (const part of spire.children.slice(2))

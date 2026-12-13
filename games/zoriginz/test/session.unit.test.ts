@@ -80,11 +80,12 @@ describe("a chronicle as the player plays it", () => {
 
 describe("what the player hears", () => {
   it("is the heaviest moment a choice wrote, or a step or the wind for nothing", () => {
-    expect(soundFor([], false)).toBe("step");
-    expect(soundFor([], true)).toBe("wind");
-    expect(soundFor(news("trade", "raid", "protect"), false)).toBe("dark");
-    expect(soundFor(news("summit", "relic"), false)).toBe("summit");
-    expect(soundFor(news("arrive"), true)).toBe("wind");
+    expect(soundFor([], "dig")).toBe("step");
+    expect(soundFor([], "travel")).toBe("wind");
+    expect(soundFor([], "journey")).toBe("wind");
+    expect(soundFor(news("trade", "raid", "protect"), "act")).toBe("dark");
+    expect(soundFor(news("summit", "relic"), "climb")).toBe("summit");
+    expect(soundFor(news("arrive"), "travel")).toBe("wind");
     for (const sound of Object.values(effects))
       expect(sound.length).toBeGreaterThan(0);
   });

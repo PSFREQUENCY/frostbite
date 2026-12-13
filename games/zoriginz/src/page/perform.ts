@@ -1,5 +1,6 @@
 import type { Choice } from "../screen/rings.ts";
 import type { Outcome, RunSession } from "../session.ts";
+import { journeyTo } from "./journey.ts";
 
 // Carries a choice to the session, which asks the rules. Choices that only change the page (a goods ring, the tapestry) never get here.
 export function perform(session: RunSession, choice: Choice): Outcome {
@@ -16,6 +17,8 @@ export function perform(session: RunSession, choice: Choice): Outcome {
       return session.commune(choice.answer);
     case "dig":
       return session.dig();
+    case "journey":
+      return journeyTo(session, choice.peak);
     case "seal":
       return session.seal();
     case "travel":

@@ -1,3 +1,4 @@
+import { nearestPeak } from "../agents/intent.ts";
 import { stanceTitle, verbTitle } from "../agents/lexicon.ts";
 import { placeTarget } from "../rules/acts.ts";
 import { peakAt } from "../rules/chunks.ts";
@@ -8,8 +9,9 @@ import type { Good, Verb, World } from "../rules/types.ts";
 import { sceneHeight, sceneWidth } from "./scene.ts";
 
 // The rings: how a hand plays without menus. Touch a person or a work and a ring of deeds opens around it; touch the ground and a ring of
-// directions opens around the wanderer (with Climb at a peak's foot); touch the sky and the Time Wheel opens (season, year, decade, the
-// tapestry, and sealing the chronicle). A ring is plain data, so the painter draws it and a tap is read against the same places.
+// directions opens around the wanderer (with Climb at a peak's foot, and the journey to the nearest peak elsewhere); touch the sky and the
+// Time Wheel opens (season, year, decade, the tapestry, and sealing the chronicle). A ring is plain data, so the painter draws it and a tap
+// is read against the same places.
 export type Choice =
   | {
       readonly kind: "act";
@@ -22,6 +24,8 @@ export type Choice =
   | { readonly kind: "dig" }
   | { readonly kind: "goods"; readonly target: number }
   | { readonly kind: "history" }
+  // A journey to a peak's foot: many stretches as one choice (see page/journey.ts).
+  | { readonly kind: "journey"; readonly peak: number }
   | { readonly kind: "seal" }
   | { readonly kind: "travel"; readonly dir: number }
   | { readonly kind: "wait"; readonly span: Span };
@@ -124,6 +128,11 @@ export function walkRing(world: World, x: number, y: number): Ring {
   }));
   if (peakAt(world.seed, world.x, world.y) >= 0)
     options.push({ choice: { dir: 1, kind: "climb" }, label: "Climb" });
+  else
+    options.push({
+      choice: { kind: "journey", peak: nearestPeak(world) },
+      label: "Peak",
+    });
   return { options, title: "Walk", ...at(x, y) };
 }
 

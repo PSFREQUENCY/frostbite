@@ -18,6 +18,7 @@ export type Action =
   | "east"
   | "dig"
   | "history"
+  | "mountain"
   | "next"
   | "north"
   | "northEast"

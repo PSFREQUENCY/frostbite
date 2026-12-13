@@ -161,9 +161,7 @@ function choose(choice: Choice): boolean {
   driver?.accepted(choice, performance.now() / 1000, running.news());
   const after = running.state();
   sound.sfx(
-    choice.kind === "wait"
-      ? "wheel"
-      : soundFor(running.news(), choice.kind === "travel"),
+    choice.kind === "wait" ? "wheel" : soundFor(running.news(), choice.kind),
   );
   sound.sound.playMusic(trackFor(sceneOf(after, null)));
   pulse = 1;

@@ -19,13 +19,14 @@ import {
   workWords,
 } from "./intent-words.ts";
 
-// Freeform intent: a line the player types ("burn the mill", "teach Tam", "walk toward the ash peak", "let it go") read into one of the
+// Freeform intent: a line the player types ("burn the mill", "teach Tam", "go to the ash peak", "let it go") read into one of the
 // choices the rules take. It reads words, not grammar, and never guesses past what the words say. A model may read the same line instead
 // (npcAgent.ts, archonAgent.ts); either way the result is only a proposal the rules check.
 export type Intent =
   | { readonly kind: "act"; readonly act: Act }
   | { readonly kind: "climb"; readonly dir: 1 | -1 }
   | { readonly kind: "commune"; readonly answer: number }
+  | { readonly kind: "journey"; readonly peak: number }
   | { readonly kind: "seal" }
   | { readonly kind: "travel"; readonly dir: number }
   | { readonly kind: "unknown"; readonly reason: string }
@@ -50,6 +51,14 @@ export const wordsOf = (text: string): readonly string[] =>
     .split(/[^a-z]+/u)
     .filter((word) => word !== "");
 
+// The peak whose foot is fewest stretches away.
+export function nearestPeak(world: World): number {
+  const away = peaks(world.seed).map((base) =>
+    Math.max(Math.abs(base.x - world.x), Math.abs(base.y - world.y)),
+  );
+  return away.indexOf(Math.min(...away));
+}
+
 // The direction from the wanderer toward a peak's base, as one of the eight.
 export function toward(world: World, peak: number): number {
   const base = peaks(world.seed)[peak] ?? { x: 0, y: 0 };
@@ -61,13 +70,6 @@ export function toward(world: World, peak: number): number {
     [5, 4, 3],
   ];
   return table[dy + 1]?.[dx + 1] ?? 0;
-}
-
-export function nearestPeak(world: World): number {
-  const reach = peaks(world.seed).map((base) =>
-    Math.max(Math.abs(base.x - world.x), Math.abs(base.y - world.y)),
-  );
-  return reach.indexOf(Math.min(...reach));
 }
 
 function target(
@@ -172,7 +174,7 @@ export function readIntent(world: World, text: string): Intent {
       : undefined);
   if (words.some((word) => travelWords.has(word)) || dir !== undefined) {
     if (dir !== undefined) return { dir, kind: "travel" };
-    if (peak !== undefined) return { dir: toward(world, peak), kind: "travel" };
+    if (peak !== undefined) return { kind: "journey", peak };
   }
   if (words.some((word) => digWords.has(word))) return { kind: "dig" };
   if (words.some((word) => waitWords.has(word))) {

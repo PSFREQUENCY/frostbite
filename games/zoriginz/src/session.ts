@@ -27,6 +27,9 @@ export interface RunSession {
   dig(): Outcome;
   // The milestones the chronicle has earned so far.
   earned(): readonly string[];
+  // Walks on a stretch at a time while `next` names a way (one of the eight), as one choice: each stretch is recorded as its own travel,
+  // and the news is all the walk wrote. A stretch the rules refuse ends the walk; refused at the first, the journey is refused.
+  journey(next: (world: World) => number | null): Outcome;
   // What the last accepted choice wrote in the ledger, oldest first.
   news(): readonly Entry[];
   // Seals the chronicle if it is still open and returns its record.
@@ -74,6 +77,22 @@ export function createRunSession(options: RunSessionOptions): RunSession {
 
   const seal = (): Outcome => (state.ended ? { ok: true } : apply("end", {}));
 
+  function journey(next: (world: World) => number | null): Outcome {
+    const first = state.nextEntry;
+    let walked = 0;
+    for (let dir = next(state); dir !== null; dir = next(state)) {
+      const outcome = apply("travel", { dir });
+      if (!outcome.ok) {
+        if (walked === 0) return outcome;
+        break;
+      }
+      walked += 1;
+    }
+    if (walked === 0) return { ok: false, reason: "there is no way to walk" };
+    news = state.ledger.filter((entry) => entry.id >= first);
+    return { ok: true };
+  }
+
   return {
     act: (deed) =>
       apply("act", { good: deed.good, target: deed.target, verb: deed.verb }),
@@ -81,6 +100,7 @@ export function createRunSession(options: RunSessionOptions): RunSession {
     commune: (answer) => apply("commune", { answer }),
     dig: () => apply("dig", {}),
     earned: () => zoriginzRules.earned(state),
+    journey,
     news: () => news,
     record() {
       seal();

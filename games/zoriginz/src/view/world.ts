@@ -243,6 +243,7 @@ export function createWorldView(
         people,
         scenery.buildings(),
         ground,
+        scenery.spires(),
       );
     },
     hold() {

@@ -1,10 +1,12 @@
 import { sigilPlaces } from "./paint/archon.ts";
 import { groundY, horizonY, type SceneModel } from "./scene.ts";
 
-// What is under a point of the stage: a person, a work, one of the Archon's sigils, the ground or the sky. The places are the scene's own,
-// the ones the painters drew, so a tap lands on what the player saw.
+// What is under a point of the stage: a person, a work, one of the Archon's sigils, a peak on the horizon, the ground or the sky. The places
+// are the scene's own, the ones the painters drew, so a tap lands on what the player saw.
 export type Hit =
   | { readonly kind: "ground" }
+  // One of the Archon Peaks on the horizon.
+  | { readonly kind: "peak"; readonly peak: number }
   | { readonly kind: "person"; readonly id: number }
   | { readonly kind: "sigil"; readonly stance: number }
   | { readonly kind: "sky" }
@@ -32,6 +34,13 @@ export function hitAt(model: SceneModel, x: number, y: number): Hit {
     (one) => Math.abs(one.x - x) <= 80 && y >= groundY - 260 && y <= groundY,
   );
   if (work !== undefined) return { index: work.index, kind: "work" };
+  const peak = model.peaks.find(
+    (mark) =>
+      y <= horizonY &&
+      y >= horizonY - mark.height &&
+      Math.abs(mark.x - x) <= mark.height * 0.3,
+  );
+  if (peak !== undefined) return { kind: "peak", peak: peak.peak };
   return y < horizonY - 60 ? { kind: "sky" } : { kind: "ground" };
 }
 

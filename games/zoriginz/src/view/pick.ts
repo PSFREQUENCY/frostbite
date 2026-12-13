@@ -3,7 +3,7 @@ import { PerspectiveCamera, Ray, Raycaster, Vector2, Vector3 } from "three";
 import type { Hit } from "../screen/hit.ts";
 
 // What a point of the screen lands on in the 3D scene: the nearest person (a standing capsule), work (a cylinder round its walls), the
-// ground (marched along the ray to where it dips under the land) or the sky.
+// ground (marched along the ray to where it dips under the land), one of the far peaks, or the sky.
 export interface Standing {
   readonly height: number;
   readonly id: number;
@@ -40,12 +40,21 @@ function nearUpright(
   return best;
 }
 
+// A peak's spire where it stands in the scene: the middle of its foot, and how tall and broad it is.
+export interface Spire {
+  readonly height: number;
+  readonly peak: number;
+  readonly position: Vector3;
+  readonly radius: number;
+}
+
 export function pick(
   camera: PerspectiveCamera,
   ndc: Vector2,
   people: readonly Standing[],
   works: readonly Building[],
   ground: (x: number, z: number) => number,
+  spires: readonly Spire[] = [],
 ): { readonly hit: Hit; readonly point: Vector3 | null } {
   caster.setFromCamera(ndc, camera);
   const ray = caster.ray;
@@ -92,5 +101,12 @@ export function pick(
     if (best !== null && best.along < high) return { hit: best.hit, point };
     return { hit: { kind: "ground" }, point };
   }
+  // Past the land in reach, the sky, unless the line runs into one of the far spires.
+  const spire = spires.find((one) => {
+    const { x, y, z } = one.position;
+    return nearUpright(ray, x, z, y, y + one.height).apart < one.radius;
+  });
+  if (best === null && spire !== undefined)
+    return { hit: { kind: "peak", peak: spire.peak }, point: null };
   return { hit: best?.hit ?? { kind: "sky" }, point: null };
 }

@@ -18,16 +18,20 @@ Tapestry.
   hatch, the air well, the shrine stair, the watch bell and the long way out. When raiders come the village goes underground: the deeper
   the tunnel, the less they find, and from the watch bell on they find empty houses and leave with nothing. Leave a tunnel ten years
   undug and its newest stretch caves in; your heirs can take up the spade where you stopped.
-- **The Archon Peaks.** Obsidian Echoes, Solar Ash and Verdant Whisper stand far out. Build composure, endurance and navigation, buy rope,
-  pitons, lanterns, warmth and food in the markets, and climb band by band (R and F). Turned back, you leave your best gear frozen where you
-  fell, for whoever of your line climbs back. On a summit the Archon asks three questions about the life you lived (1 to 4: hold, burn,
-  release, or offer an heirloom) and may set a new age that changes the world's laws.
+- **The Archon Peaks.** Obsidian Echoes, Solar Ash and Verdant Whisper stand sixteen to twenty-two stretches out, on the horizon. Press
+  M, tap a peak, choose Peak on the walking ring, or type "go to the mountain" (or a peak's name) to set out: the journey walks a stretch
+  at a time to the peak's foot, each stretch a travel the rules record with its weeks and provisions, and stops sooner for a bandit at a
+  gate or a village reached with provisions running low. Build composure, endurance and navigation, buy rope, pitons, lanterns, warmth
+  and food in the markets (bakers, farmers and millers sell food; merchants warmth, rope and lanterns; smiths pitons and rope), and climb
+  band by band (R and F). Turned back, you are told what you lacked, and you leave your best gear frozen where you fell, for whoever of
+  your line climbs back. On a summit the Archon asks three questions about the life you lived (1 to 4: hold, burn, release, or offer an
+  heirloom) and may set a new age that changes the world's laws.
 - **Walking, in the 3D world.** WASD or the arrows walk (Shift runs), Q and E turn the camera, a drag looks round, a pinch or the wheel
   zooms; walking over the edge of the land travels on, if the rules allow it. A gamepad's left stick walks, its right stick looks, its
   first button runs. Without the 3D world (no WebGL 2, or software drawing) the same chronicle is drawn on the 2D Focus-Horizon screen,
   and the arrows, WASD and Q, E, Z, C travel.
 - **Other keys.** Enter or Space opens a ring and picks from it, [ and ] (or , and .) choose who to deal with, 1 to 9 do a deed to them,
-  H opens the tapestry, / goes to the intent line, P pauses, Escape closes.
+  M sets out for the nearest peak, H opens the tapestry, / goes to the intent line, P pauses, Escape closes.
 
 ## The village tunnel's history
 
