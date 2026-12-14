@@ -8,7 +8,16 @@ import { climb } from "../src/rules/road/climb.ts";
 import { studio } from "../src/rules/road/dance.ts";
 import { choose, startRoad } from "../src/rules/road/road.ts";
 import { phase, type RoadState } from "../src/rules/road/types.ts";
-import { createOverlay, metroCard, rankOf } from "../src/ui/explore.ts";
+import { createMetro, metroWords } from "../src/app-metro.ts";
+import { createOverlay, rankOf } from "../src/ui/explore.ts";
+import {
+  doorsOpen,
+  nextStop,
+  rideDistance,
+  rideSeconds,
+  undercity,
+} from "../src/world/metro.ts";
+import { pick } from "../src/world/pick.ts";
 import { foldAfter, foldable } from "../src/ui/fold.ts";
 import { resetTour, tourOf } from "../src/view/tour.ts";
 import { practiceWords } from "../src/ui/practice-words.ts";
@@ -127,21 +136,39 @@ describe("the panels and cards of the town", () => {
     expect(panel.classList.contains("folded")).toBe(false);
   });
 
-  it("rides the metro to any district, or stays on the platform", () => {
-    const rides: number[] = [];
-    let stayed = 0;
-    const card = metroCard(
-      (court) => rides.push(court),
-      () => {
-        stayed += 1;
-      },
-    );
-    const buttons = [...card.querySelectorAll("button")];
-    expect(buttons).toHaveLength(courts.length + 1);
-    buttons[2]?.click();
-    buttons.at(-1)?.click();
-    expect(rides).toEqual([2]);
-    expect(stayed).toBe(1);
+  it("boards the metro only while its doors are open, rides to the next stop, and gets off there or stays on", () => {
+    const overlay = createOverlay(() => undefined);
+    const walker = createWalker();
+    const metro = createMetro(overlay, walker);
+    expect(metro.stop()).toBe(undercity);
+    expect(metro.frame(0)).toBe(-1);
+    expect(metro.board(0)).toBe(false);
+    expect(overlay.root.textContent).toContain(metroWords.coming);
+    expect(doorsOpen(5)).toBe(true);
+    expect(metro.board(5)).toBe(true);
+    expect(metro.frame(5 + rideSeconds / 2)).toBeCloseTo(0.5, 5);
+    expect(rideDistance(0)).toBe(0);
+    expect(rideDistance(1)).toBeGreaterThan(rideDistance(0.5));
+    // At the next stop: off the train on its platform, and a card to get off or stay on.
+    expect(metro.frame(5 + rideSeconds)).toBe(-1);
+    expect(metro.stop()).toBe(nextStop(undercity));
+    expect(walker.where).toBe("under");
+    const [off, stay] = [
+      ...overlay.root.querySelectorAll<HTMLButtonElement>(
+        ".counter-card button",
+      ),
+    ];
+    expect(off?.textContent).toContain(pick(courts, metro.stop()).name);
+    stay?.click();
+    expect(metro.frame(5 + rideSeconds + 1)).toBeGreaterThan(0);
+    expect(metro.frame(5 + rideSeconds * 3)).toBe(-1);
+    expect(metro.stop()).toBe(nextStop(nextStop(undercity)));
+    overlay.root
+      .querySelector<HTMLButtonElement>(".counter-card button")
+      ?.click();
+    expect(overlay.open()).toBe(false);
+    metro.reset();
+    expect(metro.stop()).toBe(undercity);
   });
 
   it("fills the quest box for the week as it stands: training, the gyms, the inspection and the main event", () => {

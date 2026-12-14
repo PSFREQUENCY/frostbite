@@ -37,7 +37,15 @@ export const matchKind = {
 } as const;
 export type MatchKind = (typeof matchKind)[keyof typeof matchKind];
 
-export const stip = { cage: 3, gwei: 4, iron: 1, ladder: 2, none: 0 } as const;
+// A brawl is fought out in the town, with no ring: see props.ts.
+export const stip = {
+  brawl: 5,
+  cage: 3,
+  gwei: 4,
+  iron: 1,
+  ladder: 2,
+  none: 0,
+} as const;
 export type Stip = (typeof stip)[keyof typeof stip];
 
 // How a match was won.
@@ -83,6 +91,9 @@ export const event = {
   danceOff: 25,
   // Flow State: a wrestler's shield of calm goes up.
   flow: 26,
+  // In a brawl: thrown into one of the place's things (who), and that thing broken (who is the thing).
+  crash: 27,
+  smash: 28,
   used: 32,
   grabbed: 40,
   news: 48,
@@ -118,6 +129,18 @@ export interface FloorItem {
   x: number;
   z: number;
   until: number;
+}
+
+// One of a brawl's things in the way, a box round (x, z) with half-widths hx and hz; `hits` crashes left before it breaks, and the tick of
+// the last one.
+export interface Prop {
+  kind: number;
+  x: number;
+  z: number;
+  hx: number;
+  hz: number;
+  hits: number;
+  at: number;
 }
 
 export interface Wrestler {
@@ -225,6 +248,9 @@ export interface MatchState {
   newsAt: number;
   nextNews: number;
   items: FloorItem[];
+  // Where a brawl is (0 in the arena) and its things.
+  venue: number;
+  props: Prop[];
   // Each fence's place in its cycle is offset by `sparks`; until `outage` every fence is down.
   sparks: number;
   outage: number;
@@ -249,4 +275,5 @@ export interface MatchSetup {
   readonly kind: MatchKind;
   readonly stip: Stip;
   readonly entrants: readonly Entrant[];
+  readonly venue?: number;
 }

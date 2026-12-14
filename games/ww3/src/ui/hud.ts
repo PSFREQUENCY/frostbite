@@ -9,6 +9,7 @@ import {
 import type { Drill } from "../rules/road/types.ts";
 import { event, mode, type MatchState } from "../rules/match/types.ts";
 import { bar, el, setBar } from "./dom.ts";
+import { brawlWords } from "./brawl.ts";
 import { breathView } from "./breath.ts";
 import { climbClock, climbView } from "./climb-view.ts";
 import { climbGym } from "../rules/road/climb.ts";
@@ -38,7 +39,8 @@ import { words } from "./words.ts";
 export interface Hud {
   readonly root: HTMLElement;
   match(match: MatchState): void;
-  drill(drill: Drill, gym: number, fighter?: number): void;
+  // A drill on: its gym, and the player's wrestler and the climb's power-up (for practice and the WAGMI climbs).
+  drill(drill: Drill, gym: number, fighter?: number, surge?: number): void;
   callout(events: readonly number[], match: MatchState): void;
   clear(): void;
 }
@@ -75,6 +77,8 @@ export function createHud(): Hud {
     else if (kind === event.zap) say(`${who}: ${feedWords.zapped}`);
     else if (kind === event.short) say(feedWords.shorted);
     else if (kind === event.danceOff) say(`${who}: ${words.danceOff}`, true);
+    else if (kind === event.crash) say(`${who}: ${brawlWords.crashed}`, true);
+    else if (kind === event.smash) say(brawlWords.smashed, true);
   };
   return {
     callout(events, match) {
@@ -107,7 +111,7 @@ export function createHud(): Hud {
       tip.textContent = "";
       built = -1;
     },
-    drill(drill, practised, fighter = 0) {
+    drill(drill, practised, fighter = 0, surge = 0) {
       plates.replaceChildren();
       built = -1;
       // Practice shows as what it practises (`practice.ts`): the runway as a walkout, a class as a lesson.
@@ -133,7 +137,7 @@ export function createHud(): Hud {
       }
       if (gym === climbGym) {
         clock.textContent = climbClock(drill);
-        drillBox.replaceChildren(climbView(drill));
+        drillBox.replaceChildren(climbView(drill, surge));
         return;
       }
       if (gym === breathGym) {

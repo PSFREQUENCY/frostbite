@@ -1,6 +1,7 @@
 import { roster } from "../roster/index.ts";
 import { homes } from "../rules/fighter-types.ts";
-import { neighbourSpots } from "../world/street.ts";
+import { challengerAt, neighbourSpots } from "../world/street.ts";
+import { commutersOf, placeCommuters } from "./commuters.ts";
 import type { Act } from "./body/animate.ts";
 import { danceAt } from "./dances.ts";
 import type { Scene3 } from "./scene3.ts";
@@ -50,6 +51,18 @@ export function localsOf(now: Solo): readonly (readonly [string, number])[] {
     return [[`local:studio:${String(index)}`, index]];
   }
   if (now.kind === "bowl") return [[riderKey(now.rider), now.rider]];
+  const challenger =
+    (now.kind === "under" || now.kind === "store") &&
+    now.challenger !== undefined
+      ? [
+          [
+            `local:brawl:${now.kind}:${String(now.challenger)}`,
+            now.challenger,
+          ] as const,
+        ]
+      : [];
+  if (now.kind === "under")
+    return [...(now.ride === undefined ? challenger : []), ...commutersOf(now)];
   if (now.kind === "gym")
     // A coach at the pads, someone lifting and someone on the far bag.
     return ["coach", "lifter", "boxer"].map((role, at) => {
@@ -59,7 +72,7 @@ export function localsOf(now: Solo): readonly (readonly [string, number])[] {
       return [`local:gym:${role}:${String(index)}`, index] as const;
     });
   if (now.kind !== "store") return [];
-  return [0, 1].map((at) => {
+  const folk = [0, 1].map((at) => {
     const index =
       pickable[(now.store * 37 + at * 101 + 11) % pickable.length]?.fighter
         .index ?? 0;
@@ -68,6 +81,36 @@ export function localsOf(now: Solo): readonly (readonly [string, number])[] {
       index,
     ] as const;
   });
+  return [...folk, ...challenger];
+}
+
+// The local who squares up: bouncing on their toes, fists up, turned to the player once they come near.
+function squaringUp(
+  now: Solo,
+  key: string,
+  fighter: number,
+  local: Local,
+  time: number,
+): void {
+  const [x, z] = challengerAt[now.kind === "under" ? "under" : "store"];
+  const walker =
+    now.kind === "under" || now.kind === "store" ? now.walker : undefined;
+  const near =
+    walker !== undefined && Math.hypot(walker.x - x, walker.z - z) < noticeAt;
+  local(
+    key,
+    fighter,
+    near
+      ? {
+          face: "fierce",
+          lift: Math.abs(Math.sin(time * 6)) * 0.05,
+          pose: "stance",
+        }
+      : { mix: (Math.sin(time * 1.4) + 1) / 2, next: "flex", pose: "stand" },
+    x,
+    z,
+    near ? Math.atan2(walker.x - x, walker.z - z) : 0.6,
+  );
 }
 
 // The Hover Park rider in a game of H.O.V.E.R. (placed by `bowl-ride.ts`).
@@ -78,8 +121,12 @@ export const riderKey = (rider: number): string =>
 const noticeAt = 3.2;
 
 export function placeLocals(now: Solo, local: Local, time: number): void {
+  placeCommuters(now, local, time);
   localsOf(now).forEach(([key, fighter], at) => {
-    if (now.kind === "studio" && now.rival !== undefined) {
+    if (key.startsWith("crowd:commuter:")) return;
+    if (key.startsWith("local:brawl:"))
+      squaringUp(now, key, fighter, local, time);
+    else if (now.kind === "studio" && now.rival !== undefined) {
       // The battle dancer: dancing the call, then watching the answer, arms folded.
       const step = danceAt(now.dance, time - now.started);
       local(

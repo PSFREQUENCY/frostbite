@@ -56,6 +56,9 @@ flex        .03  1 1    proud  | spine1 -10 0 0, chest -8 0 0, neck -16 0 0, sho
 point       0    1 .1   proud  | spine1 -6 0 0, neck -14 0 0, shoulder.R -96 0 30, elbow.R -4 0 0, shoulder.L -30 0 -30, elbow.L -110 0 0, hipX -6 0 8
 shout       .06  1 1    yell   | spine1 18 0 0, neck -26 0 0, shoulderX -34 0 30, elbowX -90 0 0, forearmX 0 40 0, hipX -30 0 14, kneeX 40 0 0
 cheer       0    1 1    proud  | spine1 -14 0 0, neck -24 0 0, shoulderX -22 0 138, elbowX -12 0 0, hipX -4 0 6
+seated      .46  .3 .3  calm   | spine1 6 0 0, neck -4 0 0, shoulderX -26 0 -14, elbowX -58 0 0, hipX -88 0 6, kneeX 90 0 0, ankleX -4 0 0
+holdOn      0    .3 .9  calm   | spine1 -2 0 0, shoulder.R -158 0 -12, elbow.R -22 0 0, shoulder.L -4 0 -34, elbow.L -16 0 0, hipX -2 0 3
+phone       0    .3 .8  focus  | spine1 4 0 0, neck 18 0 0, shoulder.R -46 0 -30, elbow.R -128 0 0, forearm.R 0 -50 0, shoulder.L -8 0 -30, elbow.L -20 0 0, hipX -2 0 2
 belt        0    1 1    proud  | spine1 -12 0 0, neck -22 0 0, shoulder.R -20 0 150, elbow.R -20 0 0, shoulder.L -60 0 -10, elbow.L -100 0 0, hipX -4 0 8
 danceUp     0    .2 .2  proud  | spine1 -8 0 0, neck -16 0 0, shoulderX -20 0 150, elbowX -20 0 0, hipX -4 0 4
 danceRoof   .05  .1 .1  proud  | spine1 -4 0 0, shoulderX -20 0 118, elbowX -90 0 0, hipX -10 0 6, kneeX 16 0 0

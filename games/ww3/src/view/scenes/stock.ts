@@ -17,6 +17,8 @@ import { clay, glow, metal } from "../clay.ts";
 import type { Path } from "../folk.ts";
 import type { Tape } from "../vhs.ts";
 
+export const brawlStand = "brawl-stand";
+
 // What fills each store (`stores.ts` builds the room round it), and the aisles its shoppers walk.
 
 export const box = (
@@ -140,17 +142,16 @@ export function stock(
     for (let at = 0; at < 8; at += 1) {
       const x = -4.2 + (at % 4) * 2.4;
       const z = at < 4 ? -2.8 : 0.4;
-      room.add(
-        box(
-          1,
-          1.9,
-          0.8,
-          clay(bright[at % bright.length] ?? "#7a5af5", { prints: 0.03 }),
-          x,
-          0.95,
-          z,
-        ),
+      const cabinet = box(
+        1,
+        1.9,
+        0.8,
+        clay(bright[at % bright.length] ?? "#7a5af5", { prints: 0.03 }),
+        x,
+        0.95,
+        z,
       );
+      room.add(cabinet);
       const screen = new Mesh(
         new PlaneGeometry(0.8, 0.6),
         new MeshBasicMaterial({
@@ -160,6 +161,8 @@ export function stock(
         }),
       );
       screen.position.set(x, 1.45, z + 0.41);
+      // The middle two of the front row are a brawl's own (`brawl-set.ts` stands in for them while one is on).
+      if (at === 5 || at === 6) cabinet.name = screen.name = brawlStand;
       room.add(screen);
     }
     room.add(box(1.4, 2.2, 1.4, glow("#9fdcff", 0.25), 4.6, 1.1, 2));

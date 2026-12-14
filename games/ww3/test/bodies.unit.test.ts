@@ -79,6 +79,8 @@ describe("the bodies", () => {
     expect(() =>
       animator.update(1 / 15, { pose: "no-such-pose" }, 0, 0, 0, time + 1),
     ).toThrow(RangeError);
-    expect(body.group.position.x).toBeCloseTo(poseNames.length * 0.1 - 0.1, 0);
+    // The body follows where it is put, easing behind by a step or two.
+    expect(body.group.position.x).toBeGreaterThan(poseNames.length * 0.1 - 1.2);
+    expect(body.group.position.x).toBeLessThan(poseNames.length * 0.1);
   });
 });

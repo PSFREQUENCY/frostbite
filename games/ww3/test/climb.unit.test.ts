@@ -9,8 +9,11 @@ import {
   climbCap,
   climbStat,
   climbTicks,
+  failing,
   madeIt,
   summit,
+  surgeButton,
+  surgeTicks,
   trail,
 } from "../src/rules/road/climb.ts";
 import { sleep } from "../src/rules/road/flow.ts";
@@ -95,6 +98,30 @@ describe("the WAGMI climbs", () => {
     expect(after.drill?.at).toBe(0);
     expect(after.summit).toBe(0);
     expect(madeIt(after.drill ?? wrong.drill ?? never())).toBe(false);
+  });
+
+  it("powers up once a climb when failing: the pace doubles for five seconds, the chains cannot stop it, and it finishes strong", () => {
+    const road = onTheRoad();
+    expect(choose(road, climb)).toBeNull();
+    let now = road;
+    // Standing still until it can no longer be made at its own pace.
+    while (now.drill !== null && !failing(now.drill))
+      now = roadTo(now, now.tick + 1);
+    const before = now.drill?.at ?? 0;
+    pressOn(now, surgeButton);
+    expect(now.surge).toBe(surgeTicks);
+    stickOn(now, up);
+    now = roadTo(now, now.tick + 10);
+    expect((now.drill?.at ?? 0) - before).toBe(10 * 2 * 2);
+    now = roadTo(now, now.tick + surgeTicks);
+    expect(now.surge).toBe(-1);
+    pressOn(now, surgeButton);
+    expect(now.surge).toBe(-1);
+    // Not failing: nothing to power up.
+    const fresh = onTheRoad();
+    expect(choose(fresh, climb)).toBeNull();
+    pressOn(fresh, surgeButton);
+    expect(fresh.surge).toBe(0);
   });
 
   it("drags the chains only on a heave", () => {

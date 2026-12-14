@@ -2,7 +2,14 @@ import { stepInt } from "@frostbite/game-sdk/seeded";
 
 import { centres } from "../arena.ts";
 import { emit } from "./shared.ts";
-import { event, item, itemCount, news, type MatchState } from "./types.ts";
+import {
+  event,
+  item,
+  itemCount,
+  news,
+  stip,
+  type MatchState,
+} from "./types.ts";
 
 // The live feed on the big screens: a market index that wanders and swings with the headlines, and the headlines themselves, each
 // dropping its power-ups into one of the rings. It draws from its own generator, so the news never changes the wrestling's luck.
@@ -46,7 +53,8 @@ function headline(match: MatchState): number {
 
 // A power-up on a ring's floor, well inside the ropes.
 function drop(match: MatchState, kind: number): void {
-  const [cx, cz] = centres[draw(match, centres.length)] ?? [0, 0];
+  const ring = draw(match, centres.length);
+  const [cx, cz] = centres[match.stip === stip.brawl ? 0 : ring] ?? [0, 0];
   const x = cx + draw(match, 3_001) - 1_500;
   const z = cz + draw(match, 3_001) - 1_500;
   if (match.items.length >= maxItems) match.items.shift();
@@ -63,7 +71,8 @@ export function breaking(match: MatchState, kind: number): void {
   if (kind === news.halving)
     for (const wrestler of match.wrestlers)
       wrestler.momentum = Math.floor(wrestler.momentum / 2);
-  if (kind === news.halt) match.outage = match.tick + haltTicks;
+  if (kind === news.halt)
+    match.outage = Math.max(match.outage, match.tick + haltTicks);
 }
 
 // One tick of the feed: the index moves, old power-ups fade, and on its tick the next headline breaks.

@@ -55,11 +55,19 @@ export type Spot =
   | { readonly kind: "tv" }
   | { readonly kind: "bed" }
   | { readonly kind: "train" }
+  | { readonly kind: "challenger"; readonly venue: number }
   | { readonly kind: "exit" };
+
+// The Mempool Arcade, among the stores; and where a local waits to square up, on the Undercity's platform and in the arcade.
+export const arcadeStore = 1;
+export const challengerAt: Readonly<
+  Record<"under" | "store", readonly [number, number]>
+> = { store: [-3.4, 0.6], under: [-6.4, 1.2] };
 
 // Every spot in a place: what it is, where, and how near counts as at it.
 export function spotsIn(
   where: Where,
+  store = -1,
 ): readonly (readonly [Spot, number, number, number])[] {
   if (where === "town")
     return [
@@ -71,8 +79,20 @@ export function spotsIn(
       ),
     ];
   const out = [[{ kind: "exit" }, 0, 4.2, 1.3]] as const;
-  if (where === "store") return [[{ kind: "counter" }, 2.6, -1.4, 1.5], ...out];
-  if (where === "under") return [[{ kind: "train" }, 0, -2.4, 2.4], ...out];
+  const challenger = (at: "store" | "under") =>
+    [
+      { kind: "challenger", venue: at === "under" ? 1 : 2 },
+      ...challengerAt[at],
+      1.4,
+    ] as const;
+  if (where === "store")
+    return [
+      [{ kind: "counter" }, 2.6, -1.4, 1.5],
+      ...(store === arcadeStore ? [challenger("store")] : []),
+      ...out,
+    ];
+  if (where === "under")
+    return [[{ kind: "train" }, 0, -2.4, 2.4], challenger("under"), ...out];
   return [
     [{ kind: "tv" }, -0.2, -1.0, 1.5],
     [{ kind: "bed" }, -4, -0.9, 1.6],
@@ -81,10 +101,15 @@ export function spotsIn(
 }
 
 // The spot nearest (x, z) within its reach, if any.
-export function spotAt(where: Where, x: number, z: number): Spot | null {
+export function spotAt(
+  where: Where,
+  x: number,
+  z: number,
+  store = -1,
+): Spot | null {
   let best: Spot | null = null;
   let bestDistance = Infinity;
-  for (const [spot, sx, sz, reach] of spotsIn(where)) {
+  for (const [spot, sx, sz, reach] of spotsIn(where, store)) {
     const distance = Math.hypot(sx - x, sz - z);
     if (distance <= reach && distance < bestDistance) {
       best = spot;

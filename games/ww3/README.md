@@ -34,8 +34,18 @@ and milestone is a draft for the owners (see `DESIGN.md`, which lists what chang
 - **The walkout.** You walk yourself out to every Road match: hold the stick to walk down, hit the beat with Strike (flex), Grapple
   (point) or Special (stop and dance). Style pumps the crowd into the match, and 500 earns **CAT WALK**.
 - **Mt. WAGMI.** A real hill with a switchback trail up to the huge WAGMI letters: three climbs, one a day (carry a gold block, drag
-  three great chains with Grapple, race six checkmarks), each raising a stat.
-- **The Underground.** Stairs down in the Undercity to a metro station; the train goes to any district.
+  three great chains with Grapple, race six checkmarks), each raising a stat. Fall behind and the camera comes in close on your face,
+  straining; press Special to power up (once a climb) and you go at double pace for five seconds to finish strong.
+- **The Underground.** Stairs down in the Undercity to a metro station, with commuters waiting (one at the edge, two chatting, one on
+  their phone, two on a bench). A train pulls in every twelve seconds; while its doors are open, walk up and board. You ride inside
+  the carriage among more commuters (sitting along the seats, holding on at a pole, swaying as it speeds up and brakes) with the
+  tunnel's lights streaking past, and at the next stop a card asks: get off (up the stairs into that district) or stay on.
+- **Brawls, right where you are.** A local waits to square up on the subway platform and in the Mempool Arcade (named on the use
+  button, one brawl a day, after week one's practice). Accept and the fight starts on the spot: no ropes, a dozen of the town's people
+  gathering round in a ring who shove anyone back in and roar at every crash, and the place's things in the way (a bench, a bin and a
+  ticket machine on the platform; two cabinets and a prize bin in the arcade). Nobody walks through them; anyone whipped, thrown or
+  knocked into one crashes (it hurts and floors them), and three crashes smash it to wreckage. There are no rope breaks and no turnbuckle
+  dives. A win pays 12 Clout, 50 XP and 60 $DUN the crowd throws in (on the receipts as a street brawl); a loss, 20 XP.
 - **Practice first.** In week one the Road waits for practice before the week's training, its match or a spar: at the **Dance
   Studio** walk the runway (the walkout's own moves), take a dance class and dance a battle. A **dance battle** is call and response
   against one of the town's three battle dancers: they dance a phrase (four moves, then five, then six) and you answer it move for move,

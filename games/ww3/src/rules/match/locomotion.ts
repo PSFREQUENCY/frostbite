@@ -9,6 +9,7 @@ import {
 import { clampToArena, centres, ringOf, toRopes } from "../arena.ts";
 import { isqrt, moved, toward } from "../geometry.ts";
 import { shocked } from "./fences.ts";
+import { brawlStep } from "./props.ts";
 import { staggerFor } from "./land.ts";
 import { emit, isOut } from "./shared.ts";
 import { event, mode, stip, type MatchState, type Wrestler } from "./types.ts";
@@ -46,7 +47,11 @@ export function walk(match: MatchState, index: number): void {
   const speed = wrestler.running ? runSpeed(wrestler) : walkSpeed(wrestler);
   if (wrestler.running) wrestler.stamina = Math.max(0, wrestler.stamina - 4);
   else wrestler.stamina = Math.min(1_000, wrestler.stamina + 3);
-  const [x, z] = moved(wrestler.x, wrestler.z, wrestler.stick, speed);
+  const step = moved(wrestler.x, wrestler.z, wrestler.stick, speed);
+  const [x, z] =
+    match.stip === stip.brawl
+      ? brawlStep(match, wrestler.x, wrestler.z, ...step)
+      : step;
   if (shocked(match, index, wrestler, x, z)) return;
   wrestler.x = x;
   wrestler.z = z;

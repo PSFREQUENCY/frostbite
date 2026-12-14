@@ -5,7 +5,9 @@ import { phase, type Drill, type RoadState } from "./types.ts";
 // holding the stick up the mountain on the way up and down it on the way down. The first climb carries a gold block (slow and steady);
 // the second drags three huge chains (each Grapple heaves them, and they stop you dead once the heave runs out); the third is against the
 // clock, reaching six checkmarks each before its time. Each climb made raises a stat past what the gyms allow (Power, then Toughness,
-// then Speed), and the third makes the summit: momentum and experience on top.
+// then Speed), and the third makes the summit: momentum and experience on top. A climber who is failing (who can no longer make it in
+// time at their own pace, or is behind a checkmark) can power up once a climb with Special: for five seconds their pace doubles and the
+// chains cannot stop them, to finish strong.
 
 export const climb = 23;
 export const climbGym = 5;
@@ -23,6 +25,9 @@ export const checkmarkTick = (at: number): number =>
 // Which stat each climb raises, and how far a climb can take it.
 export const climbStat = [0, 3, 1] as const;
 export const climbCap = 5;
+// The power-up: how long it lasts (ticks), and the button.
+export const surgeTicks = 150;
+export const surgeButton = 2;
 
 const stageOf = (drill: Drill): number => drill.zone;
 
@@ -39,13 +44,34 @@ export function startClimb(road: RoadState, seed: number): string | null {
   road.drill = drill;
   road.resume = road.phase;
   road.climbed = road.day;
+  road.surge = 0;
   road.phase = phase.climb;
   return null;
 }
 
-// A press on the trail: Grapple heaves the chains on the second climb; nothing else does anything.
-export function climbPress(drill: Drill, button: number): void {
+// Whether the climber is failing: at their own pace they can no longer be back at the trailhead in time, or on the race the next
+// checkmark's time is closer than it is.
+export function failing(drill: Drill): boolean {
+  const left = climbTicks - drill.tick;
+  const pace0 = pace[stageOf(drill)] ?? 2;
+  if (drill.at + left * pace0 < trail) return true;
+  const mark = checkmarks[drill.cueAt];
+  return (
+    stageOf(drill) === 2 &&
+    mark !== undefined &&
+    drill.at + (checkmarkTick(mark) - drill.tick) * pace0 < mark
+  );
+}
+
+// A press on the trail: Grapple heaves the chains on the second climb; Special powers up a failing climber, once a climb.
+export function climbPress(
+  road: RoadState,
+  drill: Drill,
+  button: number,
+): void {
   if (stageOf(drill) === 1 && button === 1) drill.cue = heaveTicks;
+  if (button === surgeButton && road.surge === 0 && failing(drill))
+    road.surge = surgeTicks;
 }
 
 // Whether the stick points along the trail the way it goes: up the mountain to the summit, down it after.
@@ -63,10 +89,15 @@ export function climbTick(road: RoadState): void {
   if (drill === null) return;
   drill.tick += 1;
   const stage = stageOf(drill);
-  const chained = stage === 1 && drill.cue <= 0;
+  const surging = road.surge > 0;
+  const chained = stage === 1 && drill.cue <= 0 && !surging;
   if (drill.cue > 0) drill.cue -= 1;
+  if (surging) road.surge = road.surge === 1 ? -1 : road.surge - 1;
   if (along(drill, road.stick) && !chained)
-    drill.at = Math.min(trail, drill.at + (pace[stage] ?? 2));
+    drill.at = Math.min(
+      trail,
+      drill.at + (pace[stage] ?? 2) * (surging ? 2 : 1),
+    );
   if (stage === 2)
     while (drill.cueAt < checkmarks.length) {
       const mark = checkmarks[drill.cueAt] ?? trail;

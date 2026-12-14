@@ -2,6 +2,7 @@ import {
   checkmarkTick,
   checkmarks,
   climbTicks,
+  failing,
   heaveTicks,
   summit,
   trail,
@@ -14,12 +15,18 @@ import { climbWords, townWords } from "./town-words.ts";
 // the climber's mark moving out and back), which way to hold the stick, the chains' heave running down on the second climb, and the six
 // checkmarks on the third, each made, missed, or counting down to its time.
 
+// The power-up's words: the call when failing, and while it runs.
+export const climbPower = {
+  press: "Failing! Press Special to power up",
+  on: "POWERED UP: finish strong",
+} as const;
+
 export function climbClock(drill: Drill): string {
   const left = Math.max(0, Math.ceil((climbTicks - drill.tick) / 30));
   return `${townWords.climb} ${String(drill.zone + 1)}/3 · ${String(left)}s`;
 }
 
-export function climbView(drill: Drill): HTMLElement {
+export function climbView(drill: Drill, surge = 0): HTMLElement {
   const box = el("div", "climb-view");
   const bar = el("div", "climb-bar");
   const mark = el("i", "climber");
@@ -37,6 +44,9 @@ export function climbView(drill: Drill): HTMLElement {
       up ? "↑ hold up to the summit" : "↓ hold down to the trailhead",
     ),
   );
+  if (surge > 0) box.append(el("p", "cue on", climbPower.on));
+  else if (surge === 0 && failing(drill))
+    box.append(el("p", "cue on", climbPower.press));
   if (drill.zone === 1) {
     const heave = el("div", "heave");
     const left = el("i", "");

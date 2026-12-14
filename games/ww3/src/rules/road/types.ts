@@ -119,11 +119,18 @@ export interface RoadState {
   // The day of the last spar at the Sparring Grounds (0 before any), and whether one is on now.
   sparred: number;
   sparring: boolean;
+  // Brawls (`brawl.ts`): the day of the last (0 before any), where the one on now is (0 none; `sparring` is set too), and the places
+  // won in (as bits).
+  brawled: number;
+  brawling: number;
+  brawls: number;
   // Practice at the outdoor rings: two for each spar won, one for each lost.
   practice: number;
   // The WAGMI mountain: the climbs made (0 to 3) and the day of the last try (0 before any).
   summit: number;
   climbed: number;
+  // The climb's power-up: 0 ready, the ticks left while it runs, -1 once spent.
+  surge: number;
   // The best walkout's style (CAT WALK at 500), whether the main event's fight is made (1), and what its tickets sold for.
   catwalk: number;
   contender: number;

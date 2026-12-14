@@ -1,4 +1,3 @@
-import { courts } from "../world/town-map.ts";
 import { flag } from "../rules/road/flags.ts";
 import { level } from "../rules/road/settle.ts";
 import type { RoadState } from "../rules/road/types.ts";
@@ -133,20 +132,3 @@ export function counterCard(
 }
 
 // The Underground's metro: a train to any district (off in the middle of its court), or Done to stay on the platform.
-export function metroCard(
-  ride: (court: number) => void,
-  done: () => void,
-): HTMLElement {
-  const made = el("div", "card low counter-card");
-  const actions = el("div", "actions");
-  actions.append(
-    ...courts.map((court, at) => button(court.name, () => ride(at))),
-    button(townWords.done, done, "primary"),
-  );
-  made.append(
-    el("h3", "", townWords.metro),
-    el("p", "", townWords.ride),
-    actions,
-  );
-  return made;
-}

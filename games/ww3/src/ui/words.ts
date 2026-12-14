@@ -39,7 +39,14 @@ export const words = {
     T: "Technician",
   },
   kinds: ["Singles", "Triple threat", "Tag team", "Scramble", "Handicap"],
-  stips: ["No stipulation", "Iron-Node", "Ladder", "Steel cage", "Gwei ropes"],
+  stips: [
+    "No stipulation",
+    "Iron-Node",
+    "Ladder",
+    "Steel cage",
+    "Gwei ropes",
+    "Street brawl",
+  ],
   gyms: [
     [
       "Proof-of-Work Gym",

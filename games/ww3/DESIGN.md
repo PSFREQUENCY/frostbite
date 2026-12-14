@@ -131,10 +131,26 @@ for Legends and three-belt champions, with flames, wild fans and a grab at the c
 pines), its dirt trail switchbacking up the face, lit along its edges, to the foot of the huge WAGMI letters near the top. Three climbs,
 one a day, up to the letters and back down inside 45 seconds: carrying a gold block (power +1), dragging three great chains that move
 only while Grapple heaves them (toughness +1), and racing six checkmarks each by its time (speed +1); each made climb also gives 40
-experience, and the third 400 momentum and 100 more. Drafts: the stats, the times, the paces.
+experience, and the third 400 momentum and 100 more. When the climber falls behind the pace the climb needs (or behind the race's next
+checkmark), the camera comes in close and low on their straining face; Special then powers them up, once a climb, for double pace over
+five seconds (150 ticks), shouting, chains or not. Drafts: the stats, the times, the paces, the power-up's length.
 
 **The Underground.** The stairs down in the Undercity lead to a metro station (a tiled wall, the yellow edge, a train pulling in, waiting
-and sliding away); the train goes to the middle of any district.
+and sliding away every twelve seconds, its doors open from 3.4 s to 7.6 s of the round) with commuters about. Board while the doors are
+open and the ride (seven seconds) is inside the carriage: seats along both sides, grab poles, commuters sitting and holding on and
+swaying with the pull, and the tunnel's lights streaking past the windows. At the next stop (round the districts in order) get off,
+which goes up into that district's court, or stay on for the next. Drafts: the timings, the commuters' places.
+
+**Brawls.** A local squares up on the subway platform and in the Mempool Arcade, the same one all day (by the day and week), never the
+player's own wrestler. One brawl a day, after week one's practice; a singles match with the `brawl` stipulation and the place as its
+venue. The fight is on the main ring's floor with no ropes: a ring of a dozen townspeople (whole bodies, built coarser) stands round it,
+the rules keep everyone inside the circle (a step out is refused or slid along its edge, and anyone thrown out is shoved back to it),
+there are no fences, rope breaks or corner dives, and power-ups fall only on that floor. The place's things are boxes in the rules: a
+step into one is refused or slides along it; a wrestler whipped, tossed, staggering or diving into one crashes (30 less twice their
+toughness, at least 12, halved under Diamond Hands and 6 in Flow State; floored for 46 ticks; one crash per thing per 20 ticks) and is
+pushed out by its nearest side; the third crash breaks it, and its wreckage no longer blocks. The view moves the station or the arcade
+under the fight so its spot sits on the main ring; the arcade's own middle cabinets stand in for its two. A win pays 12 Clout, 50 XP
+and 60 $DUN on the ledger (reason 13); a loss, 20 XP. Drafts: every number, the places, the challengers.
 
 **The Fate Gate** stands deep underground: a magical spark (a white-hot core, a soft halo, circling sparkles, a trail, and a light of its
 own on the rock) leads the camera down a long tunnel, weaving between clusters of crystals (six-sided prisms, cyan, magenta and violet,

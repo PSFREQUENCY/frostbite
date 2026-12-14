@@ -9,16 +9,19 @@ import {
 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
+import { doorsOpen, trainAt } from "../../world/metro.ts";
 import { rooms } from "../../world/street.ts";
 import { paintedTexture } from "../canvas.ts";
 import { clay, glow, metal, ownClay } from "../clay.ts";
 import type { Tape } from "../vhs.ts";
 import { neonSign } from "./architecture.ts";
+import { createCarriage } from "./carriage.ts";
 
 // The Underground, under the Undercity: a metro station open to the camera like a diorama. The platform's yellow edge, the rails in
 // the dark below it, and beyond them a wall of cream tiles with the station's sign and a screen playing TAPE-369; pillars banded in
 // neon along the edge, light tubes hung overhead, benches, and the stairs back up glowing at the near end. A sleek train pulls in,
-// waits with its windows lit, and slides away, every twelve seconds.
+// waits with its windows lit and its doors open, and slides away, every twelve seconds; riding it, the inside of its carriage
+// (`carriage.ts`).
 
 const tiles = (): MeshBasicMaterial["map"] => {
   const texture = paintedTexture(64, 64, (ink, width, height) => {
@@ -39,9 +42,13 @@ const tiles = (): MeshBasicMaterial["map"] => {
 
 export function createUnderground(tapes: readonly Tape[]): {
   readonly group: Group;
-  update(time: number): void;
+  // The station at `time`, or the inside of the train on a ride (`ride` 0 to 1; below 0 when not riding).
+  update(time: number, ride?: number): void;
 } {
+  const outer = new Group();
   const group = new Group();
+  const carriage = createCarriage();
+  outer.add(group, carriage.group);
   const { maxX, maxZ, minX, minZ } = rooms.under;
   const width = maxX - minX + 8;
   const floor = new Mesh(
@@ -136,17 +143,35 @@ export function createUnderground(tapes: readonly Tape[]): {
   );
   stripe.rotation.z = Math.PI / 2;
   stripe.position.set(0, -0.6, 1.2);
+  // The doors on the platform side: two panels that slide apart while the train waits.
+  const doors = [-1, 1].map((side) => {
+    const panel = new Mesh(
+      new RoundedBoxGeometry(0.7, 1.9, 0.06, 2, 0.03),
+      glow("#3fb4e8", 0.5),
+    );
+    panel.position.set(side * 0.35, 0.05, 1.42);
+    train.add(panel);
+    return { panel, side };
+  });
   train.add(body, windows, stripe);
   train.position.set(0, 0.3, minZ - 3.4);
   group.add(train);
   return {
-    group,
-    update(time) {
-      // Twelve seconds round: in, waiting at the platform, then away.
-      const phase = time % 12;
+    group: outer,
+    update(time, ride = -1) {
+      group.visible = ride < 0;
+      carriage.group.visible = ride >= 0;
+      if (ride >= 0) return carriage.update(ride, time);
+      // Twelve seconds round (`world/metro.ts`): in, waiting at the platform with its doors open, then away.
+      const phase = trainAt(time);
       const easeIn = Math.max(0, 3 - phase) ** 2;
       train.position.x =
         phase < 3 ? easeIn * 7 : phase < 8 ? 0 : -((phase - 8) ** 2) * 4;
+      const open = doorsOpen(time)
+        ? Math.min(1, (phase - 3.4) * 3, (7.6 - phase) * 3)
+        : 0;
+      for (const { panel, side } of doors)
+        panel.position.x = side * (0.35 + open * 0.62);
     },
   };
 }

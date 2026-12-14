@@ -2,6 +2,8 @@ import { enterFront } from "./app-doors.ts";
 import { questFor, type Quest } from "./app-goals.ts";
 import type { AppOptions, Shared } from "./app-live.ts";
 import { createCallOut, walkScene } from "./app-contender.ts";
+import { createMetro } from "./app-metro.ts";
+import { squaringUp } from "./app-brawl.ts";
 import { createNews, questOf, weekBanner } from "./app-news.ts";
 import { createLook } from "./app-look.ts";
 import { createRoute, onMapTap } from "./app-route.ts";
@@ -11,10 +13,11 @@ import { danceCount } from "./rules/road/dance.ts";
 import { sleep } from "./rules/road/flow.ts";
 import { phase, type RoadState } from "./rules/road/types.ts";
 import type { Session } from "./session.ts";
-import { counterCard, createOverlay, metroCard } from "./ui/explore.ts";
+import { counterCard, createOverlay } from "./ui/explore.ts";
 import { chatter, questWords, tips, townWords } from "./ui/town-words.ts";
 import { pick } from "./world/pick.ts";
 import { doorAt, frontOf, rooms, spotAt } from "./world/street.ts";
+import { undercity } from "./world/metro.ts";
 import { courts } from "./world/town-map.ts";
 import { arrive, createWalker, outside, riding, walk } from "./world/walker.ts";
 
@@ -80,7 +83,21 @@ export function createExplorer(options: AppOptions, shared: Shared): Explorer {
   // The one quest showing now (the Underground counts once the player has been down, Hodl Park once they have sat there).
   const been = { rode: false, sat: false };
   const questNow = (now: RoadState): Quest => questFor(now, homeOf(now), been);
-  const leave = (): void =>
+  const metro = createMetro(overlay, walker);
+  let clock = 0;
+  // Out of a room: the start pad's door, a store's, or the station's stairs (in the Undercity, its own front; at any other stop, up into
+  // the middle of that district's court, facing south).
+  const leave = (): void => {
+    if (walker.where === "under" && metro.stop() !== undercity) {
+      const where = pick(courts, metro.stop());
+      arrive(walker, "town", where.x, where.z, 0);
+      overlay.banner(
+        townWords.metro,
+        `${townWords.arrivedAt} ${where.name}`,
+        3,
+      );
+      return;
+    }
     outside(
       walker,
       walker.where === "home" && road !== null
@@ -89,14 +106,13 @@ export function createExplorer(options: AppOptions, shared: Shared): Explorer {
           ? frontOf("metro", 0)
           : frontOf("store", walker.store),
     );
-  // Off the metro in a district: in the middle of its court, facing south.
-  const rideTo = (court: number): void => {
-    const where = pick(courts, court);
-    overlay.counter(null);
-    arrive(walker, "town", where.x, where.z, 0);
-    overlay.banner(townWords.metro, `${townWords.arrivedAt} ${where.name}`, 3);
   };
-  const show = (now: RoadState, sitting: boolean, time: number): void => {
+  const show = (
+    now: RoadState,
+    sitting: boolean,
+    time: number,
+    ride = -1,
+  ): void => {
     const quest = questNow(now);
     if (walker.where === "under") been.rode = true;
     overlay.next(quest.label);
@@ -113,7 +129,10 @@ export function createExplorer(options: AppOptions, shared: Shared): Explorer {
     const lit = [quest.at];
     overlay.map.root.dataset["look"] = view.now().toFixed(3);
     overlay.map.draw(walker.where, walker.x, walker.z, walker.yaw, lit, time);
-    options.show?.set(walkScene(now, walker, stroll, arrived, lit));
+    const scene = walkScene(now, walker, stroll, arrived, lit);
+    options.show?.set(
+      ride >= 0 && scene.kind === "under" ? { ...scene, ride } : scene,
+    );
   };
   const explorer: Explorer = {
     back() {
@@ -151,7 +170,9 @@ export function createExplorer(options: AppOptions, shared: Shared): Explorer {
         weekBanner(overlay, now);
       }
       overlay.tick(dt);
-      if (!overlay.open() && !options.paused()) {
+      clock = time;
+      const ride = metro.frame(time);
+      if (ride < 0 && !overlay.open() && !options.paused()) {
         const stick = options.hands.stick();
         if (stick !== noStick || walker.where !== "town") route.stop();
         if (!route.step(walker, dt)) walk(walker, stick, dt, view.now());
@@ -164,7 +185,7 @@ export function createExplorer(options: AppOptions, shared: Shared): Explorer {
           Math.cos(walker.yaw) > 0.5;
         if (out) leave();
       }
-      const spot = spotAt(walker.where, walker.x, walker.z);
+      const spot = spotAt(walker.where, walker.x, walker.z, walker.store);
       if (spot?.kind !== "neighbour") talked = -1;
       else if (talked !== spot.at)
         overlay.say(
@@ -176,8 +197,8 @@ export function createExplorer(options: AppOptions, shared: Shared): Explorer {
       questOf(overlay, now);
       callOut.frame(now);
       shared.draw("explore", () => overlay.root);
-      show(now, false, time);
-      shared.mode = overlay.open() ? "off" : "walk";
+      show(now, false, time, ride);
+      shared.mode = overlay.open() || ride >= 0 ? "off" : "walk";
       return true;
     },
     go() {
@@ -193,6 +214,7 @@ export function createExplorer(options: AppOptions, shared: Shared): Explorer {
       been.rode = false;
       been.sat = false;
       walker.board = false;
+      metro.reset();
       week = 0;
       pendingGym = -1;
       overlay.counter(null);
@@ -207,7 +229,7 @@ export function createExplorer(options: AppOptions, shared: Shared): Explorer {
     use() {
       const now = road;
       if (now === null || overlay.open()) return;
-      const spot = spotAt(walker.where, walker.x, walker.z);
+      const spot = spotAt(walker.where, walker.x, walker.z, walker.store);
       const offered = promptFor(spot, now);
       if (spot === null || offered === null || !offered[1]) return;
       options.sfx("pick");
@@ -222,8 +244,11 @@ export function createExplorer(options: AppOptions, shared: Shared): Explorer {
       if (spot.kind === "tv") return overlay.say(townWords.tvLine, 4);
       if (spot.kind === "bed") return void choose(sleep);
       if (spot.kind === "exit") return leave();
-      if (spot.kind === "train")
-        return overlay.counter(metroCard(rideTo, () => overlay.counter(null)));
+      if (spot.kind === "train") return void metro.board(clock);
+      if (spot.kind === "challenger")
+        return overlay.counter(
+          squaringUp(now, spot.venue, overlay, news, choose),
+        );
       const order = (): void =>
         overlay.counter(
           counterCard(

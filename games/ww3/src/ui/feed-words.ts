@@ -109,6 +109,7 @@ export const receipts = [
   "Ticket sales",
   "Battle prize",
   "Board sponsor",
+  "Street brawl",
 ] as const;
 
 // The high street's stores, in the order their fronts stand: the name, what is on the shelves, and the weekly errand's offer (the Drip

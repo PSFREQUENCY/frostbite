@@ -186,7 +186,7 @@ export function createRunner(
         if (now.over) matchesSeen += 1;
       } else if (road?.drill !== null && road?.drill !== undefined) {
         const drill = road.drill;
-        hud.drill(drill, drill.gym, road.fighter);
+        hud.drill(drill, drill.gym, road.fighter, road.surge);
         if (road.phase === phase.walkout || drill.gym === runwayGym)
           walkedOut(drill, road.fighter, time);
         else if (

@@ -16,18 +16,18 @@ import {
   startDrill,
   starsFor,
 } from "./drills.ts";
-import { climb, climbPress, climbTick, startClimb } from "./climb.ts";
-import { accept, acceptChallenge, mainEventOn } from "./contender.ts";
+import { endBrawl } from "./brawl.ts";
+import { climbPress, climbTick } from "./climb.ts";
+import { mainEventOn } from "./contender.ts";
 import { flag } from "./flags.ts";
 import {
-  isPractice,
   practiceFirst,
   practicePress,
   practiceTick,
   practiced,
-  startPractice,
 } from "./practice.ts";
-import { endSpar, spar, startSpar } from "./spar.ts";
+import { endSpar } from "./spar.ts";
+import { streetPick } from "./street.ts";
 import { startWalkout, walkoutPress, walkoutTick } from "./walkout.ts";
 import {
   affordable,
@@ -38,13 +38,7 @@ import {
   settle,
 } from "./settle.ts";
 import { assets, buy, enterShop, restPerHome, shopping } from "./shop.ts";
-import {
-  breathPress,
-  breathTick,
-  meditate,
-  sleep,
-  streetChoice,
-} from "./flow.ts";
+import { breathPress, breathTick } from "./flow.ts";
 import { booking, phase, type RoadState } from "./types.ts";
 
 // The Road's moves from one screen to the next. A choice is a number whose meaning depends on the screen: the wrestler on the first,
@@ -118,18 +112,9 @@ export function endRoad(road: RoadState): void {
 
 // A choice made on the screen the Road is on: refused when it is not one of that screen's.
 export function choose(road: RoadState, choice: number): string | null {
-  const onStreet = road.phase === phase.story || road.phase === phase.shop;
-  if (onStreet && isPractice(choice))
-    return startPractice(road, choice, draw(road));
+  const street = streetPick(road, choice, () => draw(road));
+  if (street !== undefined) return street;
   const unpractised = road.week === 1 && !practiced(road);
-  if (onStreet && choice === spar)
-    return unpractised
-      ? practiceFirst
-      : startSpar(road, startState(draw(road)));
-  if (onStreet && choice === climb) return startClimb(road, draw(road));
-  if (onStreet && choice === acceptChallenge) return accept(road);
-  if (onStreet && (choice === meditate || choice === sleep))
-    return streetChoice(road, choice);
   switch (road.phase) {
     case phase.select:
       if (choice >= fateBase && choice < fateBase + fateSymbols) {
@@ -234,7 +219,8 @@ function tickRoad(road: RoadState): void {
   road.match = matchTo(road.match, road.match.tick + 1);
   markMatch(road, road.match);
   if (!road.match.over) return;
-  if (road.sparring) return endSpar(road, road.match);
+  if (road.sparring)
+    return (road.brawling > 0 ? endBrawl : endSpar)(road, road.match);
   road.last = settle(road, road.match);
   road.phase = phase.result;
 }
@@ -276,7 +262,7 @@ export function pressOn(road: RoadState, button: number): string | null {
     return null;
   }
   if (road.phase === phase.climb && road.drill !== null) {
-    climbPress(road.drill, button);
+    climbPress(road, road.drill, button);
     return null;
   }
   if (road.phase === phase.practice && road.drill !== null) {

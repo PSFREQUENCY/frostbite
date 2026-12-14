@@ -16,6 +16,7 @@ import { feedTick } from "./feed.ts";
 import { itemsTick } from "./items.ts";
 import { gweiRopes, separate, walk } from "./locomotion.ts";
 import { progress } from "./progress.ts";
+import { brawlTick } from "./props.ts";
 import { emit, isOut, wrestlerAt } from "./shared.ts";
 import { clinchStrike } from "./clinch.ts";
 import { canFlow, enterFlow } from "./flow.ts";
@@ -44,6 +45,7 @@ function frame(match: MatchState): void {
   }
   match.wrestlers.forEach((_, index) => walk(match, index));
   separate(match);
+  brawlTick(match);
   gweiRopes(match);
   fenceTick(match);
   feedTick(match);

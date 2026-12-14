@@ -55,6 +55,8 @@ export type Scene3 =
       readonly bling: number;
       readonly store: number;
       readonly walker?: Stroll;
+      // In the Mempool Arcade: the local waiting to square up, if one is.
+      readonly challenger?: number;
     }
   | {
       readonly kind: "home";
@@ -69,6 +71,10 @@ export type Scene3 =
       readonly fighter: number;
       readonly bling: number;
       readonly walker?: Stroll;
+      // On a ride between stops: how far through it (0 to 1).
+      readonly ride?: number;
+      // On the platform: the local waiting to square up, if one is.
+      readonly challenger?: number;
     }
   | {
       // Climbing the WAGMI mountain: which climb, how far along the trail (0 to 2000), and the time it started.
@@ -79,6 +85,9 @@ export type Scene3 =
       readonly at: number;
       readonly made: number;
       readonly started: number;
+      // Failing (the camera comes in close, waiting for the power-up), and powered up now.
+      readonly failing?: boolean;
+      readonly surging?: boolean;
     }
   | {
       readonly kind: "studio";

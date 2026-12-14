@@ -30,7 +30,7 @@ export interface Sets {
   readonly stores: Stores;
   readonly studio: { update(time: number): void };
   readonly town: Town;
-  readonly under: { update(time: number): void };
+  readonly under: { update(time: number, ride?: number): void };
   readonly gym: Gym;
 }
 
@@ -184,7 +184,28 @@ export function soloShot(
         up: 0.5,
       };
     case "under":
-      sets.under.update(time);
+      sets.under.update(time, now.ride);
+      if (now.ride !== undefined) {
+        // On the train: standing by a pole in the carriage, swaying with it, the camera along the aisle.
+        place(
+          {
+            mix: 0.3 + Math.sin(time * 2.2) * 0.2,
+            next: "flex",
+            pose: "stand",
+          },
+          0.6,
+          0.3,
+          0,
+          -Math.PI / 2,
+        );
+        return {
+          fov: 50,
+          from: new Vector3(-3.2, 1.75, 0.9),
+          kind: "fly",
+          look: new Vector3(0.6, 1.3, -0.2),
+          rate: 4,
+        };
+      }
       if (now.walker !== undefined) {
         // The station is wider than a room: the camera stands further back and higher, to see the train.
         const shot = strolling(now.walker, place, true, time);

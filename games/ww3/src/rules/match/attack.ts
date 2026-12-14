@@ -123,7 +123,8 @@ function strike(match: MatchState, index: number, self: Wrestler): void {
     return startStrike(match, index, kindIndex("stomp"), grounded);
   const anyDown = nearestRival(match, index, isDown);
   const downed = wrestlerAt(match, anyDown);
-  if (downed !== null && nearPost(self) && match.stip !== stip.cage) {
+  const posts = match.stip !== stip.cage && match.stip !== stip.brawl;
+  if (downed !== null && nearPost(self) && posts) {
     self.mode = mode.climb;
     self.climbing = climbOf.corner;
     self.timer = climbTicks;

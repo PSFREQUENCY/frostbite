@@ -14,7 +14,7 @@ export const keyOf = (next: Scene3): string =>
 
 export const castOf = (next: Scene3): string =>
   next.kind === "match"
-    ? `match:${next.match.wrestlers.map((w) => String(w.fighter)).join(",")}:${next.blings.join(",")}`
+    ? `match:${String(next.match.venue)}:${next.match.wrestlers.map((w) => String(w.fighter)).join(",")}:${next.blings.join(",")}`
     : next.kind === "entrance"
       ? `entrance:${String(next.fighter)}`
       : next.kind === "empty" || nobody(next)

@@ -4,6 +4,7 @@ import { noStick } from "./rules/constants.ts";
 import { homes } from "./rules/fighter-types.ts";
 import { event, item } from "./rules/match/types.ts";
 import { battleGym } from "./rules/road/battle.ts";
+import { failing } from "./rules/road/climb.ts";
 import { bowlGym } from "./rules/road/bowl.ts";
 import { danceCount, studio } from "./rules/road/dance.ts";
 import { classGym, runwayGym } from "./rules/road/practice.ts";
@@ -86,10 +87,12 @@ export function roadScene(
     return {
       ...base,
       at: drill.at,
+      failing: road.surge === 0 && failing(drill),
       kind: "climb",
       made: drill.score,
       stage: drill.zone,
       started: lessonAt,
+      surging: road.surge > 0,
     };
   // The big show (the main event's undercard, its bet and its result) is in the arena; everything before it is in the gym.
   const bigShow =
@@ -130,7 +133,13 @@ export function dancesFor(
 export function soundOf(code: number): EffectName | null {
   const what = Math.floor(code / 16);
   if (what === event.hit) return "hit";
-  if (what === event.slam || what === event.diveHit) return "slam";
+  if (
+    what === event.slam ||
+    what === event.diveHit ||
+    what === event.crash ||
+    what === event.smash
+  )
+    return "slam";
   if (what === event.finisher) return "finisher";
   if (what === event.count1 || what === event.count2 || what === event.count3)
     return "count";

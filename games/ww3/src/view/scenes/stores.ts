@@ -2,7 +2,7 @@ import { Group, Mesh, PlaneGeometry } from "three";
 
 import { clay, glow } from "../clay.ts";
 import { createFolk, type Folk } from "../folk.ts";
-import { box, sign, stock } from "./stock.ts";
+import { box, brawlStand, sign, stock } from "./stock.ts";
 import type { Tape } from "../vhs.ts";
 import { storeNames } from "../../world/street.ts";
 
@@ -79,6 +79,7 @@ export function createStores(tapes: readonly Tape[]): Stores {
       for (const x of [-3.5, 0, 3.5])
         room.add(box(0.8, 0.08, 0.8, glow("#ffe9c0", 1.6), x, 5.6, -0.5));
       const folk = createFolk(stock(room, store, tapes), store * 3);
+      folk.mesh.name = brawlStand;
       room.add(folk.mesh);
       group.add(room);
       rooms.set(store, { folk, room });

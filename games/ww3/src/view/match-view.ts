@@ -187,7 +187,8 @@ export function createMatchView(world: Group, cast: Cast): MatchView {
       );
       ref.yaw = Math.atan2(centre.x - refX, centre.z - refZ);
       // The announcers: talking with their hands, up on their feet when it gets loud.
-      announcers.forEach((voice, index) => {
+      // (None in a brawl: no desk on the platform or in the arcade.)
+      (match.venue === 0 ? announcers : []).forEach((voice, index) => {
         const key = `announcer:${String(index)}`;
         keys.push(key);
         const actor = cast.actor(key, voice, 0);

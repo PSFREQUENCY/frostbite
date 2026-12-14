@@ -133,6 +133,7 @@ export function holdTick(match: MatchState, index: number): void {
     return fall(match, index, self.other, method.submission);
   const ropeBreak =
     match.stip !== stip.cage &&
+    match.stip !== stip.brawl &&
     self.timer >= 20 &&
     toRopes(victim.x, victim.z) <= ropeReach;
   if (ropeBreak) {

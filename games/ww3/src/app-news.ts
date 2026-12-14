@@ -5,6 +5,7 @@ import { calmFrom, flowDays } from "./rules/road/flow.ts";
 import { climbStat } from "./rules/road/climb.ts";
 import { sparXp } from "./rules/road/spar.ts";
 import { phase, type RoadState } from "./rules/road/types.ts";
+import { brawlWinLine, brawlWords } from "./ui/brawl.ts";
 import { ratingLine } from "./ui/contender.ts";
 import { rankOf, type Overlay } from "./ui/explore.ts";
 import { statWords, townWords, weekBeats } from "./ui/town-words.ts";
@@ -15,9 +16,9 @@ import { words } from "./ui/words.ts";
 // State earned).
 
 export interface News {
-  // Note that a meditation is on, or a spar from `xp` experience.
+  // Note that a meditation is on, or a spar from `xp` experience (or a brawl, from `clout` Clout too).
   meditating(): void;
-  sparring(xp: number): void;
+  sparring(xp: number, clout?: number): void;
   // Note that a climb is on, from `summit` climbs made.
   climbing(summit: number): void;
   // Banners for whatever has finished since, on a walking screen of the Road.
@@ -29,6 +30,7 @@ export function createNews(overlay: Overlay): News {
   let day = 1;
   let meditating = false;
   let sparFrom = -1;
+  let cloutFrom = -1;
   let climbFrom = -1;
   const climbed = (now: RoadState): void => {
     if (climbFrom < 0 || now.drill === null) return;
@@ -55,12 +57,20 @@ export function createNews(overlay: Overlay): News {
       meditating = false;
       if (sparFrom >= 0 && !now.sparring) {
         const gained = now.xp - sparFrom;
+        const brawlWon = now.clout > cloutFrom;
         overlay.banner(
-          gained >= sparXp.won ? townWords.sparWon : townWords.sparLost,
-          `+${String(gained)} ${statWords.xp}`,
+          cloutFrom >= 0
+            ? brawlWon
+              ? brawlWords.won
+              : brawlWords.lost
+            : gained >= sparXp.won
+              ? townWords.sparWon
+              : townWords.sparLost,
+          `+${String(gained)} ${statWords.xp}${cloutFrom >= 0 && brawlWon ? ` · ${brawlWinLine}` : ""}`,
           3,
         );
         sparFrom = -1;
+        cloutFrom = -1;
       }
       if (now.day === day) return;
       day = now.day;
@@ -85,10 +95,12 @@ export function createNews(overlay: Overlay): News {
       day = 1;
       meditating = false;
       sparFrom = -1;
+      cloutFrom = -1;
       climbFrom = -1;
     },
-    sparring(xp) {
+    sparring(xp, clout = -1) {
       sparFrom = xp;
+      cloutFrom = clout;
     },
   };
 }

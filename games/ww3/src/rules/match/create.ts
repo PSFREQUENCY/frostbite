@@ -12,6 +12,7 @@ import { toward } from "../geometry.ts";
 import { kindIndex } from "../kinds.ts";
 import { firstNews, startPrice } from "./feed.ts";
 import { fenceCycle } from "./fences.ts";
+import { propsFor } from "./props.ts";
 import {
   method,
   mode,
@@ -128,14 +129,16 @@ export function createMatch(setup: MatchSetup, rng: number): MatchState {
     news: -1,
     newsAt: -1,
     nextNews: firstNews,
-    outage: 0,
+    outage: setup.stip === stip.brawl ? Number.MAX_SAFE_INTEGER : 0,
     over: false,
     price: startPrice,
+    props: propsFor(setup.stip === stip.brawl ? (setup.venue ?? 0) : 0),
     rng,
     sparks: (rng >>> 7) % fenceCycle,
     stip: setup.stip,
     tick: 0,
     trend: 0,
+    venue: setup.stip === stip.brawl ? (setup.venue ?? 0) : 0,
     voltage: 0,
     winner: -1,
     wrestlers: setup.entrants.map((entrant, index) => {
@@ -151,6 +154,7 @@ export function copyMatch(match: MatchState): MatchState {
     ...match,
     events: [],
     items: match.items.map((each) => ({ ...each })),
+    props: match.props.map((each) => ({ ...each })),
     wrestlers: match.wrestlers.map((wrestler) => ({ ...wrestler })),
   };
 }

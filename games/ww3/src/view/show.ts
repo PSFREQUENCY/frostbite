@@ -27,6 +27,7 @@ import { createGate, type Gate } from "./scenes/gate.ts";
 import { createHome, type Home } from "./scenes/home.ts";
 import { createTown, type Town } from "./scenes/town.ts";
 import { createBoard } from "./board.ts";
+import { createBrawlSet } from "./brawl-set.ts";
 import { deck } from "./arena/layout.ts";
 import { createStudioRoom } from "./scenes/dance-studio.ts";
 import { createUnderground } from "./scenes/underground.ts";
@@ -124,16 +125,10 @@ export function createShow(
     yaw: number | null = null,
   ): void => {
     const wrestler = roster[fighter];
-    if (wrestler === undefined) return;
-    const actor = cast.actor(key, wrestler, bling);
-    if (yaw !== null) {
-      let delta = (yaw - actor.yaw) % (Math.PI * 2);
-      if (delta > Math.PI) delta -= Math.PI * 2;
-      if (delta < -Math.PI) delta += Math.PI * 2;
-      actor.yaw += delta * (1 - Math.exp(-dt * 12));
-    }
-    cast.move(actor, act, x, z, null, dt, clock, turn);
+    if (wrestler !== undefined)
+      cast.place(key, wrestler, bling, act, x, z, dt, clock, turn, yaw);
   };
+  const brawlSet = createBrawlSet(world, under, stores, solo);
   let lastCast = "";
   let lastCard = "";
   return {
@@ -150,16 +145,25 @@ export function createShow(
       const now = showing;
       const kind =
         now.kind === "opening" ? openingPlace(time - now.started) : now.kind;
+      // A brawl is fought in the place it broke out (`brawl-set.ts`), not at the outdoor rings or in the arena.
+      const brawl = now.kind === "match" && now.match.venue > 0;
       const outdoors =
         (now.kind === "match" || now.kind === "walkout") &&
-        now.outdoors === true;
-      arena.group.visible = !outdoors && !awayFromArena.has(kind);
+        now.outdoors === true &&
+        !brawl;
+      arena.group.visible = !outdoors && !brawl && !awayFromArena.has(kind);
       gate.group.visible = kind === "gate";
       home.group.visible = kind === "home";
       stores.group.visible = kind === "store";
       studio.group.visible = kind === "studio";
       under.group.visible = kind === "under";
       gym.group.visible = kind === "gym";
+      brawlSet.frame(
+        now.kind === "match" ? now.match : null,
+        time,
+        mood.heat,
+        dt,
+      );
       town.group.visible =
         kind === "town" || kind === "climb" || kind === "bowl" || outdoors;
       if (outdoors) {
@@ -266,8 +270,9 @@ export function createShow(
           keys.add(`match:${String(index)}:${String(w.fighter)}`),
         );
         keys.add("referee");
-        keys.add("announcer:0");
-        keys.add("announcer:1");
+        if (next.match.venue === 0)
+          for (const key of ["announcer:0", "announcer:1"]) keys.add(key);
+        for (const [key] of brawlSet.people(next.match)) keys.add(key);
         if (before.kind !== "match") arena.screens.middle({ kind: "tape" });
         arena.props.set(next.match.stip);
       } else {

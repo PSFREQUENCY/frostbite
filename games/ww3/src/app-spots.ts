@@ -1,8 +1,10 @@
 import { homeNames, roster } from "./roster/index.ts";
 import { homes } from "./rules/fighter-types.ts";
+import { brawledToday, challengerOf } from "./rules/road/brawl.ts";
 import { studio } from "./rules/road/dance.ts";
 import { flowDays, perDay } from "./rules/road/flow.ts";
 import { phase, type RoadState } from "./rules/road/types.ts";
+import { brawlWords } from "./ui/brawl.ts";
 import { storeWords } from "./ui/feed-words.ts";
 import { practiceWords } from "./ui/practice-words.ts";
 import { climbWords, townWords } from "./ui/town-words.ts";
@@ -29,6 +31,15 @@ export function neighbourName(road: RoadState, at: number): string {
   return neighbours[at]?.name ?? "";
 }
 
+// A local waiting to square up: their name, unless today's brawl is done or the week is on its way to a gym.
+function squareUp(road: RoadState, where: number): readonly [string, boolean] {
+  if (brawledToday(road)) return [brawlWords.today, false];
+  if (road.phase !== phase.story && road.phase !== phase.shop)
+    return [brawlWords.later, false];
+  const name = roster[challengerOf(road, where)]?.name ?? "";
+  return [`${brawlWords.squareUp} ${name}`, true];
+}
+
 export function promptFor(
   spot: Spot | null,
   road: RoadState,
@@ -41,6 +52,7 @@ export function promptFor(
   if (spot.kind === "bed") return [townWords.sleep, true];
   if (spot.kind === "exit") return [townWords.out, true];
   if (spot.kind === "train") return [townWords.ride, true];
+  if (spot.kind === "challenger") return squareUp(road, spot.venue);
   const front = fronts[spot.at];
   if (front === undefined) return null;
   const finale = road.week >= 5;

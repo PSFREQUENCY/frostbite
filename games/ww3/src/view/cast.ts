@@ -34,20 +34,45 @@ export interface Cast {
     time: number,
     turn?: number,
   ): void;
+  // The actor for `key` (made if new), turned toward `yaw` when one is given (eased), then moved as `move` does.
+  place(
+    key: string,
+    wrestler: Wrestler,
+    bling: number,
+    act: Act,
+    x: number,
+    z: number,
+    dt: number,
+    time: number,
+    turn: number,
+    yaw: number | null,
+  ): void;
 }
 
 export function createCast(world: Group, quality: Quality): Cast {
   const detail =
     quality.amount >= 0.8 ? 1.5 : quality.amount >= 0.5 ? 1.9 : 2.5;
   const actors = new Map<string, Actor>();
-  return {
+  const cast: Cast = {
+    place(key, wrestler, bling, act, x, z, dt, time, turn, yaw) {
+      const actor = cast.actor(key, wrestler, bling);
+      if (yaw !== null) {
+        let delta = (yaw - actor.yaw) % (Math.PI * 2);
+        if (delta > Math.PI) delta -= Math.PI * 2;
+        if (delta < -Math.PI) delta += Math.PI * 2;
+        actor.yaw += delta * (1 - Math.exp(-dt * 12));
+      }
+      cast.move(actor, act, x, z, null, dt, time, turn);
+    },
     actor(key, wrestler, bling) {
       const known = actors.get(key);
       if (known !== undefined) return known;
+      // A crowd's people (keys "crowd:…") are built coarser: many of them, and never the one the camera is on.
+      const lite = key.startsWith("crowd:");
       const body = createBody(wrestler, {
-        amount: quality.amount,
+        amount: lite ? Math.min(quality.amount, 0.4) : quality.amount,
         bling,
-        detail,
+        detail: lite ? 2.5 : detail,
       });
       world.add(body.group);
       const made = {
@@ -93,4 +118,5 @@ export function createCast(world: Group, quality: Quality): Cast {
       );
     },
   };
+  return cast;
 }

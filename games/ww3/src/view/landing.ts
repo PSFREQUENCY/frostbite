@@ -58,6 +58,17 @@ export function landOn(code: number, match: MatchState, stage: Stage): void {
     effects.hit(at.setY(0.5), kind === event.diveHit);
     rig.shake(0.55);
     warm(mood, 0.15);
+  } else if (kind === event.crash) {
+    // Thrown into the scenery in a brawl: a bang, dust and a jolt; when the thing breaks, a flash too.
+    effects.slam(new Vector3(at.x, 0, at.z));
+    effects.hit(at.setY(0.8), true);
+    rig.shake(0.8);
+    warm(mood, 0.25);
+  } else if (kind === event.smash) {
+    mood.flashLeft = 0.35;
+    mood.flashColour = [1, 0.95, 0.8];
+    rig.shake(1);
+    warm(mood, 0.3);
   } else if (kind === event.finisher) {
     effects.hit(at, true);
     rig.shake(0.9);
