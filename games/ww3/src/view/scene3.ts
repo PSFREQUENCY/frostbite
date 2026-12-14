@@ -86,6 +86,20 @@ export type Scene3 =
       readonly bling: number;
       readonly dance: number;
       readonly started: number;
+      // A dance battle: the dancer across the square, and whether they are dancing the call (else the player answers).
+      readonly rival?: number;
+      readonly calling?: boolean;
+    }
+  // A game of H.O.V.E.R. in the Hover Park's bowl against `rider`: the lip on now (the rules' count), the last lip's outcome from the
+  // rules' log (-1 for none) and the game's tick.
+  | {
+      readonly kind: "bowl";
+      readonly fighter: number;
+      readonly bling: number;
+      readonly rider: number;
+      readonly lip: number;
+      readonly log: number;
+      readonly tick: number;
     }
   // The walkout before a match on the Road: `at` the way down (0 to 1000), walking now or not, the last move on the beat and when, and
   // whether it was a dance; in the park before the main event is made (outdoors), in the arena for it.

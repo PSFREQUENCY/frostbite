@@ -42,13 +42,14 @@ export function localsOf(now: Solo): readonly (readonly [string, number])[] {
       );
   }
   if (now.kind === "studio") {
-    // Each dance has its own teacher.
+    // Each dance has its own teacher; a battle, its dancer.
     const teacher = pickable.filter((w) => w.fighter.index !== now.fighter)[
       (now.dance * 53 + 17) % (pickable.length - 1)
     ];
-    const index = teacher?.fighter.index ?? 0;
+    const index = now.rival ?? teacher?.fighter.index ?? 0;
     return [[`local:studio:${String(index)}`, index]];
   }
+  if (now.kind === "bowl") return [[riderKey(now.rider), now.rider]];
   if (now.kind === "gym")
     // A coach at the pads, someone lifting and someone on the far bag.
     return ["coach", "lifter", "boxer"].map((role, at) => {
@@ -69,12 +70,29 @@ export function localsOf(now: Solo): readonly (readonly [string, number])[] {
   });
 }
 
+// The Hover Park rider in a game of H.O.V.E.R. (placed by `bowl-ride.ts`).
+export const riderKey = (rider: number): string =>
+  `local:bowl:${String(rider)}`;
+
 // How near the player comes before a neighbour turns to them.
 const noticeAt = 3.2;
 
 export function placeLocals(now: Solo, local: Local, time: number): void {
   localsOf(now).forEach(([key, fighter], at) => {
-    if (now.kind === "studio") {
+    if (now.kind === "studio" && now.rival !== undefined) {
+      // The battle dancer: dancing the call, then watching the answer, arms folded.
+      const step = danceAt(now.dance, time - now.started);
+      local(
+        key,
+        fighter,
+        now.calling === true
+          ? step.act
+          : { face: "focus", mix: 0.4, next: "flex", pose: "stand" },
+        1.4,
+        -0.4,
+        -Math.PI / 2,
+      );
+    } else if (now.kind === "studio") {
       const step = danceAt(now.dance, time - now.started);
       local(key, fighter, step.act, step.shift + 1.3, -0.9, 0);
     } else if (now.kind === "gym") {

@@ -1,8 +1,10 @@
 import { homeNames, roster } from "./roster/index.ts";
 import { homes } from "./rules/fighter-types.ts";
+import { studio } from "./rules/road/dance.ts";
 import { flowDays, perDay } from "./rules/road/flow.ts";
 import { phase, type RoadState } from "./rules/road/types.ts";
 import { storeWords } from "./ui/feed-words.ts";
+import { practiceWords } from "./ui/practice-words.ts";
 import { climbWords, townWords } from "./ui/town-words.ts";
 import { words } from "./ui/words.ts";
 import { fronts, type Spot } from "./world/street.ts";
@@ -54,7 +56,7 @@ export function promptFor(
       ? [townWords.sparredToday, false]
       : [townWords.spar, true];
   if (front.kind === "park" && front.which === 2)
-    return [townWords.hover, true];
+    return [practiceWords.parkPrompt, true];
   if (front.kind === "park")
     return road.calm >= perDay
       ? [townWords.rested, false]
@@ -78,6 +80,13 @@ export function promptFor(
             `${townWords.climb} ${String(road.summit + 1)}/3 · ${climbWords[road.summit] ?? ""}`,
             true,
           ];
+  // The Dance Studio's practice is open on the street, in any week.
+  if (
+    front.kind === "gym" &&
+    front.which === studio &&
+    road.phase !== phase.gym
+  )
+    return [practiceWords.studioPrompt, true];
   if (front.kind === "gym")
     return finale
       ? [townWords.gymsShut, false]

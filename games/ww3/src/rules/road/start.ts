@@ -7,12 +7,15 @@ import { booking, phase, type RoadState } from "./types.ts";
 // A new Road, on the select screen, with the signing money in hand.
 export function startRoad(seed: number): RoadState {
   const road: RoadState = {
+    battles: 0,
     belts: 0,
     bet: -1,
+    bowl: 0,
     booking: booking.none,
     boost: [0, 0, 0, 0, 0],
     calm: 0,
     catwalk: 0,
+    classes: 0,
     clout: 0,
     contender: 0,
     day: 1,
@@ -24,6 +27,7 @@ export function startRoad(seed: number): RoadState {
     fighter: -1,
     flags: 0,
     flow: 0,
+    fought: 0,
     gear: 0,
     gyms: 0,
     home: 0,
@@ -37,6 +41,7 @@ export function startRoad(seed: number): RoadState {
     phase: phase.select,
     practice: 0,
     picks: -1,
+    played: 0,
     resume: phase.story,
     sparred: 0,
     sparring: false,
@@ -51,6 +56,7 @@ export function startRoad(seed: number): RoadState {
     street: false,
     tick: 0,
     undercard: [],
+    walks: 0,
     week: 0,
     xp: 0,
   };

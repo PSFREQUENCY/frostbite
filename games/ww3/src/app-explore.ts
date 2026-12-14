@@ -66,6 +66,7 @@ export function createExplorer(options: AppOptions, shared: Shared): Explorer {
     banner: overlay.banner,
     choose,
     climbing: news.climbing,
+    offer: overlay.counter,
     pending: (gym: number) => {
       pendingGym = gym;
     },

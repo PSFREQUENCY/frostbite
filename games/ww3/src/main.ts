@@ -22,7 +22,7 @@ import { milestoneIds } from "./rules/road/flags.ts";
 import { createStats } from "./ui/stats.ts";
 import { createBadges } from "./ui/badges.ts";
 import { createHud } from "./ui/hud.ts";
-import { createReceipts } from "./ui/receipts.ts";
+import { createReceipts, txWords } from "./ui/receipts.ts";
 import { foldable, smallScreen } from "./ui/fold.ts";
 import { createWorldFeed } from "./ui/world.ts";
 import { blingOn } from "./ui/road.ts";
@@ -64,8 +64,23 @@ const money = element("money", "p");
 // The $DUN readout folds to its name.
 const amount = document.createElement("span");
 amount.className = "money-amount";
-money.replaceChildren(foldable(money, "$DUN", smallScreen(document)), amount);
+// The transactions button opens the history of every $DUN payment (`ui/receipts.ts`).
+const txButton = document.createElement("button");
+txButton.type = "button";
+txButton.className = "tx-open";
+txButton.textContent = txWords.open;
+let txOpen = false;
+txButton.addEventListener("click", () => {
+  txOpen = !txOpen;
+  txButton.setAttribute("aria-expanded", String(txOpen));
+});
+money.replaceChildren(
+  foldable(money, "$DUN", smallScreen(document)),
+  amount,
+  txButton,
+);
 const receipt = element("receipt", "aside");
+const history = element("history", "ol");
 const crack = element("crack", "div");
 const world = createWorldFeed(element("world", "aside"), Math.random);
 const badges = createBadges(arena, milestoneIds.length);
@@ -119,8 +134,11 @@ const earnedNow: string[] = [];
 // The stats at the side of the picture, with a sound as one rises.
 const stats = createStats(() => sound.sfx("power"));
 arena.append(stats.root);
-const receipts = createReceipts(money, receipt, (gain) =>
-  sound.sfx(gain ? "coinIn" : "coinOut"),
+const receipts = createReceipts(
+  money,
+  receipt,
+  (gain) => sound.sfx(gain ? "coinIn" : "coinOut"),
+  history,
 );
 const hands = createHands(window, {
   menu: (key) => {
@@ -168,6 +186,7 @@ const app = createApp({
   money(road, time, live) {
     world.update(time, !live);
     money.hidden = road === null;
+    history.hidden = road === null || !txOpen;
     amount.textContent = road === null ? "" : road.dun.toLocaleString("en-US");
     receipts.show(road, time);
     stats.update(road, !live);
@@ -208,7 +227,19 @@ window.addEventListener("resize", fit);
 fit();
 
 let last = performance.now();
+let slipped = false;
+// Each frame asks for the next before it does anything, and a frame that goes wrong is let go, so the game never stops dead.
 function frame(now: number): void {
+  requestAnimationFrame(frame);
+  try {
+    draw(now);
+  } catch {
+    if (!slipped) note.textContent = words.slipped;
+    slipped = true;
+  }
+}
+
+function draw(now: number): void {
   const dt = Math.min(0.05, (now - last) / 1_000);
   last = now;
   const time = now / 1_000;
@@ -228,7 +259,6 @@ function frame(now: number): void {
     crack.hidden = cracked <= 0;
     crack.style.opacity = cracked.toFixed(2);
   }
-  requestAnimationFrame(frame);
 }
 
 async function connect(): Promise<void> {

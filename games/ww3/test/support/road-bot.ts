@@ -31,6 +31,16 @@ import {
   calledOut,
   contenderWeek,
 } from "../../src/rules/road/contender.ts";
+import { answerTicks, battleGym } from "../../src/rules/road/battle.ts";
+import { bowlGym, lipTick, playersLip } from "../../src/rules/road/bowl.ts";
+import {
+  allThree,
+  danceBattle,
+  danceClass,
+  hoverGame,
+  runwayGym,
+  walkPractice,
+} from "../../src/rules/road/practice.ts";
 import { spar } from "../../src/rules/road/spar.ts";
 import { beat, catwalkCool } from "../../src/rules/road/walkout.ts";
 import { roadTo } from "../../src/rules/road/road.ts";
@@ -59,6 +69,8 @@ export interface RoadPlan {
   readonly drillEvery?: number;
   // Days to meditate three times and sleep, in the first week, before anything else (six earn Flow State).
   readonly meditateDays?: number;
+  // Whether, in the first week, it goes on to beat every battle dancer and every rider at H.O.V.E.R.
+  readonly allPractice?: boolean;
   readonly stopAt?: number;
 }
 
@@ -67,11 +79,44 @@ export interface Played {
   readonly record: RunRecord;
 }
 
-function drillPlay(state: RoadState, plan: RoadPlan): Play | null {
+// A move pressed on its beat: the stick set a couple of ticks before, then the button on the beat.
+function onBeat(state: RoadState, due: number, move: number): Play | null {
+  const tick = state.drill?.tick ?? 0;
+  if (tick >= due - 3 && tick < due && state.stick !== move >> 2)
+    return { stick: move >> 2 };
+  return tick === due ? { button: move & 3 } : null;
+}
+
+// Practice: a battle's answers each on its beat; at the bowl, the trick to land, or a hard one of its own when setting.
+function practicePlay(state: RoadState, plan: RoadPlan): Play | null {
+  const drill = state.drill;
+  if (drill === null) return null;
+  const weak =
+    plan.weak === true || (plan.weakWeeks ?? []).includes(state.week);
+  if (drill.gym === runwayGym) return walkoutMove(state, !weak);
+  if (weak) return null;
+  if (drill.gym === battleGym) {
+    const due = answerTicks[drill.at];
+    return due === undefined
+      ? null
+      : onBeat(state, due, drill.code[drill.at] ?? 0);
+  }
+  if (drill.gym === bowlGym)
+    return playersLip(drill.at)
+      ? onBeat(state, lipTick(drill.at), drill.cue >= 0 ? drill.cue : 2 * 4)
+      : null;
+  return drillPlay(state, plan, studio);
+}
+
+function drillPlay(
+  state: RoadState,
+  plan: RoadPlan,
+  gym = state.drill?.gym,
+): Play | null {
   const drill = state.drill;
   if (drill === null) return null;
   const every = plan.drillEvery ?? 1;
-  if (drill.gym === studio) {
+  if (gym === studio) {
     const open =
       drill.cue >= 0 && Math.abs(drill.tick - drill.cueAt) < danceWindow;
     if (!open || drill.tick % every !== 0) return null;
@@ -122,6 +167,15 @@ function choiceFor(state: RoadState, plan: RoadPlan): number {
         return grind(state);
       if (state.week === 1 && state.day <= (plan.meditateDays ?? 0))
         return state.calm < perDay ? meditate : sleep;
+      if (state.week === 1) {
+        if (state.walks === 0) return walkPractice;
+        if (state.classes === 0) return danceClass;
+        if (state.fought === 0) return danceBattle;
+        if (plan.allPractice === true && state.battles !== allThree)
+          return danceBattle;
+        if (plan.allPractice === true && state.bowl !== allThree)
+          return hoverGame;
+      }
       return wants(state, plan) === null ? 0 : enterShop;
     case phase.shop:
       return wants(state, plan) ?? shopping.leave;
@@ -191,6 +245,10 @@ export function playRoad(seed: number, plan: RoadPlan): Played {
       if (state.stick !== way) play({ stick: way });
       if (state.drill.zone === 1 && state.drill.tick % 10 === 0)
         play({ button: 1 });
+      state = roadTo(state, state.tick + 1);
+    } else if (state.phase === phase.practice) {
+      const move = practicePlay(state, plan);
+      if (move !== null) play(move);
       state = roadTo(state, state.tick + 1);
     } else if (state.phase === phase.drill) {
       const move = drillPlay(state, plan);

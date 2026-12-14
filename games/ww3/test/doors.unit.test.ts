@@ -5,11 +5,13 @@ import { enterFront, type Doors } from "../src/app-doors.ts";
 import { createNews, questOf, weekBanner } from "../src/app-news.ts";
 import { idOf } from "../src/rules/fighters.ts";
 import { climb } from "../src/rules/road/climb.ts";
+import { studio } from "../src/rules/road/dance.ts";
 import { choose, startRoad } from "../src/rules/road/road.ts";
 import { phase, type RoadState } from "../src/rules/road/types.ts";
 import { createOverlay, metroCard, rankOf } from "../src/ui/explore.ts";
 import { foldAfter, foldable } from "../src/ui/fold.ts";
 import { resetTour, tourOf } from "../src/view/tour.ts";
+import { practiceWords } from "../src/ui/practice-words.ts";
 import { ranks, townWords } from "../src/ui/town-words.ts";
 import { flag } from "../src/rules/road/flags.ts";
 import { turnTo } from "../src/world/street.ts";
@@ -25,11 +27,16 @@ const onTheStreet = (): RoadState => {
   return road;
 };
 
+// The doors, with every banner said and every card offered kept.
+const said: string[] = [];
+const offered: (HTMLElement | null)[] = [];
+
 function doorsFor(road: RoadState, climbed: number[]): Doors {
   return {
-    banner: () => undefined,
+    banner: (big) => said.push(big),
     choose: (choice) => choose(road, choice) === null,
     climbing: (summit) => climbed.push(summit),
+    offer: (card) => offered.push(card),
     pending: () => undefined,
     phaseNow: () => road.phase,
     sparring: () => undefined,
@@ -37,6 +44,43 @@ function doorsFor(road: RoadState, climbed: number[]): Doors {
     walker: createWalker(),
   };
 }
+
+describe("the practice doors", () => {
+  it("offers the Dance Studio's practice and the Hover Park's game, and holds the spar and the gyms until week one's practice is done", () => {
+    const road = onTheStreet();
+    const doors = doorsFor(road, []);
+    const card = (): HTMLElement => {
+      const last = offered.at(-1);
+      if (last === null || last === undefined) throw new Error("no card");
+      return last;
+    };
+    const press = (label: RegExp): void =>
+      [...card().querySelectorAll("button")]
+        .find((button) => label.test(button.textContent ?? ""))
+        ?.click();
+    enterFront(doors, road, frontOf("park", 1));
+    enterFront(doors, road, frontOf("gym", 0));
+    expect(said.filter((big) => big === practiceWords.first)).toHaveLength(2);
+    expect(road.phase).toBe(phase.story);
+    enterFront(doors, road, frontOf("park", 2));
+    press(new RegExp(`^${practiceWords.ride}`));
+    expect(doors.walker.board).toBe(true);
+    enterFront(doors, road, frontOf("park", 2));
+    press(new RegExp(`^${practiceWords.back}`));
+    enterFront(doors, road, frontOf("park", 2));
+    press(new RegExp(`^${practiceWords.game}`));
+    expect(road.phase).toBe(phase.practice);
+    road.phase = phase.story;
+    enterFront(doors, road, frontOf("gym", studio));
+    expect(card().textContent).not.toContain(practiceWords.train);
+    press(new RegExp(`^${practiceWords.back}`));
+    Object.assign(road, { classes: 1, fought: 1, walks: 1 });
+    enterFront(doors, road, frontOf("gym", studio));
+    press(new RegExp(`^${practiceWords.train}`));
+    expect(road.phase).toBe(phase.drill);
+    expect(offered.at(-1)).toBeNull();
+  });
+});
 
 describe("the trail and the stairs down", () => {
   it("starts the day's climb at the trailhead, once, and takes the stairs down to the Underground", () => {

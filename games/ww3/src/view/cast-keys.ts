@@ -22,3 +22,16 @@ export const castOf = (next: Scene3): string =>
         : `${keyOf(next)}|${localsOf(next)
             .map(([key]) => key)
             .join(",")}`;
+
+// The scenes away from the arena, where it is hidden.
+export const awayFromArena: ReadonlySet<string> = new Set([
+  "gate",
+  "home",
+  "store",
+  "studio",
+  "town",
+  "under",
+  "climb",
+  "gym",
+  "bowl",
+]);

@@ -1,6 +1,7 @@
 // Every word the page says, kept in one place so each line is written once. Drafts for the owners.
 
 export const words = {
+  slipped: "A frame slipped, and the game carried on",
   title: "WW3",
   subtitle: "Crypto Championship Wrestling",
   tagline: "256 wrestlers. One Golden Hash. The Main Event at Genesis Mania.",

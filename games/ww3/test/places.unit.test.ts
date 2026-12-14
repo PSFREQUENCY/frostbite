@@ -154,6 +154,57 @@ describe("the new places", () => {
     expect(spring.to(1, 1 / 60)).toBeGreaterThan(1.1);
   });
 
+  it("faces a battle dancer across the studio's square, and rides the bowl in turns, landing and bailing over its lip", () => {
+    const rival = idOf("sia-stables");
+    for (const calling of [true, false])
+      run(
+        show,
+        {
+          bling: 0,
+          calling,
+          dance: 30,
+          fighter,
+          kind: "studio",
+          rival,
+          started: 0,
+        },
+        1,
+      );
+    // A trick landed (the rider's), then one bailed (the player's), over several lips.
+    for (const [log, from] of [
+      [36 + 2, 0],
+      [72 + 1, 4],
+    ] as const)
+      for (let tick = 0; tick < 200; tick += 7)
+        run(
+          show,
+          {
+            bling: 0,
+            fighter,
+            kind: "bowl",
+            lip: Math.max(0, Math.ceil((tick - 30) / 45)),
+            log,
+            rider: rival,
+            tick,
+          },
+          0.1,
+          from + tick / 30,
+        );
+    run(
+      show,
+      {
+        bling: 0,
+        fighter,
+        kind: "bowl",
+        lip: 0,
+        log: -1,
+        rider: rival,
+        tick: 0,
+      },
+      0.2,
+    );
+  });
+
   it("trains in a real gym: a lift, the pads, the bag, and standing on the mats between drills", () => {
     for (const which of [0, 1, 2])
       for (const drilling of [true, false])

@@ -84,13 +84,28 @@ court's north side facing south. Walking, the hoverboard and tap-to-walk are vie
 records, so walking changes nothing a replay checks. Three parks: Hodl Park (meditation: three calm a day, six days in a row, earns
 **Flow State**, a once-a-match shield when down or behind), the **Sparring Grounds** (a practice singles match against someone from home
 once a day, for 40 experience if won and 20 if not; no Clout, purse, bet or belt, and the momentum carried to the next match is kept),
-and the **Hover Park** (a bowl for the board). Drafts for the owners: the district names and what stands in each, the sparring
-experience, the once-a-day limits, the Flow State numbers.
+and the **Hover Park** (a bowl for a game of H.O.V.E.R., or a ride on the board). Drafts for the owners: the district names and what
+stands in each, the sparring experience, the once-a-day limits, the Flow State numbers.
+
+**Practice first** (`rules/road/practice.ts`). In week one the Road refuses the week's training, its match and a spar until the player
+has walked the Dance Studio's runway (the walkout's own scoring, with nothing after it), taken a dance class (a lesson as in the week's
+training, from the street, with no stat training in it) and danced a battle. A **dance battle** (`battle.ts`) is call and response
+over three rounds against the next of three battle dancers (wrestlers from the roster): they dance a phrase of four, five, then six
+moves, a beat each, and the player answers move for move on the beats after; the dancer's score is 8, 10 or 12 of the 15, and beating
+it wins 120 $DUN and 60 Clout the first time. The first dancer keeps to buttons, the second adds left and right, the third all four
+ways. A **game of H.O.V.E.R.** (`bowl.ts`) is against the next of three Hover Park riders: round by round one sets a trick at their
+lip of the bowl (the rider on even rounds, the player on odd), a button with the stick held one way or let go; if the setter lands it,
+the other must land the same trick at their next lip or take a letter. Spell HOVER and you lose; after ten rounds fewer letters wins,
+and a tie goes to the local. Riders land 6, 7 or 8 in ten of their own tricks and of the player's (two fewer if the stick is held).
+Beating one the first time pays a board sponsor's 100 $DUN and 50 Clout. All three dancers beaten is **SHOWSTOPPER**, all three riders
+**BOWL BOSS**. The battle is shown as a face-off across the studio's light-up square; the game as the two riders taking turns up the
+bowl's walls and into the air over its lip, the camera on the rim side-on and closing in at the lip. Drafts for the owners: the
+dancers' and riders' scores and odds, the prizes, the practice that week one waits for.
 
 **$DUN** is the in-game currency, earned in purses, bets and picks and spent in the town's stores: the GM Café (a Gas Latte
 for momentum), the Mempool Arcade (a practice cabinet for XP), the Drip Shop (five tiers of gear, each a step of bling), Tape Rental
 (TAPE-369 for Clout) and Block Realty (four homes up to the penthouse; a better home is better rest, worth momentum each week). Every
-payment in or out shows live as a receipt. Side bets are props on your own match (win, finisher win, submission win, quick win) at 1x to
+payment in or out shows live as a receipt, and the TXS button on the readout opens the history of every transaction. Side bets are props on your own match (win, finisher win, submission win, quick win) at 1x to
 10x, in $DUN only; a lost bet that leaves less than the stake liquidates you. Nothing in the game is bought or cashed out: $DUN exists
 only inside a run.
 
@@ -165,13 +180,14 @@ plates, a banded chest, hakama, a headband). Costumes of their own (a gi, a robe
 and a feed in the corner tells what the rest of WW3's wrestlers are up to. That feed is made up from the roster as it goes: the frame has
 no network, so no other players are connected, and nothing in the feed changes a run.
 
-## Milestones (37, all replay-checked)
+## Milestones (39, all replay-checked)
 
-Road (33): golden invite, first finisher, first submission win, kick out, reversal, top-rope dive, perfect drill, all four gyms, the tag
+Road (35): golden invite, first finisher, first submission win, kick out, reversal, top-rope dive, perfect drill, all four gyms, the tag
 titles, the scramble, the cage, the street fight, inspection passed, enforcers beaten, the Gas Fee ladder, the Main Event, three belts in
 one Road, a 10x bet won, back from liquidation, both picks right, untouchable win, quick win, Iron-Node hat-trick, Legacy 2,500 and 5,000,
-the Moon Shot, laid to rest, a dance mastered, three signature dances, the penthouse, full drip, Flow State, CAT WALK (a walkout of 500
-style; decided by the Road's best walkout, beyond the 32 flags). Exhibition (4): first win, scramble
+the Moon Shot, laid to rest, a dance mastered, three signature dances, the penthouse, full drip, Flow State, and beyond the 32 flags,
+decided by the Road's state: CAT WALK (a walkout of 500 style), SHOWSTOPPER (all three battle dancers beaten) and BOWL BOSS (all three
+riders beaten at H.O.V.E.R.). Exhibition (4): first win, scramble
 survivor, cage escape, ladder climb. Each shows as a brilliant coin with confetti that flies into the counter (the flashy badges effect).
 
 ## Look
@@ -179,7 +195,10 @@ survivor, cage escape, ladder climb. Each shows as a brilliant coin with confett
 Peaceful Savage's canon, sculpted in clay: soft clay bodies with thumbprint texture, painted light in warm bands, a gold key light and
 purple-teal shadows, a gold rim and a brown ink line, drawn crisp and clear like Peaceful Savage's own game: smoothed edges, never fewer
 pixels drawn than the screen has (two for each on a sharp screen), bloom on the glows, and only a light finish over the frame (a touch of
-gold in the light, purple in the deepest shadows, a soft vignette). There is no blur, brush or grain.
+gold in the light, purple in the deepest shadows, a soft vignette). There is no blur, brush or grain. Heights run from three feet to six
+foot three by kind and weight (critters and little ones from three feet, heavyweights to six), so a Road can start small or big. The
+page's frame loop asks for the next frame before it draws, and lets a frame that goes wrong go (saying so once), so the game never
+stops dead.
 Bitcoin orange (#F7931A) stays reserved: it flashes only on the three-count and the belt being lifted.
 
 ## Changed from the compendium (for the owners)

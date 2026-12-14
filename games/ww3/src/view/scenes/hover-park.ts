@@ -22,6 +22,9 @@ import { pick } from "../../world/pick.ts";
 // The Hover Park on the Waterfront's east side: a smooth concrete bowl with a glowing lip, a ramp and a rail beside it, and three riders
 // on hoverboards carving round the bowl, rising up its walls and dropping back in.
 
+// When a game of H.O.V.E.R. was last on screen (seconds): the park's own riders clear the bowl for it.
+export const bowlSession = { at: -9 };
+
 export function createHoverPark(): {
   readonly group: Group;
   update(time: number): void;
@@ -84,6 +87,7 @@ export function createHoverPark(): {
     group,
     update(time) {
       riders.forEach((rider, at) => {
+        rider.visible = time - bowlSession.at > 0.5;
         const turn = time * (0.9 + at * 0.25) + at * 2.1;
         const radius = 3.2 + Math.sin(time * 1.3 + at) * 2;
         rider.position.set(

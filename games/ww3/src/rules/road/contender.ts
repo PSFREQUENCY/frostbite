@@ -1,8 +1,8 @@
 import { roadEarned } from "./flags.ts";
+import { stateBadges } from "./practice.ts";
 import { level } from "./settle.ts";
 import { pay, reason } from "./shop.ts";
 import type { RoadState } from "./types.ts";
-import { catwalkCool } from "./walkout.ts";
 
 // The main event is earned, not scheduled. From week five the Genesis Mania main event is off until the player is a contender: their
 // power (their level, everything training and the mountain have added to their stats, and their practice at the outdoor rings) and
@@ -18,7 +18,7 @@ export const ticketPerBadge = 150;
 export const ticketCap = 4_000;
 
 export const badgesOf = (road: RoadState): number =>
-  roadEarned(road.flags).length + (road.catwalk >= catwalkCool ? 1 : 0);
+  roadEarned(road.flags).length + stateBadges(road).length;
 export const powerOf = (road: RoadState): number =>
   level(road.xp) +
   road.boost.reduce((sum, add) => sum + add, 0) +

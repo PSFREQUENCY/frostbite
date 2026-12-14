@@ -26,7 +26,7 @@ const once = (
 export const ww3Game = defineGame({
   capabilities: ["milestone:claim", "run:submit"],
   description:
-    "A toon wrestling RPG of 256 crypto-parody wrestlers, from 3 ft critters to 6 ft giants, dressed in futuristic gear, bio-tech armour, robot parts, high fashion, streetwear and samurai plate. Let the 21-symbol Fate Gate in its cyber cave pick your wrestler (or choose), start as a newbie at your hometown's pad in a town of six districts, and earn your way to the Main Event at Genesis Mania: train in four gyms, master 69 dances in the Dance Studio, spar at the outdoor rings, climb Mt. WAGMI, meditate for Flow State, ride the metro, earn $DUN for gear and a better home, and walk yourself out to every match, dancing on the beat. Once your power and badges make you a contender, the top contender calls you out: accept, sell the tickets, and see the town papered with the fight. In the arena, three round rings are joined by electric fences that short out, and the big screens carry the live market. Every milestone is checked by replaying your run.",
+    "A toon wrestling RPG of 256 crypto-parody wrestlers, from 3 ft critters to 6 ft giants, dressed in futuristic gear, bio-tech armour, robot parts, high fashion, streetwear and samurai plate. Let the 21-symbol Fate Gate in its cyber cave pick your wrestler (or choose), start as a newbie at your hometown's pad in a town of six districts, and earn your way to the Main Event at Genesis Mania: practise first (walk the Dance Studio's runway, take a class, win dance battles, and play H.O.V.E.R. in the Hover Park's bowl), train in four gyms, master 69 dances, spar at the outdoor rings, climb Mt. WAGMI, meditate for Flow State, ride the metro, earn $DUN for gear and a better home, and walk yourself out to every match, dancing on the beat. Once your power and badges make you a contender, the top contender calls you out: accept, sell the tickets, and see the town papered with the fight. In the arena, three round rings are joined by electric fences that short out, and the big screens carry the live market. Every milestone is checked by replaying your run.",
   id: "ww3",
   launch: { mode: "embedded" },
   milestones: [
@@ -229,6 +229,18 @@ export const ww3Game = defineGame({
       "Poses on the beat, then stop and dance.",
     ),
     once(
+      "showstopper",
+      "SHOWSTOPPER",
+      "Beat all three of the Dance Studio's battle dancers on the Road.",
+      "Answer every move on its beat.",
+    ),
+    once(
+      "bowl-boss",
+      "BOWL BOSS",
+      "Beat all three of the Hover Park's riders at H.O.V.E.R. on the Road.",
+      "Land their tricks; set hard ones of your own.",
+    ),
+    once(
       "exhibition-win",
       "Exhibition Winner",
       "Win an exhibition match.",
@@ -264,7 +276,7 @@ export const ww3Game = defineGame({
     replay: {
       id: "ww3",
       sha256:
-        "47a01e3566d6bd104e2ef02154260167b1a175b25b9f28e81f01f274ca8bec93",
+        "fa0a25baebf77bc8825613654ade8309e53a5ef1d4b9f34ffaf090b5c360d616",
       version: 1,
     },
   },

@@ -175,7 +175,8 @@ describe("the app", () => {
     driven.run(1);
     expect(driven.roads.at(-1)?.phase).toBe(phase.story);
     let walkedOut = false;
-    for (let step = 0; step < 400 && !walkedOut; step += 1) {
+    // The first week's practice comes first (the runway, a class, a battle, a game at the bowl), then the gym, the bet and the walkout.
+    for (let step = 0; step < 2_000 && !walkedOut; step += 1) {
       if (driven.roads.at(-1)?.phase === phase.walkout) {
         expect(document.body.textContent).toContain(walkoutWords.title);
         expect(driven.mode).toBe("fight");
@@ -185,7 +186,11 @@ describe("the app", () => {
         driven.stick = noStick;
         driven.run(1);
         walkedOut = driven.roads.at(-1)?.phase === phase.match;
-      } else if (driven.mode === "walk") walkOn(driven);
+      } else if (
+        driven.mode === "walk" ||
+        driven.ui.querySelector(".practice-card") !== null
+      )
+        walkOn(driven);
       else driven.buttons()[0]?.click();
       await flush();
       driven.run(1);

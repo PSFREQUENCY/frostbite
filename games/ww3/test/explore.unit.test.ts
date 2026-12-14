@@ -4,19 +4,31 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { homeOf } from "../src/app-spots.ts";
 import { breathAt, flowDays, perDay } from "../src/rules/road/flow.ts";
 import { phase } from "../src/rules/road/types.ts";
-import { gateWords, storeWords } from "../src/ui/feed-words.ts";
-import { mapScale, mapSize } from "../src/ui/minimap.ts";
+import { storeWords } from "../src/ui/feed-words.ts";
+import { practiceWords, questPractice } from "../src/ui/practice-words.ts";
+import { mapSize } from "../src/ui/minimap.ts";
 import {
   questWords,
   statWords,
   tips,
   townWords,
 } from "../src/ui/town-words.ts";
-import { words } from "../src/ui/words.ts";
 import { neighbourSpots } from "../src/world/street.ts";
-import { doorAt, frontOf } from "../src/world/town-map.ts";
+import { frontOf } from "../src/world/town-map.ts";
 import { aroundDoor } from "../src/world/walker.ts";
-import { driveApp, flush, type Driven } from "./support/app-driver.ts";
+import {
+  at,
+  down,
+  left,
+  onTheRoad,
+  practiseFirst,
+  shown,
+  still,
+  tapTo,
+  up,
+  whereAndLook,
+  type Player,
+} from "./support/town-walk.ts";
 import { installFakeCanvas } from "./support/fake-canvas.ts";
 
 // The town walked through the app, as a player does: across town by tapping the small map (to a store's counter, ordered from by
@@ -29,69 +41,8 @@ beforeAll(() => {
 });
 afterAll(() => remove());
 
-const up = 2;
-const left = 4;
-const down = 6;
-const still = 8;
-const shown = (driven: Driven, selector: string): string => {
-  const found = driven.ui.querySelector<HTMLElement>(selector);
-  return found === null || found.hidden ? "" : (found.textContent ?? "");
-};
-const at =
-  (driven: Driven, label: string): (() => boolean) =>
-  () =>
-    driven.prompt().startsWith(label);
 const storeName = (which: number): string =>
   `${townWords.enter} ${storeWords[which]?.[0] ?? ""}`;
-
-// A player on the Road, with where they stand in town (kept by the test as they go).
-interface Player {
-  readonly driven: Driven;
-  here: readonly [number, number];
-}
-
-async function onTheRoad(seed: number): Promise<Player> {
-  const driven = driveApp(null, seed);
-  driven.title();
-  driven.click(words.road);
-  driven.run(1);
-  driven.click(gateWords.open);
-  await flush();
-  driven.run(1);
-  // Skip fate's reveal.
-  driven.app.key("enter");
-  driven.run(2);
-  const road = driven.road;
-  expect(road?.phase).toBe(phase.story);
-  const home = road === null ? 0 : homeOf(road);
-  return { driven, here: aroundDoor(frontOf("home", home), -1.2) };
-}
-
-// Where the walker stands and which way the camera looks, as the small map keeps them.
-function whereAndLook(driven: Driven): readonly [number, number, number] {
-  const map = driven.ui.querySelector<HTMLElement>(".explore .minimap");
-  const [x = 0, z = 0] = (map?.dataset["at"] ?? "0,0").split(",").map(Number);
-  return [x, z, Number(map?.dataset["look"] ?? "0")];
-}
-
-// Taps the small map where front `front` is, then waits to arrive at its door (its prompt starting `label`).
-function tapTo(player: Player, front: number, label: string): void {
-  const { driven } = player;
-  const [x, z] = doorAt(front);
-  const [hx, hz] = player.here;
-  driven.ui.querySelector(".explore .minimap")?.dispatchEvent(
-    new MouseEvent("click", {
-      bubbles: true,
-      clientX: mapSize / 2 + (x - hx) * mapScale,
-      clientY: mapSize / 2 + (z - hz) * mapScale,
-    }),
-  );
-  expect(driven.hold(still, at(driven, label), 600)).toBe(true);
-  driven.run(3);
-  // The ride there put the player on the hoverboard, and it stays on: step off, to walk at a walking pace.
-  driven.app.press(1);
-  player.here = [x, z];
-}
 
 // Sits at Hodl Park's stones and breathes with the circle, pressing on every breath's turn, until the meditation is over.
 function meditate(player: Player): void {
@@ -200,9 +151,9 @@ describe("walking the town", () => {
   it("names one quest at a time with no way drawn to it: G says it again, and a map tap walks to the door tapped", async () => {
     const player = await onTheRoad(6);
     const { driven } = player;
-    // The quest box names the first gym, and only its door glows on the map.
+    // The quest box names the first thing to practise, and only its door glows on the map.
     expect(driven.ui.querySelector(".next-quest")?.textContent).toContain(
-      questWords.title,
+      questPractice.runway,
     );
     expect(driven.ui.querySelector(".explore .next")).toBeNull();
     driven.paused = true;
@@ -225,7 +176,11 @@ describe("walking the town", () => {
     driven.run(4);
     expect(driven.prompt()).toBe(townWords.goHome);
     if (map !== null && box !== undefined) map.getBoundingClientRect = box;
-    // A walk across town to the first gym's door, tapped on the map.
+    // The week's practice at the Dance Studio, then a walk across town to the first gym's door, tapped on the map.
+    practiseFirst(player);
+    expect(driven.ui.querySelector(".next-quest")?.textContent).toContain(
+      questPractice.game,
+    );
     tapTo(player, frontOf("gym", 0), townWords.trainAt);
     driven.use();
     driven.run(1);
@@ -235,6 +190,7 @@ describe("walking the town", () => {
   it("spars at the Sparring Grounds with no entrance, comes back to town with experience, and rides the Hover Park's bowl", async () => {
     const player = await onTheRoad(7);
     const { driven } = player;
+    practiseFirst(player);
     tapTo(player, frontOf("park", 1), townWords.spar);
     driven.use();
     driven.run(1);
@@ -251,8 +207,9 @@ describe("walking the town", () => {
     expect(driven.mode).toBe("walk");
     expect(shown(driven, ".arrival")).toContain(statWords.xp);
     expect(shown(driven, ".explore .use")).toBe(townWords.sparredToday);
-    tapTo(player, frontOf("park", 2), townWords.hover);
+    tapTo(player, frontOf("park", 2), practiceWords.parkPrompt);
     driven.use();
+    expect(driven.click(practiceWords.ride)).toBe(true);
     expect(shown(driven, ".arrival")).toContain(townWords.hoverPark);
   }, 60_000);
 

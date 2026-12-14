@@ -19,6 +19,14 @@ import {
 import { climb, climbPress, climbTick, startClimb } from "./climb.ts";
 import { accept, acceptChallenge, mainEventOn } from "./contender.ts";
 import { flag } from "./flags.ts";
+import {
+  isPractice,
+  practiceFirst,
+  practicePress,
+  practiceTick,
+  practiced,
+  startPractice,
+} from "./practice.ts";
 import { endSpar, spar, startSpar } from "./spar.ts";
 import { startWalkout, walkoutPress, walkoutTick } from "./walkout.ts";
 import {
@@ -111,8 +119,13 @@ export function endRoad(road: RoadState): void {
 // A choice made on the screen the Road is on: refused when it is not one of that screen's.
 export function choose(road: RoadState, choice: number): string | null {
   const onStreet = road.phase === phase.story || road.phase === phase.shop;
+  if (onStreet && isPractice(choice))
+    return startPractice(road, choice, draw(road));
+  const unpractised = road.week === 1 && !practiced(road);
   if (onStreet && choice === spar)
-    return startSpar(road, startState(draw(road)));
+    return unpractised
+      ? practiceFirst
+      : startSpar(road, startState(draw(road)));
   if (onStreet && choice === climb) return startClimb(road, draw(road));
   if (onStreet && choice === acceptChallenge) return accept(road);
   if (onStreet && (choice === meditate || choice === sleep))
@@ -129,13 +142,14 @@ export function choose(road: RoadState, choice: number): string | null {
       return null;
     case phase.story:
       if (choice === enterShop) road.phase = phase.shop;
+      else if (choice === 0 && unpractised) return practiceFirst;
       else if (choice === 0 && !mainEventOn(road))
         return "no main event yet: the top contender has not called you out";
       else if (choice === 0) afterStory(road);
       else return "go on with 0, or 1 for the shop";
       return null;
     case phase.shop:
-      if (choice === shopping.leave && !mainEventOn(road))
+      if (choice === shopping.leave && (unpractised || !mainEventOn(road)))
         road.phase = phase.story;
       else if (choice === shopping.leave) afterStory(road);
       else return buy(road, choice);
@@ -199,6 +213,7 @@ function tickRoad(road: RoadState): void {
   road.tick += 1;
   if (road.phase === phase.meditate) return breathTick(road);
   if (road.phase === phase.climb) return climbTick(road);
+  if (road.phase === phase.practice) return practiceTick(road);
   if (road.phase === phase.walkout) {
     if (walkoutTick(road)) startMatch(road);
     return;
@@ -234,6 +249,7 @@ export function roadTo(road: RoadState, tick: number): RoadState {
       next.phase === phase.match ||
       next.phase === phase.meditate ||
       next.phase === phase.climb ||
+      next.phase === phase.practice ||
       next.phase === phase.walkout;
     if (!live) {
       next.tick = tick;
@@ -261,6 +277,10 @@ export function pressOn(road: RoadState, button: number): string | null {
   }
   if (road.phase === phase.climb && road.drill !== null) {
     climbPress(road.drill, button);
+    return null;
+  }
+  if (road.phase === phase.practice && road.drill !== null) {
+    practicePress(road.drill, button, road.stick);
     return null;
   }
   if (road.phase === phase.drill && road.drill !== null) {

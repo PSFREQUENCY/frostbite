@@ -31,7 +31,7 @@ import { deck } from "./arena/layout.ts";
 import { createStudioRoom } from "./scenes/dance-studio.ts";
 import { createUnderground } from "./scenes/underground.ts";
 import { createGym } from "./scenes/gym.ts";
-import { castOf, keyOf, nobody } from "./cast-keys.ts";
+import { awayFromArena, castOf, keyOf, nobody } from "./cast-keys.ts";
 import { gateWhite } from "./gate-shots.ts";
 import { sparringAt } from "./scenes/sparring.ts";
 import { createStores, type Stores } from "./scenes/stores.ts";
@@ -78,8 +78,11 @@ export function createShow(
   const studio = createStudioRoom();
   const under = createUnderground(tapes);
   const gym = createGym();
+  // The steel cage, the ladder and the power-ups on the floor stand in the world itself, so they are there at the outdoor rings too.
   world.add(
     arena.group,
+    arena.props.group,
+    arena.pickups.group,
     gate.group,
     home.group,
     town.group,
@@ -150,25 +153,15 @@ export function createShow(
       const outdoors =
         (now.kind === "match" || now.kind === "walkout") &&
         now.outdoors === true;
-      arena.group.visible =
-        !outdoors &&
-        ![
-          "gate",
-          "home",
-          "store",
-          "studio",
-          "town",
-          "under",
-          "climb",
-          "gym",
-        ].includes(kind);
+      arena.group.visible = !outdoors && !awayFromArena.has(kind);
       gate.group.visible = kind === "gate";
       home.group.visible = kind === "home";
       stores.group.visible = kind === "store";
       studio.group.visible = kind === "studio";
       under.group.visible = kind === "under";
       gym.group.visible = kind === "gym";
-      town.group.visible = kind === "town" || kind === "climb" || outdoors;
+      town.group.visible =
+        kind === "town" || kind === "climb" || kind === "bowl" || outdoors;
       if (outdoors) {
         town.group.position.set(-sparX, -deck, -sparZ);
         town.update(time);

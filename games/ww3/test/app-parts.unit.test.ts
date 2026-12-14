@@ -10,6 +10,7 @@ import {
 import { cpuBling, dancesFor, roadScene, soundOf } from "../src/app-scene.ts";
 import { roster } from "../src/roster/index.ts";
 import { maxTicks } from "../src/rules/constants.ts";
+import { danceClass, practiceFirst } from "../src/rules/road/practice.ts";
 import { idOf } from "../src/rules/fighters.ts";
 import { event, item, matchKind, news } from "../src/rules/match/types.ts";
 import { studio } from "../src/rules/road/dance.ts";
@@ -190,7 +191,10 @@ describe("a session", () => {
     expect(road.choose(999).ok).toBe(false);
     expect(road.choose(idOf("sia-stables")).ok).toBe(true);
     road.stick(2);
-    expect(road.choose(0).ok).toBe(true);
+    // The first week waits for its practice; a dance class can be taken from the street.
+    expect(road.choose(0)).toEqual({ ok: false, reason: practiceFirst });
+    expect(road.choose(danceClass).ok).toBe(true);
+    expect(road.live()).toBe(true);
     expect(road.score()).toBe(0);
     const record = road.finish();
     expect(record.inputs.at(-1)?.type).toBe("end");

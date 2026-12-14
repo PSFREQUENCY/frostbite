@@ -36,9 +36,17 @@ and milestone is a draft for the owners (see `DESIGN.md`, which lists what chang
 - **Mt. WAGMI.** A real hill with a switchback trail up to the huge WAGMI letters: three climbs, one a day (carry a gold block, drag
   three great chains with Grapple, race six checkmarks), each raising a stat.
 - **The Underground.** Stairs down in the Undercity to a metro station; the train goes to any district.
+- **Practice first.** In week one the Road waits for practice before the week's training, its match or a spar: at the **Dance
+  Studio** walk the runway (the walkout's own moves), take a dance class and dance a battle. A **dance battle** is call and response
+  against one of the town's three battle dancers: they dance a phrase (four moves, then five, then six) and you answer it move for move,
+  each on its beat; beat their score to win a prize. At the **Hover Park** play a **game of H.O.V.E.R.** against one of its three
+  riders: you take turns setting a trick at the lip of the bowl (a button for a flip, a grab or a spin, the stick held for a harder one);
+  land the trick set or take a letter, and spell HOVER and you lose. Beat all three dancers for **SHOWSTOPPER** and all three riders for
+  **BOWL BOSS**.
 - **One quest at a time.** The quest box names only the next quest, and only its door glows (in town and on the small map); there is no
-  line to follow or ride there, so you find the way. When it is done the next one comes up: the week's training at a gym not yet
-  trained in, and side quests as they open (a spar and Mt. WAGMI from week two, Hodl Park and the Underground from week three). G names
+  line to follow or ride there, so you find the way. When it is done the next one comes up: practice first (the runway, a class, a
+  battle, then a game of H.O.V.E.R.), the week's training at a gym not yet trained in, and side quests as they open (a spar, Mt. WAGMI,
+  the second battle and the second game from week two; Hodl Park, the Underground and the last battle and game from week three). G names
   the quest again. The quest box, the stats, the $DUN readout and the live feed (one streaming line) all fold away by their titles, fold
   themselves again 15 seconds after they are opened, and start folded on a small screen. Walking into a district, the camera turns round
   its court to show its venues, then settles low behind you, looking ahead at the fronts. Dance anywhere in town with L; a mirror ball over the Dance Studio shows where it is.
@@ -50,10 +58,11 @@ and milestone is a draft for the owners (see `DESIGN.md`, which lists what chang
 - **Three parks.** Hodl Park's ring of stones for meditation (three calm meditations a day for six days earns **Flow State**: a shield
   you can raise once a match, when down or behind, that stands you up and turns the fight); the **Sparring Grounds**, three practice
   rings out in the open where you can spar with someone from home once a day for experience (no Clout, money or belts); and the **Hover
-  Park**'s bowl, where riders carve on hoverboards.
+  Park**'s bowl, for a game of H.O.V.E.R. or a ride on the board. The steel cage and the ladder stand at the outdoor rings too.
 - **The stores.** The GM Café (a Gas Latte for momentum), the Mempool Arcade (cabinets playing the TAPE-369 easter egg; a practice game
   for XP), the Drip Shop (five tiers of gear that bling your wrestler out), Tape Rental (rent the tape for Clout) and Block Realty (homes
-  from the gym's back room up to the penthouse; a better home means better rest). Walk up to the counter to order. Every $DUN in or out
+  from the gym's back room up to the penthouse; a better home means better rest). Walk up to the counter to order. The TXS button on the
+  $DUN readout opens the history of every transaction (newest first, with its block and transaction id). Every $DUN in or out
   floats up beside the counter and prints a receipt.
 - **The Dance Studio.** A real studio: a light-up floor, a mirror wall with a barre, a disco ball, and a teacher dancing every step beside
   you. 69 dances in three tiers, each eight steps on the beat. Master three for signature moves: a signature dancer's taunt near a rival
@@ -81,12 +90,12 @@ C). Number keys 1 to 9 pick a card's answers. Enter skips an entrance or fate's 
 and effects off and on. A gamepad's stick and pad move, A strikes, B grapples, X and Y are Special, Start pauses. A stick and buttons are
 on screen on every device.
 
-## Milestones (37, every one decided by replaying the run)
+## Milestones (39, every one decided by replaying the run)
 
-Road (33): The Golden Invite, Finisher!, Tap Out, Kick Out at Two, Reversal, High-Flyer, Perfect Drill, Every Gym, Tag Champs, Mythic Art,
+Road (35): The Golden Invite, Finisher!, Tap Out, Kick Out at Two, Reversal, High-Flyer, Perfect Drill, Every Gym, Tag Champs, Mythic Art,
 Cold Storage, Rug Exposed, Inspection Passed, Enforcers Beaten, Gas Fee Champion, Genesis Champion, Three Belts, Ten Times on Yourself,
 Back from Zero, Called It, Untouchable, Quick Win, Iron-Node Hat Trick, Legacy 2,500, Legacy 5,000, Moon Shot, Laid to Rest, Dance Master,
-Signature Moves, Penthouse, Full Drip, Flow State, CAT WALK. Exhibition (4): Exhibition Winner, Scramble Survivor, Cage Escape, Top of the Ladder. A
+Signature Moves, Penthouse, Full Drip, Flow State, CAT WALK, SHOWSTOPPER, BOWL BOSS. Exhibition (4): Exhibition Winner, Scramble Survivor, Cage Escape, Top of the Ladder. A
 milestone earned shows as a brilliant coin with confetti that flies into the counter in the corner (the flashy badges effect,
 `src/ui/badges.ts` and `medal.css`).
 
@@ -95,7 +104,7 @@ milestone earned shows as a brilliant coin with confetti that flies into the cou
 - `src/rules/`: the rules, a pure seeded state machine in whole numbers (millimetres, 30 ticks a second, eight directions): the roster
   (`fighters.ts`), the arena of three rings (`arena.ts`, `route.ts`), the Fate Gate (`fate.ts`), a match (`match/`: moves, throws by
   direction, pins, holds, Flow State, the fences, the feed and its power-ups, the computer's wrestling), the Road (`road/`: bookings,
-  drills, the Dance Studio, the stores and $DUN, meditation and Flow State, sparring, the WAGMI climbs, the walkout, the contender and
+  drills, the Dance Studio, practice (the runway, classes, dance battles and H.O.V.E.R.), the stores and $DUN, meditation and Flow State, sparring, the WAGMI climbs, the walkout, the contender and
   the main event's tickets, settling bets and milestones) and the exhibition.
   Both cabinets are combined behind one verifier (`index.ts`).
 - `src/world/`: the town as a map (`town-map.ts`: districts, fronts, start pads, where a walker can go), the way across it (`paths.ts`),

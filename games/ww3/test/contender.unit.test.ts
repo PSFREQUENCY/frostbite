@@ -157,8 +157,26 @@ describe("the call-out, on the walking screens", () => {
     const road = atWeekFive();
     road.contender = 0;
     road.week = 1;
+    Object.assign(road, {
+      battles: 0,
+      bowl: 0,
+      classes: 0,
+      fought: 0,
+      played: 0,
+      walks: 0,
+    });
     const quest = (rode = false): number =>
       questFor(road, 0, { rode, sat: road.streak > 0 }).at;
+    const studio = frontOf("gym", 3);
+    const bowl = frontOf("park", 2);
+    // Practice first: the runway, a class, a battle (each at the Dance Studio), then a game at the Hover Park.
+    expect(quest()).toBe(studio);
+    road.walks = 1;
+    road.classes = 1;
+    expect(quest()).toBe(studio);
+    road.fought = 1;
+    expect(quest()).toBe(bowl);
+    road.played = 1;
     expect(quest()).toBe(frontOf("gym", 0));
     road.gyms = 1;
     road.phase = phase.gym;
@@ -169,9 +187,18 @@ describe("the call-out, on the walking screens", () => {
     road.practice = 1;
     expect(quest()).toBe(frontOf("trail", 0));
     road.climbed = 1;
+    // The second battle and the second game from week two.
+    expect(quest()).toBe(studio);
+    road.battles = 3;
+    expect(quest()).toBe(bowl);
+    road.bowl = 3;
     expect(quest()).toBe(frontOf("park", 0));
     road.streak = 1;
     expect(quest()).toBe(frontOf("metro", 0));
+    expect(quest(true)).toBe(studio);
+    road.battles = 7;
+    expect(quest(true)).toBe(bowl);
+    road.bowl = 7;
     expect(quest(true)).toBe(frontOf("gym", 1));
     road.gyms = 15;
     expect(quest(true)).toBe(frontOf("gym", 2));

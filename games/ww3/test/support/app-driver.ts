@@ -5,6 +5,7 @@ import type { RoadState } from "../../src/rules/road/types.ts";
 import type { Session } from "../../src/session.ts";
 import { createHud } from "../../src/ui/hud.ts";
 import { mapScale, mapSize } from "../../src/ui/minimap.ts";
+import { practiceWords, questPractice } from "../../src/ui/practice-words.ts";
 import { townWords } from "../../src/ui/town-words.ts";
 import { doorAt } from "../../src/world/town-map.ts";
 import type { Show } from "../../src/view/show.ts";
@@ -150,6 +151,22 @@ export const flush = (): Promise<void> =>
 export function walkOn(driven: Driven): void {
   driven.stick = noStick;
   if (driven.click(townWords.done)) return;
+  // A practice card at the door: the choice the quest names (or the week's training, or not now).
+  if (driven.ui.querySelector(".practice-card") !== null) {
+    const quest = driven.ui.querySelector(".next-quest")?.textContent ?? "";
+    const wanted = (
+      [
+        [questPractice.runway, practiceWords.runway],
+        [questPractice.danceClass, practiceWords.danceClass],
+        [questPractice.battle, practiceWords.battle],
+        [questPractice.game, practiceWords.game],
+      ] as const
+    ).find(([named]) => quest.includes(named))?.[1];
+    for (const label of [wanted, practiceWords.train, practiceWords.back])
+      if (label !== undefined && driven.click(new RegExp(`^${label}`))) break;
+    driven.run(1);
+    return;
+  }
   const map = driven.ui.querySelector<HTMLElement>(".explore .minimap");
   if (map === null) return;
   const [x = 0, z = 0] = (map.dataset["at"] ?? "0,0").split(",").map(Number);

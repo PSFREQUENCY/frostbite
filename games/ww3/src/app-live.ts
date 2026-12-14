@@ -1,4 +1,6 @@
 import { createSlowMo } from "./app-slowmo.ts";
+import { battleGym } from "./rules/road/battle.ts";
+import { classGym, runwayGym } from "./rules/road/practice.ts";
 import { createExplorer, type Explorer } from "./app-explore.ts";
 import { cpuBling, dancesFor, roadScene, soundOf } from "./app-scene.ts";
 import type { EffectName } from "./audio.ts";
@@ -183,12 +185,17 @@ export function createRunner(
         });
         if (now.over) matchesSeen += 1;
       } else if (road?.drill !== null && road?.drill !== undefined) {
-        hud.drill(road.drill, road.drill.gym);
-        if (road.phase === phase.walkout)
-          walkedOut(road.drill, road.fighter, time);
-        else if (road.drill.gym === studio) {
-          if (road.drill.tick <= 1) shared.lessonAt = time;
-        } else repped(road.drill, time);
+        const drill = road.drill;
+        hud.drill(drill, drill.gym, road.fighter);
+        if (road.phase === phase.walkout || drill.gym === runwayGym)
+          walkedOut(drill, road.fighter, time);
+        else if (
+          drill.gym === studio ||
+          drill.gym === classGym ||
+          drill.gym === battleGym
+        ) {
+          if (drill.tick <= 1) shared.lessonAt = time;
+        } else repped(drill, time);
         if (road.phase === phase.meditate) explorer.sit(road, time);
         else show?.set(roadScene(road, shared.lessonAt, shared.storeAt));
       }

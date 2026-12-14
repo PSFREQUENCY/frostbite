@@ -19,13 +19,18 @@ export const styleCap = 1_000;
 export const catwalkCool = 500;
 const offBeat = 10;
 
-export function startWalkout(road: RoadState): void {
-  const drill = startDrill(walkoutGym, 0);
+// A walk down a ramp, the walkout's own or the Dance Studio's practice runway (`practice.ts`).
+export function walkDrill(gym: number): Drill {
+  const drill = startDrill(gym, 0);
   drill.at = 0;
   drill.cue = -1;
   drill.cueAt = -1;
   drill.code = [];
-  road.drill = drill;
+  return drill;
+}
+
+export function startWalkout(road: RoadState): void {
+  road.drill = walkDrill(walkoutGym);
   road.phase = phase.walkout;
 }
 
@@ -53,13 +58,18 @@ export function walkoutPress(
   drill.code.push(button);
 }
 
+// One tick of a walk down the ramp; true once it is over (at the end, or out of time).
+export function walkStep(drill: Drill, stick: number): boolean {
+  drill.tick += 1;
+  if (stick !== noStick) drill.at = Math.min(ramp, drill.at + walkPace);
+  return drill.at >= ramp || drill.tick >= walkoutTicks;
+}
+
 // One tick of the walkout; true once it is over (the match starts then), with the style paid out.
 export function walkoutTick(road: RoadState): boolean {
   const drill = road.drill;
   if (drill === null) return true;
-  drill.tick += 1;
-  if (road.stick !== noStick) drill.at = Math.min(ramp, drill.at + walkPace);
-  if (drill.at < ramp && drill.tick < walkoutTicks) return false;
+  if (!walkStep(drill, road.stick)) return false;
   road.catwalk = Math.max(road.catwalk, drill.score);
   road.momentum = Math.min(1_000, road.momentum + Math.floor(drill.score / 4));
   road.clout += Math.floor(drill.score / 10);

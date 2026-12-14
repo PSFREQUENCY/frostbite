@@ -6,12 +6,13 @@ import type { Act } from "./body/animate.ts";
 import type { Shot } from "./camera.ts";
 import { danceAt } from "./dances.ts";
 import { climbing } from "./climbing.ts";
+import { ridingTheBowl } from "./bowl-ride.ts";
 import { atTheGate } from "./gate-shots.ts";
 import { walkingOut } from "./walkout.ts";
 import { training } from "./training.ts";
 import { resetTour, tourOf } from "./tour.ts";
 import type { Gym } from "./scenes/gym.ts";
-import { placeLocals, type Local, type Solo } from "./locals.ts";
+import { placeLocals, riderKey, type Local, type Solo } from "./locals.ts";
 import { openingShot } from "./opening.ts";
 import type { Stroll } from "./scene3.ts";
 import type { Gate } from "./scenes/gate.ts";
@@ -199,10 +200,32 @@ export function soloShot(
       return walkingOut(now, place, time);
     case "gym":
       return training(now, sets.gym, place, time);
+    case "bowl":
+      sets.town.update(time);
+      return ridingTheBowl(now, place, local, riderKey(now.rider), time);
     case "studio": {
-      // In the Dance Studio, on its light-up square, the teacher dancing the same steps alongside.
+      // In the Dance Studio, on its light-up square, the teacher dancing the same steps alongside; in a battle, the player faces the
+      // dancer across the square and answers when the call is done, bouncing on the beat while it is danced.
       sets.studio.update(time);
       const step = danceAt(now.dance, time - now.started);
+      if (now.rival !== undefined) {
+        const bounce = Math.abs(Math.sin(time * Math.PI * 2)) * 0.06;
+        place(
+          now.calling === true
+            ? { face: "focus", lift: bounce, pose: "stand" }
+            : step.act,
+          -1.4,
+          -0.4,
+          now.calling === true ? 0 : step.turn,
+          Math.PI / 2,
+        );
+        return {
+          at: new Vector3(0, 1.2, -0.4),
+          back: 6.2 + Math.sin(time * 0.3) * 0.4,
+          kind: "wide",
+          up: 1,
+        };
+      }
       place(step.act, step.shift - 0.9, -0.4, step.turn, 0);
       return {
         at: new Vector3(0.2, 1.3, -0.4),

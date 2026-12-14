@@ -7,10 +7,8 @@ import { freshSave, plain, restoreSave, savedWith } from "../src/progress.ts";
 import { roster } from "../src/roster/index.ts";
 import { milestoneIds } from "../src/rules/road/flags.ts";
 import { noStick } from "../src/rules/constants.ts";
-import { startRoad } from "../src/rules/road/road.ts";
 import { createBadges, flyMs, revealMs } from "../src/ui/badges.ts";
 import { markOf } from "../src/ui/emblems.ts";
-import { createReceipts } from "../src/ui/receipts.ts";
 import { finishShader } from "../src/view/finish.ts";
 import {
   createLadder,
@@ -259,30 +257,5 @@ describe("the flashy badges", () => {
     for (const id of milestoneIds)
       expect(markOf(id)[0].d.length).toBeGreaterThan(5);
     expect(markOf("not-a-milestone")[1]).toBe("gold");
-  });
-});
-
-describe("the $DUN receipts", () => {
-  it("print what came in and went out, adding up payments close together", () => {
-    vi.useFakeTimers();
-    const bar = document.createElement("p");
-    const card = document.createElement("div");
-    const chimes: boolean[] = [];
-    const receipts = createReceipts(bar, card, (gain) => chimes.push(gain));
-    receipts.show(null, 0);
-    const road = startRoad(4);
-    receipts.show(road, 1);
-    expect(card.textContent).toContain("RECEIVED");
-    expect(chimes).toEqual([true]);
-    road.ledger.push(2, -40, 2, -60, 3, 0);
-    road.dun -= 100;
-    receipts.show(road, 1.2);
-    expect(card.textContent).toContain("PAID −100 $DUN");
-    expect(chimes).toEqual([true, false]);
-    receipts.show(road, 9);
-    expect(card.hidden).toBe(true);
-    vi.advanceTimersByTime(2_000);
-    expect(bar.children.length).toBe(0);
-    receipts.show(startRoad(5), 10);
   });
 });

@@ -55,10 +55,10 @@ describe("WW3, bundled and run against a simulated platform", () => {
     expect(byId(window, "start")?.hasAttribute("disabled")).toBe(false);
     expect(byId(window, "note")?.textContent).toMatch(/3D/);
     expect(byId(window, "ui")?.textContent).toContain(openingWords.street);
-    expect(byId(window, "badges")?.textContent).toContain("/37");
+    expect(byId(window, "badges")?.textContent).toContain("/39");
   });
 
-  it("skips to the Fate Gate, lets fate choose, starts the Road with a signing bonus, names the first quest, and walks to a gym", async () => {
+  it("skips to the Fate Gate, lets fate choose, starts the Road with a signing bonus, names the first quest, and walks to the Dance Studio to practise", async () => {
     const recorded = recordingRuns();
     const { window } = await play({ best: 0 }, {}, { runs: recorded.runs });
     installFakeAudio(window);
@@ -93,15 +93,18 @@ describe("WW3, bundled and run against a simulated platform", () => {
         clientY: mapSize / 2 + (dz - z) * mapScale,
       }),
     );
+    // The first quest is practice: the Dance Studio's door, which offers its runway, a class and a battle.
     expect(
       await holdUntil(
         window,
         [],
-        () => useLabel(window).startsWith("Train at"),
+        () => useLabel(window).startsWith("Dance Studio"),
         20_000,
       ),
     ).toBe(true);
     enter();
+    await settle(300);
+    expect(click(window, /^Walk the runway$/)).toBe(true);
     await settle(400);
     expect(byId(window, "ui")?.textContent).not.toContain("Go home");
   }, 40_000);

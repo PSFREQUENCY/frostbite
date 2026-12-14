@@ -13,15 +13,18 @@ import { choose, roadTo, startRoad } from "../src/rules/road/road.ts";
 import { enterShop } from "../src/rules/road/shop.ts";
 import { spar, sparXp } from "../src/rules/road/spar.ts";
 import { phase, type RoadState } from "../src/rules/road/types.ts";
+import { practiceWords } from "../src/ui/practice-words.ts";
 import { townWords } from "../src/ui/town-words.ts";
 import { frontOf } from "../src/world/town-map.ts";
 
 // Sparring at the Sparring Grounds (a practice match once a day against someone from home, for a little experience and nothing else),
 // and what every spot in town offers on the Road as it stands.
 
+// On the street in week one, with the week's practice done (the Sparring Grounds wait for it).
 const onTheRoad = (): RoadState => {
   const road = startRoad(9);
   expect(choose(road, idOf("freddy-frost"))).toBeNull();
+  Object.assign(road, { classes: 1, fought: 1, walks: 1 });
   return road;
 };
 // Plays a spar out to its end (the player standing still), and the Road after it.
@@ -89,7 +92,7 @@ describe("what each spot offers", () => {
       promptFor({ at: frontOf("park", which), kind: "front" }, road);
     expect(park(0)?.[0]).toContain(townWords.meditate);
     expect(park(1)).toEqual([townWords.spar, true]);
-    expect(park(2)).toEqual([townWords.hover, true]);
+    expect(park(2)).toEqual([practiceWords.parkPrompt, true]);
     road.calm = 3;
     road.sparred = road.day;
     expect(park(0)).toEqual([townWords.rested, false]);

@@ -50,11 +50,17 @@ export const exhibitionMilestones = [
   "ladder-climb",
 ] as const;
 
-// Milestones decided by the Road's state beyond its 32 flags: CAT WALK, a walkout of 500 style or more (`walkout.ts`).
+// Milestones decided by the Road's state beyond its 32 flags: CAT WALK, a walkout of 500 style or more (`walkout.ts`); SHOWSTOPPER, all
+// three of the Dance Studio's battle dancers beaten; BOWL BOSS, all three of the Hover Park's riders beaten at H.O.V.E.R.
+// (`practice.ts`).
 export const catWalk = "cat-walk";
+export const showstopper = "showstopper";
+export const bowlBoss = "bowl-boss";
 
 export const milestoneIds: readonly string[] = [
   ...roadMilestones,
   catWalk,
+  showstopper,
+  bowlBoss,
   ...exhibitionMilestones,
 ];

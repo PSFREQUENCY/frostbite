@@ -11,6 +11,7 @@ export const phase = {
   match: 9,
   climb: 15,
   walkout: 16,
+  practice: 17,
   meditate: 14,
   over: 12,
   picks: 7,
@@ -127,6 +128,14 @@ export interface RoadState {
   catwalk: number;
   contender: number;
   tickets: number;
+  // Practice (`practice.ts`): the walks on the Dance Studio's runway, its dance classes, its battles danced and the dancers beaten (as
+  // bits), and the Hover Park's games of H.O.V.E.R. played and riders beaten (as bits).
+  walks: number;
+  classes: number;
+  fought: number;
+  battles: number;
+  played: number;
+  bowl: number;
   // Milestone flags, as bits (see milestones.ts), and the score once the Road is over.
   flags: number;
   score: number;

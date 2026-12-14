@@ -1,7 +1,8 @@
 import type { Look, Species } from "../../roster/looks.ts";
 
-// How tall a wrestler stands and how big their head is, by what they are: critters and little ones start near three feet with big
-// heads, the giants stand six feet with heads that look small on them, and everyone else falls between, a little different each.
+// How tall a wrestler stands and how big their head is, by what they are and how heavy: critters and little ones start near three feet
+// with big heads, the heavyweights stand six feet with heads that look small on them, and everyone else falls between, a little
+// different each, so the roster runs evenly from three-foot starters to six-foot giants.
 
 // The skeleton is written for someone 1.75 m tall.
 const restMetres = 1.75;
@@ -9,24 +10,24 @@ const feet = 0.3048;
 
 // Shortest and tallest (feet) for each kind, light to heavy; and how big the head is on them.
 const kinds: Readonly<Record<Species, readonly [number, number, number]>> = {
-  alien: [3.4, 5, 1.22],
-  ape: [5.2, 6.3, 0.92],
-  bird: [3.4, 4.6, 1.15],
-  blob: [3.2, 4.6, 1.1],
-  block: [4.8, 6.1, 0.95],
-  cat: [3, 4.2, 1.25],
-  dog: [3.4, 5, 1.15],
-  dragon: [5.2, 6.3, 0.95],
-  fox: [3.6, 4.8, 1.18],
-  frog: [3, 4.2, 1.28],
-  hippo: [4.8, 6.2, 0.95],
-  human: [5, 6.2, 1],
-  kraken: [5, 6.3, 0.95],
-  penguin: [3, 4, 1.22],
-  pixel: [4, 5.6, 1.12],
-  robot: [5, 6.3, 0.94],
-  squirrel: [3, 3.8, 1.3],
-  whale: [5.6, 6.3, 0.9],
+  alien: [3, 5.2, 1.22],
+  ape: [4.4, 6.3, 0.92],
+  bird: [3, 4.8, 1.15],
+  blob: [3, 5, 1.1],
+  block: [4, 6.2, 0.95],
+  cat: [3, 4.4, 1.25],
+  dog: [3, 5.2, 1.15],
+  dragon: [4.4, 6.3, 0.95],
+  fox: [3, 5, 1.18],
+  frog: [3, 4.4, 1.28],
+  hippo: [4.2, 6.3, 0.95],
+  human: [3.8, 6.3, 1],
+  kraken: [4.2, 6.3, 0.95],
+  penguin: [3, 4.2, 1.22],
+  pixel: [3.2, 5.8, 1.12],
+  robot: [3.8, 6.3, 0.94],
+  squirrel: [3, 4, 1.3],
+  whale: [4.8, 6.3, 0.9],
 };
 
 export interface Stature {

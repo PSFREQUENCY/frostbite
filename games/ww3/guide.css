@@ -122,3 +122,28 @@
   opacity: 0.7;
   font-size: 0.72rem;
 }
+/* Practice (`src/ui/practice.ts`): the Dance Studio's and Hover Park's cards, and the panel for a dance battle or a game of H.O.V.E.R. */
+.practice-card .actions {
+  display: grid;
+  gap: 0.4rem;
+}
+.practice-hud {
+  text-align: center;
+}
+.practice-hud .eyebrow {
+  margin: 0;
+  color: var(--gold);
+  font-size: 0.8rem;
+  letter-spacing: 0.12em;
+}
+.practice-hud .letters {
+  margin: 0.1rem 0;
+  font-family: ui-monospace, monospace;
+  font-size: 1.1rem;
+  letter-spacing: 0.18em;
+}
+.practice-hud .score {
+  margin: 0.2rem 0 0;
+  color: var(--gold);
+  font-weight: bold;
+}

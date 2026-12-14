@@ -13,6 +13,10 @@ import { breathView } from "./breath.ts";
 import { climbClock, climbView } from "./climb-view.ts";
 import { climbGym } from "../rules/road/climb.ts";
 import { walkoutGym } from "../rules/road/walkout.ts";
+import { battleGym } from "../rules/road/battle.ts";
+import { bowlGym } from "../rules/road/bowl.ts";
+import { classGym, runwayGym } from "../rules/road/practice.ts";
+import { battleView, bowlView } from "./practice.ts";
 import { walkoutClock, walkoutView } from "./walkout-view.ts";
 import { grappleTip, thrownBy } from "./grapple.ts";
 import { townWords } from "./town-words.ts";
@@ -34,7 +38,7 @@ import { words } from "./words.ts";
 export interface Hud {
   readonly root: HTMLElement;
   match(match: MatchState): void;
-  drill(drill: Drill, gym: number): void;
+  drill(drill: Drill, gym: number, fighter?: number): void;
   callout(events: readonly number[], match: MatchState): void;
   clear(): void;
 }
@@ -103,9 +107,25 @@ export function createHud(): Hud {
       tip.textContent = "";
       built = -1;
     },
-    drill(drill, gym) {
+    drill(drill, practised, fighter = 0) {
       plates.replaceChildren();
       built = -1;
+      // Practice shows as what it practises (`practice.ts`): the runway as a walkout, a class as a lesson.
+      const gym =
+        practised === runwayGym
+          ? walkoutGym
+          : practised === classGym
+            ? studio
+            : practised;
+      if (gym === battleGym || gym === bowlGym) {
+        clock.textContent = "";
+        drillBox.replaceChildren(
+          gym === battleGym
+            ? battleView(drill, fighter)
+            : bowlView(drill, fighter),
+        );
+        return;
+      }
       if (gym === walkoutGym) {
         clock.textContent = walkoutClock(drill);
         drillBox.replaceChildren(walkoutView(drill));

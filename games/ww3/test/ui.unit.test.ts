@@ -207,6 +207,7 @@ describe("the Road's card", () => {
         now === phase.drill ||
         now === phase.meditate ||
         now === phase.climb ||
+        now === phase.practice ||
         now === phase.walkout
       )
         continue;

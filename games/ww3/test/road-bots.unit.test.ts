@@ -1,7 +1,12 @@
 import { replayRecord } from "@frostbite/game-sdk/replay";
 import { describe, expect, it } from "vitest";
 
-import { catWalk, roadMilestones } from "../src/rules/road/flags.ts";
+import {
+  bowlBoss,
+  catWalk,
+  roadMilestones,
+  showstopper,
+} from "../src/rules/road/flags.ts";
 import { ww3Rules } from "../src/rules/index.ts";
 import { playRoad, type RoadPlan } from "./support/road-bot.ts";
 
@@ -19,6 +24,7 @@ const plans: readonly RoadPlan[] = [
     shop: [[], [], [], [], [2, 2, 2]],
   },
   {
+    allPractice: true,
     bets: [2, 3, 3, 3, 3],
     bookings: [0, 1, 0, 0],
     fighter: "sia-stables",
@@ -69,7 +75,7 @@ const plans: readonly RoadPlan[] = [
   },
 ];
 
-const every = [...roadMilestones, catWalk];
+const every = [...roadMilestones, catWalk, showstopper, bowlBoss];
 
 describe("the Road, played through by bots", () => {
   it("earns every Road milestone between the plans, each run replaying to the same claims", () => {

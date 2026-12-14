@@ -3,8 +3,13 @@ import { roster } from "./roster/index.ts";
 import { noStick } from "./rules/constants.ts";
 import { homes } from "./rules/fighter-types.ts";
 import { event, item } from "./rules/match/types.ts";
+import { battleGym } from "./rules/road/battle.ts";
+import { bowlGym } from "./rules/road/bowl.ts";
 import { danceCount, studio } from "./rules/road/dance.ts";
+import { classGym, runwayGym } from "./rules/road/practice.ts";
 import { booking, phase, type RoadState } from "./rules/road/types.ts";
+import { battleRound } from "./ui/practice.ts";
+import { battlerOf, riderOf } from "./ui/practice-words.ts";
 import { blingOn } from "./ui/road.ts";
 import type { Scene3 } from "./view/show.ts";
 
@@ -36,13 +41,37 @@ export function roadScene(
     };
   if (road.phase === phase.shop) return { ...base, kind: "store", store };
   const drill = road.drill;
+  const practising = drill !== null && road.phase === phase.practice;
   if (
     drill !== null &&
-    drill.gym === studio &&
-    (road.phase === phase.drill || road.phase === phase.drilled)
+    ((drill.gym === studio &&
+      (road.phase === phase.drill || road.phase === phase.drilled)) ||
+      (practising && drill.gym === classGym))
   )
     return { ...base, dance: drill.zone, kind: "studio", started: lessonAt };
-  if (drill !== null && road.phase === phase.walkout)
+  // A dance battle: the dancer faces the player across the studio's square, dancing the call; the player dances the answer.
+  if (practising && drill.gym === battleGym)
+    return {
+      ...base,
+      calling: battleRound(drill.tick).calling,
+      dance: battleDance(drill.zone),
+      kind: "studio",
+      rival: battlerOf(drill.zone, road.fighter),
+      started: lessonAt,
+    };
+  if (practising && drill.gym === bowlGym)
+    return {
+      ...base,
+      kind: "bowl",
+      lip: drill.at,
+      log: drill.code.at(-1) ?? -1,
+      rider: riderOf(drill.zone, road.fighter),
+      tick: drill.tick,
+    };
+  if (
+    drill !== null &&
+    (road.phase === phase.walkout || (practising && drill.gym === runwayGym))
+  )
     return {
       ...base,
       at: drill.at,
@@ -50,7 +79,7 @@ export function roadScene(
       kind: "walkout",
       move: drill.cue,
       moved: lessonAt,
-      outdoors: road.contender === 0,
+      outdoors: road.contender === 0 || practising,
       walking: road.stick !== noStick,
     };
   if (drill !== null && road.phase === phase.climb)
@@ -78,6 +107,10 @@ export function roadScene(
     which: Math.min(2, drill?.gym ?? 0),
   };
 }
+
+// The dance a battle dancer dances: one from their tier of the studio's book.
+export const battleDance = (dancer: number): number =>
+  dancer * 23 + ((dancer * 11 + 5) % 23);
 
 // The dance each wrestler does in a taunt: the player's latest signature dance once they have one, a dance of their own otherwise.
 export function dancesFor(
