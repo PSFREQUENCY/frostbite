@@ -11,14 +11,19 @@ import { event, mode, stip, type MatchState, type Prop } from "./types.ts";
 // and three crashes break it, after which it is only wreckage underfoot. The rest of the arena (the other rings, the walkways and
 // their fences) is not there at all.
 
-export const venue = { arcade: 2, ring: 0, subway: 1 } as const;
-export const venues = 2;
+// The places a brawl is fought: the platform, the arcade, and the roof over the spire's penthouse (a private match: no gathering, the
+// railing round the roof for onlookers, and its air units, vent and skylight in the way).
+export const venue = { arcade: 2, ring: 0, roof: 3, subway: 1 } as const;
+export const venues = 3;
 export const propKind = {
+  air: 5,
   bench: 0,
   bin: 1,
   cabinet: 3,
   prizes: 4,
+  skylight: 7,
   ticket: 2,
+  vent: 6,
 } as const;
 export const propHits = 3;
 export const crashBase = 30;
@@ -45,6 +50,11 @@ const layouts: readonly (readonly (readonly [
     [propKind.cabinet, -1_200, -1_000, 500, 400],
     [propKind.cabinet, 1_200, -1_000, 500, 400],
     [propKind.prizes, 1_900, 1_500, 350, 350],
+  ],
+  [
+    [propKind.air, -1_500, -1_300, 450, 350],
+    [propKind.vent, 1_600, -1_200, 250, 250],
+    [propKind.skylight, 0, 1_900, 600, 300],
   ],
 ];
 

@@ -4,6 +4,9 @@ import type { AppOptions, Shared } from "./app-live.ts";
 import { createCallOut, walkScene } from "./app-contender.ts";
 import { createMetro } from "./app-metro.ts";
 import { squaringUp } from "./app-brawl.ts";
+import { homeOffer } from "./app-home.ts";
+import { blingOn } from "./ui/road.ts";
+import { createLift } from "./app-lift.ts";
 import { createNews, questOf, weekBanner } from "./app-news.ts";
 import { createLook } from "./app-look.ts";
 import { createRoute, onMapTap } from "./app-route.ts";
@@ -84,10 +87,12 @@ export function createExplorer(options: AppOptions, shared: Shared): Explorer {
   const been = { rode: false, sat: false };
   const questNow = (now: RoadState): Quest => questFor(now, homeOf(now), been);
   const metro = createMetro(overlay, walker);
+  const lift = createLift(walker);
   let clock = 0;
   // Out of a room: the start pad's door, a store's, or the station's stairs (in the Undercity, its own front; at any other stop, up into
   // the middle of that district's court, facing south).
   const leave = (): void => {
+    if (walker.where === "home" && lift.inTower()) return lift.down(clock);
     if (walker.where === "under" && metro.stop() !== undercity) {
       const where = pick(courts, metro.stop());
       arrive(walker, "town", where.x, where.z, 0);
@@ -112,6 +117,7 @@ export function createExplorer(options: AppOptions, shared: Shared): Explorer {
     sitting: boolean,
     time: number,
     ride = -1,
+    rise = -1,
   ): void => {
     const quest = questNow(now);
     if (walker.where === "under") been.rode = true;
@@ -131,7 +137,11 @@ export function createExplorer(options: AppOptions, shared: Shared): Explorer {
     overlay.map.draw(walker.where, walker.x, walker.z, walker.yaw, lit, time);
     const scene = walkScene(now, walker, stroll, arrived, lit);
     options.show?.set(
-      ride >= 0 && scene.kind === "under" ? { ...scene, ride } : scene,
+      rise >= 0
+        ? { bling: blingOn(now), fighter: now.fighter, kind: "lift", rise }
+        : ride >= 0 && scene.kind === "under"
+          ? { ...scene, ride }
+          : scene,
     );
   };
   const explorer: Explorer = {
@@ -172,7 +182,8 @@ export function createExplorer(options: AppOptions, shared: Shared): Explorer {
       overlay.tick(dt);
       clock = time;
       const ride = metro.frame(time);
-      if (ride < 0 && !overlay.open() && !options.paused()) {
+      const rise = lift.frame(time);
+      if (ride < 0 && rise < 0 && !overlay.open() && !options.paused()) {
         const stick = options.hands.stick();
         if (stick !== noStick || walker.where !== "town") route.stop();
         if (!route.step(walker, dt)) walk(walker, stick, dt, view.now());
@@ -185,7 +196,13 @@ export function createExplorer(options: AppOptions, shared: Shared): Explorer {
           Math.cos(walker.yaw) > 0.5;
         if (out) leave();
       }
-      const spot = spotAt(walker.where, walker.x, walker.z, walker.store);
+      const spot = spotAt(
+        walker.where,
+        walker.x,
+        walker.z,
+        walker.store,
+        now.home,
+      );
       if (spot?.kind !== "neighbour") talked = -1;
       else if (talked !== spot.at)
         overlay.say(
@@ -197,8 +214,8 @@ export function createExplorer(options: AppOptions, shared: Shared): Explorer {
       questOf(overlay, now);
       callOut.frame(now);
       shared.draw("explore", () => overlay.root);
-      show(now, false, time, ride);
-      shared.mode = overlay.open() || ride >= 0 ? "off" : "walk";
+      show(now, false, time, ride, rise);
+      shared.mode = overlay.open() || ride >= 0 || rise >= 0 ? "off" : "walk";
       return true;
     },
     go() {
@@ -215,6 +232,7 @@ export function createExplorer(options: AppOptions, shared: Shared): Explorer {
       been.sat = false;
       walker.board = false;
       metro.reset();
+      lift.reset();
       week = 0;
       pendingGym = -1;
       overlay.counter(null);
@@ -229,7 +247,13 @@ export function createExplorer(options: AppOptions, shared: Shared): Explorer {
     use() {
       const now = road;
       if (now === null || overlay.open()) return;
-      const spot = spotAt(walker.where, walker.x, walker.z, walker.store);
+      const spot = spotAt(
+        walker.where,
+        walker.x,
+        walker.z,
+        walker.store,
+        now.home,
+      );
       const offered = promptFor(spot, now);
       if (spot === null || offered === null || !offered[1]) return;
       options.sfx("pick");
@@ -245,6 +269,9 @@ export function createExplorer(options: AppOptions, shared: Shared): Explorer {
       if (spot.kind === "bed") return void choose(sleep);
       if (spot.kind === "exit") return leave();
       if (spot.kind === "train") return void metro.board(clock);
+      if (spot.kind === "lift") return lift.up(clock);
+      const latest = (): RoadState => session?.road() ?? now;
+      if (homeOffer(spot, latest, overlay, news, choose)) return;
       if (spot.kind === "challenger")
         return overlay.counter(
           squaringUp(now, spot.venue, overlay, news, choose),

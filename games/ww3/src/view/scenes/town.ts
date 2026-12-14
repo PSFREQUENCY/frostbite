@@ -60,6 +60,8 @@ export interface Town {
   light(lit: readonly number[]): void;
   // Where the player is, so the spire never stands between them and the camera.
   near(x: number, z: number): void;
+  // The penthouse elevator's cab, `rise` of the way up the spire.
+  lift(rise: number): void;
   // The WAGMI mountain over the town, where the climbs happen.
   readonly mountain: Mountain;
   // The main event's posters, once the fight is made (the player and the top contender), or none.
@@ -229,6 +231,7 @@ export function createTown(tapes: readonly Tape[]): Town {
       });
     },
     fight: billboards.show,
+    lift: spire.lift,
     mountain,
     near(x, z) {
       spire.group.visible = !(Math.abs(x) < 6 && z < 0 && z > -15);

@@ -41,6 +41,7 @@ import {
   runwayGym,
   walkPractice,
 } from "../../src/rules/road/practice.ts";
+import { canGoAgain, goAgain } from "../../src/rules/road/manias.ts";
 import { spar } from "../../src/rules/road/spar.ts";
 import { beat, catwalkCool } from "../../src/rules/road/walkout.ts";
 import { roadTo } from "../../src/rules/road/road.ts";
@@ -53,6 +54,8 @@ import { fightMove } from "./fight-bot.ts";
 
 export interface RoadPlan {
   readonly fighter: string;
+  // How many Genesis Manias to go on to, winning (1, the first only, unless said).
+  readonly manias?: number;
   // A Fate Gate symbol to start from, instead of the named wrestler.
   readonly fate?: number;
   // What to buy each week at the shop, in order (1 gear, 2 home), as far as the $DUN goes.
@@ -189,6 +192,10 @@ function choiceFor(state: RoadState, plan: RoadPlan): number {
       const bet = plan.bets[state.week - 1] ?? noBet;
       return affordable(state, bet) ? bet : noBet;
     }
+    case phase.result:
+      return canGoAgain(state) && state.mania + 1 < (plan.manias ?? 1)
+        ? goAgain
+        : 0;
     default:
       return 0;
   }

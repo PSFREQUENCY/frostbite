@@ -3,6 +3,9 @@ import { choicesFor } from "../rules/road/bookings.ts";
 import { affordable, leverages, level, noBet } from "../rules/road/settle.ts";
 import { phase, type RoadState } from "../rules/road/types.ts";
 import { enterShop } from "../rules/road/shop.ts";
+import { popularity } from "../rules/road/fame.ts";
+import { canGoAgain, goAgain } from "../rules/road/manias.ts";
+import { fameWords } from "./fame.ts";
 import { button, card, el } from "./dom.ts";
 import { homeTiers, streetWords } from "./feed-words.ts";
 import { lessonLines, shopCard } from "./shop.ts";
@@ -34,7 +37,7 @@ export const blingOn = (road: RoadState): number =>
 
 function standing(road: RoadState): HTMLElement {
   const row = el("p", "standing");
-  row.textContent = `${words.level} ${String(level(road.xp))} · ${words.clout} ${String(road.clout)} · ${words.dun} ${String(road.dun)} · ${homeTiers[road.home] ?? ""} · ${words.bling[blingOn(road)] ?? ""}`;
+  row.textContent = `${words.level} ${String(level(road.xp))} · ${words.clout} ${String(road.clout)} · ${fameWords.popularity} ${String(popularity(road))} · ${words.dun} ${String(road.dun)} · ${homeTiers[road.home] ?? ""} · ${words.bling[blingOn(road)] ?? ""}`;
   return row;
 }
 
@@ -45,7 +48,7 @@ export function roadCard(
   const go = (label: string = words.goOn): HTMLButtonElement =>
     button(label, () => cards.choose(0), "primary");
   const me = nameOf(road.fighter);
-  const head = `${words.week(Math.max(1, road.week))} · ${me}`;
+  const head = `${road.mania > 0 ? `${words.mania(road.mania)} · ` : ""}${words.week(Math.max(1, road.week))} · ${me}`;
   let made: HTMLElement;
   switch (road.phase) {
     case phase.story:
@@ -163,7 +166,21 @@ export function roadCard(
               `${last.won ? words.won : words.lost} · ${methods[last.method] ?? ""}`,
               `+${String(last.clout)} ${words.clout} · +${String(last.xp)} XP · ${last.payout >= 0 ? "+" : ""}${String(last.payout)} ${words.dun}`,
             ];
-      made = card(head, lines, [go()]);
+      // The main event won below the ninth Mania: go again, a Mania up, or retire.
+      made = canGoAgain(road)
+        ? card(
+            head,
+            [...lines, `${words.mania(road.mania + 1)}: ${words.tougher}`],
+            [
+              button(
+                `${words.goAgain}: ${words.mania(road.mania + 1)}`,
+                () => cards.choose(goAgain),
+                "primary",
+              ),
+              button(words.retire, () => cards.choose(0)),
+            ],
+          )
+        : card(head, lines, [go()]);
       break;
     }
     case phase.over:

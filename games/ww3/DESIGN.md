@@ -152,6 +152,27 @@ pushed out by its nearest side; the third crash breaks it, and its wreckage no l
 under the fight so its spot sits on the main ring; the arcade's own middle cabinets stand in for its two. A win pays 12 Clout, 50 XP
 and 60 $DUN on the ledger (reason 13); a loss, 20 XP. Drafts: every number, the places, the challengers.
 
+**Nine Genesis Manias.** On the result screen after the main event is won (below the ninth), choice 1 goes again: the Mania number
+rises (0 to 8, shown as Genesis Mania II to IX), every stat's training boost gains a point (a veteran's), and the belts, the
+inspection, the climbs (and the power-up), the call-out, the tickets, the picks and the undercard are cleared; the week opens at one.
+Choice 0 ends the Road as before. Every rival in a Road match or a brawl (team 1 and up, never the player's partner) gets
+`floor(mania / 3)` levels of smarts and `floor(mania / 2)` on every stat. The ninth main event won is NINTH MANIA (a state badge, not
+a flag: the Road's 32 flags are full). A run may last 648,000 ticks (six hours) to fit nine; a bot on a searched seed (9211) wins all
+nine. Drafts: the scaling, the veteran's point, the run's length.
+
+**Fame and the takings.** Popularity (to 999) is training points × 6, dances mastered × 8, badges × 10, experience level × 12, Manias
+× 40 and a fiftieth of the Clout. Each sleep adds merch (popularity ÷ 5) and tickets (popularity ÷ 8) to the takings waiting at home,
+up to what the home holds (300 + 250 a home). Choice 33 collects them (ledger reason 14), choice 34 buys the next home from home (the
+same price as Block Realty's). Drafts: every number.
+
+**The penthouse.** On top of the plaza's spire, a glass room (its floor at 22 m) under a roof deck (25.3 m) behind a glass railing,
+and a glass elevator up the spire's south face. From the penthouse home up (the fourth home), the elevator's door on the plaza rides up
+in five seconds into the home, and leaving the home rides back down. The home has a safe and merch rack for the takings, and from the
+penthouse up, stairs to the roof: a private match once a day of its own (choice 32), a brawl in the roof's venue (an air unit, a vent
+and a skylight in the way, nobody gathered round), against the Whale, the Treasury Titan, Shhh-Toshi or Block Zero; the town is moved
+under the fight so the roof deck sits on the main ring's floor. A win pays 25 Clout, 60 XP and a 150 $DUN purse (reason 15); a loss,
+30 XP. Drafts: the heights, the purse, the opponents.
+
 **The Fate Gate** stands deep underground: a magical spark (a white-hot core, a soft halo, circling sparkles, a trail, and a light of its
 own on the rock) leads the camera down a long tunnel, weaving between clusters of crystals (six-sided prisms, cyan, magenta and violet,
 lit from inside) growing from the walls, past glowing veins and drifting motes, out into a dome of dark rock and round the gate, and comes

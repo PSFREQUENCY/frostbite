@@ -56,10 +56,18 @@ export type Spot =
   | { readonly kind: "bed" }
   | { readonly kind: "train" }
   | { readonly kind: "challenger"; readonly venue: number }
+  | { readonly kind: "lift" }
+  | { readonly kind: "takings" }
+  | { readonly kind: "roof" }
   | { readonly kind: "exit" };
 
 // The Mempool Arcade, among the stores; and where a local waits to square up, on the Undercity's platform and in the arcade.
 export const arcadeStore = 1;
+// The spire's glass elevator door on the plaza; at home, the takings and (in the penthouse and up) the stairs to the roof.
+export const liftDoor: readonly [number, number] = [0, 6.4];
+export const takingsAt: readonly [number, number] = [4.4, -0.6];
+export const roofStairs: readonly [number, number] = [4.6, 3.0];
+const highHome = 3;
 export const challengerAt: Readonly<
   Record<"under" | "store", readonly [number, number]>
 > = { store: [-3.4, 0.6], under: [-6.4, 1.2] };
@@ -68,9 +76,11 @@ export const challengerAt: Readonly<
 export function spotsIn(
   where: Where,
   store = -1,
+  home = 0,
 ): readonly (readonly [Spot, number, number, number])[] {
   if (where === "town")
     return [
+      [{ kind: "lift" }, ...liftDoor, 1.5],
       ...fronts.map(
         (_, at) => [{ at, kind: "front" }, ...doorAt(at), 1.7] as const,
       ),
@@ -96,6 +106,10 @@ export function spotsIn(
   return [
     [{ kind: "tv" }, -0.2, -1.0, 1.5],
     [{ kind: "bed" }, -4, -0.9, 1.6],
+    [{ kind: "takings" }, ...takingsAt, 1.3],
+    ...(home >= highHome
+      ? [[{ kind: "roof" }, ...roofStairs, 1.2] as const]
+      : []),
     ...out,
   ];
 }
@@ -106,10 +120,11 @@ export function spotAt(
   x: number,
   z: number,
   store = -1,
+  home = 0,
 ): Spot | null {
   let best: Spot | null = null;
   let bestDistance = Infinity;
-  for (const [spot, sx, sz, reach] of spotsIn(where, store)) {
+  for (const [spot, sx, sz, reach] of spotsIn(where, store, home)) {
     const distance = Math.hypot(sx - x, sz - z);
     if (distance <= reach && distance < bestDistance) {
       best = spot;

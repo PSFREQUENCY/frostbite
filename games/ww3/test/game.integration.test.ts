@@ -55,7 +55,7 @@ describe("WW3, bundled and run against a simulated platform", () => {
     expect(byId(window, "start")?.hasAttribute("disabled")).toBe(false);
     expect(byId(window, "note")?.textContent).toMatch(/3D/);
     expect(byId(window, "ui")?.textContent).toContain(openingWords.street);
-    expect(byId(window, "badges")?.textContent).toContain("/39");
+    expect(byId(window, "badges")?.textContent).toContain("/40");
   });
 
   it("skips to the Fate Gate, lets fate choose, starts the Road with a signing bonus, names the first quest, and walks to the Dance Studio to practise", async () => {

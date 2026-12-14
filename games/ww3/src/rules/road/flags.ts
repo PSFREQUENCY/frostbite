@@ -1,5 +1,7 @@
 // The Road's milestones as bits of its `flags`, in the order of their ids. Each is decided by the Road's own state, so a replay decides
 // it the same way.
+import { ninthMania } from "./manias.ts";
+
 export const roadMilestones = [
   "golden-invite",
   "first-finisher",
@@ -52,7 +54,7 @@ export const exhibitionMilestones = [
 
 // Milestones decided by the Road's state beyond its 32 flags: CAT WALK, a walkout of 500 style or more (`walkout.ts`); SHOWSTOPPER, all
 // three of the Dance Studio's battle dancers beaten; BOWL BOSS, all three of the Hover Park's riders beaten at H.O.V.E.R.
-// (`practice.ts`).
+// (`practice.ts`); NINTH MANIA, the main event of the ninth Genesis Mania won (`manias.ts`).
 export const catWalk = "cat-walk";
 export const showstopper = "showstopper";
 export const bowlBoss = "bowl-boss";
@@ -62,5 +64,6 @@ export const milestoneIds: readonly string[] = [
   catWalk,
   showstopper,
   bowlBoss,
+  ninthMania,
   ...exhibitionMilestones,
 ];

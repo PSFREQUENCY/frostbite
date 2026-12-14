@@ -27,6 +27,8 @@ export const reason = {
   battle: 11,
   sponsor: 12,
   brawl: 13,
+  merch: 14,
+  roof: 15,
 } as const;
 
 // The weekly errands: what each costs and what it gives.

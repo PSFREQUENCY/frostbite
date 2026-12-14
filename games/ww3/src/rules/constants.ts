@@ -5,8 +5,9 @@ export const verifierId = "ww3";
 export const verifierVersion = 1;
 export const ticksPerSecond = 30;
 
-// The longest a run may last (forty minutes: a whole Road with time to read every card), and so a bound on the work one replay does.
-export const maxTicks = 72_000;
+// The longest a run may last (six hours: forty minutes for each of the nine Genesis Manias a Road can go on through, with time to read
+// every card), and so a bound on the work one replay does.
+export const maxTicks = 648_000;
 
 // The ring: ropes at ±ropes on both axes, corner posts at the four corners, and a wrestler is a circle `body` wide. Nobody stands
 // closer to the ropes than `inside`.

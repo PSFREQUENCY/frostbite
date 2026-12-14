@@ -143,6 +143,12 @@ export interface RoadState {
   battles: number;
   played: number;
   bowl: number;
+  // The merch and ticket takings piled up at home, not yet collected (`fame.ts`), and the day of the last private match on the roof.
+  vault: number;
+  roofed: number;
+  // Which Genesis Mania the Road is on (0 the first, to 8; `manias.ts`), and whether the ninth's main event is won.
+  mania: number;
+  ninth: boolean;
   // Milestone flags, as bits (see milestones.ts), and the score once the Road is over.
   flags: number;
   score: number;

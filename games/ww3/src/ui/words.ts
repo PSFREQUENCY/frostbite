@@ -98,6 +98,12 @@ export const words = {
     "Heel then face",
   ],
   week: (week: number): string => `Week ${String(week)} of 5`,
+  // The Genesis Manias (`manias.ts`), named in Roman numerals.
+  mania: (at: number): string =>
+    `Genesis Mania ${["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"][at] ?? ""}`,
+  goAgain: "Go again",
+  retire: "Retire with this Legacy",
+  tougher: "The Road starts over at week one, against a tougher roster.",
   won: "Winner!",
   lost: "Defeated",
   legacy: "Legacy",

@@ -127,7 +127,7 @@ describe("squaring up", () => {
     refused.querySelector("button")?.click();
     expect(chosen.at(-1)).toBe(brawlChoice.subway);
     expect(overlay.root.textContent).toContain(practiceWords.first);
-    expect(receipts.at(-1)).toBe("Street brawl");
+    expect(receipts[13]).toBe("Street brawl");
     expect(words.stips[5]).toBe("Street brawl");
   });
 

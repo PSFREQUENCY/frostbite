@@ -26,7 +26,7 @@ const once = (
 export const ww3Game = defineGame({
   capabilities: ["milestone:claim", "run:submit"],
   description:
-    "A toon wrestling RPG of 256 crypto-parody wrestlers, from 3 ft critters to 6 ft giants, dressed in futuristic gear, bio-tech armour, robot parts, high fashion, streetwear and samurai plate. Let the 21-symbol Fate Gate in its cyber cave pick your wrestler (or choose), start as a newbie at your hometown's pad in a town of six districts, and earn your way to the Main Event at Genesis Mania: practise first (walk the Dance Studio's runway, take a class, win dance battles, and play H.O.V.E.R. in the Hover Park's bowl), train in four gyms, master 69 dances, spar at the outdoor rings, climb Mt. WAGMI (power up when you are failing and finish strong), meditate for Flow State, ride the metro stop to stop, brawl the locals who square up on the subway platform or in the arcade (no ropes, and anyone thrown into a bench or a cabinet crashes), earn $DUN for gear and a better home, and walk yourself out to every match, dancing on the beat. Once your power and badges make you a contender, the top contender calls you out: accept, sell the tickets, and see the town papered with the fight. In the arena, three round rings are joined by electric fences that short out, and the big screens carry the live market. Every milestone is checked by replaying your run.",
+    "A toon wrestling RPG of 256 crypto-parody wrestlers, from 3 ft critters to 6 ft giants, dressed in futuristic gear, bio-tech armour, robot parts, high fashion, streetwear and samurai plate. Let the 21-symbol Fate Gate in its cyber cave pick your wrestler (or choose), start as a newbie at your hometown's pad in a town of six districts, and earn your way to the Main Event at Genesis Mania: practise first (walk the Dance Studio's runway, take a class, win dance battles, and play H.O.V.E.R. in the Hover Park's bowl), train in four gyms, master 69 dances, spar at the outdoor rings, climb Mt. WAGMI (power up when you are failing and finish strong), meditate for Flow State, ride the metro stop to stop, brawl the locals who square up on the subway platform or in the arcade (no ropes, and anyone thrown into a bench or a cabinet crashes), earn $DUN for gear and a better home, and walk yourself out to every match, dancing on the beat. Once your power and badges make you a contender, the top contender calls you out: accept, sell the tickets, and see the town papered with the fight. Win it and go again: nine Genesis Manias, each roster tougher than the last. As your skills grow so does your popularity: merch and tickets pile takings up at home to collect and spend on a better home, up to the penthouse on top of the plaza's spire, with a glass elevator and a roof for private matches. In the arena, three round rings are joined by electric fences that short out, and the big screens carry the live market. Every milestone is checked by replaying your run.",
   id: "ww3",
   launch: { mode: "embedded" },
   milestones: [
@@ -241,6 +241,12 @@ export const ww3Game = defineGame({
       "Land their tricks; set hard ones of your own.",
     ),
     once(
+      "ninth-mania",
+      "NINTH MANIA",
+      "Win the main event of the ninth Genesis Mania on one Road.",
+      "Nine times to the top, each roster tougher than the last.",
+    ),
+    once(
       "exhibition-win",
       "Exhibition Winner",
       "Win an exhibition match.",
@@ -276,7 +282,7 @@ export const ww3Game = defineGame({
     replay: {
       id: "ww3",
       sha256:
-        "cec6d798df5c95f47210c729e7f668761027385d101f2410e9128fd23bfcffcf",
+        "ce7497a091f2a4d4d6865abc226bfb1850c72ae20a4e975d34e4742f90b327d7",
       version: 1,
     },
   },

@@ -4,6 +4,7 @@ import { venue } from "../match/props.ts";
 import { brawlChoice, startBrawl, venueOf } from "./brawl.ts";
 import { climb, startClimb } from "./climb.ts";
 import { accept, acceptChallenge } from "./contender.ts";
+import { atHome, collect, upgradeHome } from "./fame.ts";
 import { meditate, sleep, streetChoice } from "./flow.ts";
 import {
   isPractice,
@@ -33,6 +34,7 @@ export function streetPick(
     return unpractised
       ? practiceFirst
       : startBrawl(road, choice, startState(draw()));
+  if (choice === collect || choice === upgradeHome) return atHome(road, choice);
   if (choice === climb) return startClimb(road, draw());
   if (choice === acceptChallenge) return accept(road);
   if (choice === meditate || choice === sleep)

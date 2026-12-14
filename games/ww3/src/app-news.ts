@@ -109,7 +109,9 @@ export function createNews(overlay: Overlay): News {
 export function weekBanner(overlay: Overlay, now: RoadState): void {
   const me = roster[now.fighter]?.name ?? "";
   const town = homeNames[homes[homeOf(now)] ?? ""] ?? "";
-  if (now.week === 1)
+  if (now.week === 1 && now.mania > 0)
+    overlay.banner(words.mania(now.mania), words.tougher, 5);
+  else if (now.week === 1)
     overlay.banner(rankOf(now), `${me} ${townWords.arrives} ${town}`, 5);
   else overlay.banner(words.week(now.week), weekBeats[now.week - 1] ?? "", 4);
 }
@@ -117,7 +119,7 @@ export function weekBanner(overlay: Overlay, now: RoadState): void {
 // The quest box: the week and its beat, the rank, what the week asks, and the days so far.
 export function questOf(overlay: Overlay, now: RoadState): void {
   overlay.quest(
-    `${words.week(Math.max(1, now.week))} · ${weekBeats[Math.max(0, now.week - 1)] ?? ""}`,
+    `${now.mania > 0 ? `${words.mania(now.mania)} · ` : ""}${words.week(Math.max(1, now.week))} · ${weekBeats[Math.max(0, now.week - 1)] ?? ""}`,
     rankOf(now),
     now.phase === phase.gym
       ? townWords.gymOnly

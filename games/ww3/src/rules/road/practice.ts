@@ -16,6 +16,7 @@ import {
 } from "./dance.ts";
 import { drillTicks, starsFor } from "./drills.ts";
 import { bowlBoss, catWalk, showstopper } from "./flags.ts";
+import { ninthMania } from "./manias.ts";
 import { pay, reason } from "./shop.ts";
 import { phase, type Drill, type RoadState } from "./types.ts";
 import { catwalkCool, walkDrill, walkoutPress, walkStep } from "./walkout.ts";
@@ -135,4 +136,5 @@ export const stateBadges = (road: RoadState): readonly string[] => [
   ...(road.catwalk >= catwalkCool ? [catWalk] : []),
   ...(road.battles === allThree ? [showstopper] : []),
   ...(road.bowl === allThree ? [bowlBoss] : []),
+  ...(road.ninth ? [ninthMania] : []),
 ];

@@ -34,4 +34,5 @@ export const awayFromArena: ReadonlySet<string> = new Set([
   "climb",
   "gym",
   "bowl",
+  "lift",
 ]);

@@ -10,6 +10,7 @@ import {
 
 import { clay, glow, metal } from "../clay.ts";
 import type { Tape } from "../vhs.ts";
+import { roofStairs, takingsAt } from "../../world/street.ts";
 
 // Home, by how far up the player has moved: a mattress on the floor of the gym's back room; a studio flat; a brick loft with big windows;
 // a penthouse over the city lights; a base on the moon with the Earth in the window. Every one has a TV playing TAPE-369, and it gets
@@ -97,7 +98,43 @@ function furnish(room: Group, tier: number, tape: Tape | undefined): void {
     backrest.position.set(0.6, 0.6, 1.8);
     room.add(backrest);
   }
+  // The takings: a merch rack of shirts and a safe with gold glowing at its door (`fame.ts`).
+  const safe = new Mesh(new BoxGeometry(0.8, 0.9, 0.7), metal("#3a3f4a"));
+  safe.position.set(takingsAt[0], 0.45, takingsAt[1] - 0.9);
+  const gold = new Mesh(new BoxGeometry(0.5, 0.08, 0.02), glow("#f2c74a", 1.6));
+  gold.position.set(takingsAt[0], 0.6, takingsAt[1] - 0.54);
+  const rack = new Mesh(new BoxGeometry(1.2, 0.05, 0.05), metal("#c8ccd4"));
+  rack.position.set(takingsAt[0] - 1.1, 1.5, takingsAt[1] - 1.1);
+  room.add(safe, gold, rack);
+  for (let shirt = 0; shirt < 4; shirt += 1) {
+    const tee = new Mesh(
+      new BoxGeometry(0.24, 0.5, 0.05),
+      clay(["#e0464a", "#f2c74a", "#3fb4e8", "#7a5af5"][shirt] ?? "#fff"),
+    );
+    tee.position.set(
+      takingsAt[0] - 1.55 + shirt * 0.3,
+      1.2,
+      takingsAt[1] - 1.1,
+    );
+    room.add(tee);
+  }
   if (tier >= 3) {
+    // Up to the roof: a flight of lit steps along the side wall to a glowing hatch.
+    for (let step = 0; step < 9; step += 1) {
+      const tread = new Mesh(
+        new BoxGeometry(0.9, 0.1, 0.32),
+        step % 2 === 0 ? metal("#e8eaee") : glow("#7ff0e0", 0.7),
+      );
+      tread.position.set(
+        roofStairs[0] + 0.7,
+        0.17 + step * 0.33,
+        roofStairs[1] + 0.4 - step * 0.3,
+      );
+      room.add(tread);
+    }
+    const hatch = new Mesh(new BoxGeometry(1, 0.08, 0.8), glow("#7ff0e0", 1.6));
+    hatch.position.set(roofStairs[0] + 0.7, 3.35, roofStairs[1] - 2.5);
+    room.add(hatch);
     const chandelier = new Mesh(
       new CylinderGeometry(0.5, 0.2, 0.4, 12),
       metal("#f2c74a"),

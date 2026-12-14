@@ -1,4 +1,5 @@
 import { startDrill } from "./drills.ts";
+import { nightly } from "./fame.ts";
 import { flag } from "./flags.ts";
 import { phase, type Drill, type RoadState } from "./types.ts";
 
@@ -35,6 +36,7 @@ export function streetChoice(road: RoadState, choice: number): string | null {
   road.streak = road.calm >= perDay ? road.streak + 1 : 0;
   road.calm = 0;
   road.day += 1;
+  nightly(road);
   if (road.streak >= flowDays && road.flow === 0) {
     road.flow = 1;
     road.flags |= flag("flow-state");

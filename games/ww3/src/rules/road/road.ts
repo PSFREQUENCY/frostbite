@@ -17,6 +17,7 @@ import {
   starsFor,
 } from "./drills.ts";
 import { endBrawl } from "./brawl.ts";
+import { canGoAgain, goAgain, nextMania, tougher } from "./manias.ts";
 import { climbPress, climbTick } from "./climb.ts";
 import { mainEventOn } from "./contender.ts";
 import { flag } from "./flags.ts";
@@ -95,7 +96,7 @@ function toBooking(road: RoadState): void {
 
 function startMatch(road: RoadState): void {
   road.match = createMatch(
-    setupFor(road, road.booking),
+    tougher(road, setupFor(road, road.booking)),
     startState(draw(road)),
   );
   road.phase = phase.match;
@@ -180,6 +181,11 @@ export function choose(road: RoadState, choice: number): string | null {
       startWalkout(road);
       return null;
     case phase.result: {
+      if (choice === goAgain && canGoAgain(road)) {
+        nextMania(road);
+        openWeek(road, 1);
+        return null;
+      }
       if (choice !== 0) return "go on with 0";
       const shut =
         road.week >= 5 ||

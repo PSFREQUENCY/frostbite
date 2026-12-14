@@ -101,6 +101,13 @@ export type Scene3 =
     }
   // A game of H.O.V.E.R. in the Hover Park's bowl against `rider`: the lip on now (the rules' count), the last lip's outcome from the
   // rules' log (-1 for none) and the game's tick.
+  // In the glass elevator up the spire to the penthouse (or back down): `rise` the way up, 0 to 1.
+  | {
+      readonly kind: "lift";
+      readonly fighter: number;
+      readonly bling: number;
+      readonly rise: number;
+    }
   | {
       readonly kind: "bowl";
       readonly fighter: number;

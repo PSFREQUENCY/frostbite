@@ -4,6 +4,7 @@ import { fighterAt } from "../fighters.ts";
 import { event, method, stip, type MatchState } from "../match/types.ts";
 import { beltFor, undercardSides } from "./bookings.ts";
 import { flag } from "./flags.ts";
+import { markMania } from "./manias.ts";
 import { assets, pay, reason } from "./shop.ts";
 import { belt, booking, type Outcome, type RoadState } from "./types.ts";
 
@@ -102,6 +103,7 @@ export function settle(road: RoadState, match: MatchState): Outcome {
     road.flags |= flag("iron-hattrick");
   if (won && road.street) road.flags |= flag("back-from-zero");
   if (won) road.street = false;
+  markMania(road, won);
   road.clout += clout;
   road.xp += won ? 120 : 50;
   pay(road, reason.purse, purse);

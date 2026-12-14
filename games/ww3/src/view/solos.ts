@@ -19,6 +19,7 @@ import type { Gate } from "./scenes/gate.ts";
 import type { Home } from "./scenes/home.ts";
 import type { Stores } from "./scenes/stores.ts";
 import type { Town } from "./scenes/town.ts";
+import { liftBottom, liftTop, liftZ } from "./scenes/penthouse.ts";
 
 // The scenes away from the matches, and where each puts the player's wrestler, the locals and the camera: the opening's flight; turning
 // in the main ring on the select screen; walking out of the Fate Gate's light once fate has chosen; walking their hometown street, a
@@ -135,6 +136,7 @@ export function soloShot(
       return atTheGate(now, sets.gate, place, time);
     case "town": {
       sets.town.set(now.home);
+      sets.town.lift(0);
       sets.town.light(now.lit ?? []);
       sets.town.fight(now.fight ?? null);
       sets.town.update(time);
@@ -221,6 +223,27 @@ export function soloShot(
       return walkingOut(now, place, time);
     case "gym":
       return training(now, sets.gym, place, time);
+    case "lift": {
+      // In the glass elevator up the spire: the player in the cab looking out, the town opening out below as it climbs.
+      sets.town.update(time);
+      sets.town.lift(now.rise);
+      const rise = Math.max(0, Math.min(1, now.rise));
+      const y = liftBottom + (liftTop - liftBottom) * rise;
+      place(
+        { lift: y, mix: 0.4, next: "point", pose: "stand" },
+        0,
+        liftZ,
+        0,
+        0,
+      );
+      return {
+        fov: 52,
+        from: new Vector3(5.4, y + 2.2 + rise * 2, liftZ + 7.6),
+        kind: "fly",
+        look: new Vector3(0, y + 1.1, liftZ),
+        rate: 4,
+      };
+    }
     case "bowl":
       sets.town.update(time);
       return ridingTheBowl(now, place, local, riderKey(now.rider), time);

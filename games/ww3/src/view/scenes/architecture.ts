@@ -15,6 +15,7 @@ import {
 
 import { lettering, paintedTexture } from "../canvas.ts";
 import { clay, glow, ownClay } from "../clay.ts";
+import { createPenthouse } from "./penthouse.ts";
 
 // The hometown's architecture: futuristic and soft, with no hard corner anywhere. Each front is a sweep of curved wall following the
 // ring, with arched doors and round windows, and behind it towers like river stones stood on end, banded by glowing rings and capped
@@ -129,9 +130,13 @@ export function tower(
 // The plaza's spire: swelling forms stacked high, wound with rings of light, a crown that turns, and the town's name lit round it.
 export function createSpire(): {
   readonly group: Group;
+  lift(rise: number): void;
   update(time: number): void;
 } {
   const group = new Group();
+  // On top, the penthouse and its roof deck; up the south face, its glass elevator (`penthouse.ts`).
+  const penthouse = createPenthouse();
+  group.add(penthouse.group);
   const stone = ownClay("#3a2a5a", { prints: 0.08 });
   const forms: readonly (readonly [number, number, number])[] = [
     [3.2, 4, 2.2],
@@ -186,7 +191,9 @@ export function createSpire(): {
   group.add(base);
   return {
     group,
+    lift: penthouse.lift,
     update(time) {
+      penthouse.update(time);
       rings.forEach((lit, at) => {
         lit.rotation.z = time * (0.3 + at * 0.1) * (at % 2 === 0 ? 1 : -1);
         lit.position.y = 3 + at * 3.4 + Math.sin(time * 0.8 + at) * 0.25;

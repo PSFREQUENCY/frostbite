@@ -31,6 +31,20 @@ and milestone is a draft for the owners (see `DESIGN.md`, which lists what chang
   practice and badges make your rating, shown in the quest box). Then the top contender calls you out; accept, and the tickets sell for
   $DUN while billboards and flyers go up all over town. Every match before it is wrestled at the outdoor rings; the arena is for the main
   event.
+- **Nine Genesis Manias.** Win the main event and the result card offers to **go again**: the Road starts over at week one of the
+  next Genesis Mania (II to IX), keeping everything earned (stats, experience, $DUN, the home, the dances, the badges) plus a veteran's
+  point on every stat, with the belts, the inspection, the climbs and the call-out to win again, against a tougher roster: every rival
+  is a level smarter every third Mania and a point stronger on every stat every second. Or retire, and the Road ends with its Legacy.
+  Win the ninth main event for **NINTH MANIA**. A run may last six hours for this.
+- **Fame, merch and tickets.** Popularity grows with skill (training, dances mastered, badges, experience, Manias won and Clout) and is
+  on every card's standing line. Every night's sleep, merch (a fifth of popularity) and tickets (an eighth) bring their takings home,
+  as much as the home holds (300 $DUN, and 250 more for each home up). At home, the safe by the merch rack shows the takings:
+  collect them (on the receipts as merch and tickets) and spend them right there on the next home up.
+- **The penthouse.** The penthouse sits on top of the plaza's spire: a round glass room with a roof deck behind a glass railing. Once
+  you own it, its glass elevator on the plaza rides you up the outside of the spire (the town opening out below) and back down when you
+  leave. Up a flight of lit steps from the penthouse, the roof is for **private matches**: one a day of its own against the town's heavy
+  hitters (the Whale, the Treasury Titan, Shhh-Toshi, Block Zero), a brawl with no ropes and no crowd, the city lights below and the
+  roof's air unit, vent and skylight in the way; a win pays 25 Clout, 60 XP and a 150 $DUN purse.
 - **The walkout.** You walk yourself out to every Road match: hold the stick to walk down, hit the beat with Strike (flex), Grapple
   (point) or Special (stop and dance). Style pumps the crowd into the match, and 500 earns **CAT WALK**.
 - **Mt. WAGMI.** A real hill with a switchback trail up to the huge WAGMI letters: three climbs, one a day (carry a gold block, drag
@@ -100,12 +114,12 @@ C). Number keys 1 to 9 pick a card's answers. Enter skips an entrance or fate's 
 and effects off and on. A gamepad's stick and pad move, A strikes, B grapples, X and Y are Special, Start pauses. A stick and buttons are
 on screen on every device.
 
-## Milestones (39, every one decided by replaying the run)
+## Milestones (40, every one decided by replaying the run)
 
-Road (35): The Golden Invite, Finisher!, Tap Out, Kick Out at Two, Reversal, High-Flyer, Perfect Drill, Every Gym, Tag Champs, Mythic Art,
+Road (36): The Golden Invite, Finisher!, Tap Out, Kick Out at Two, Reversal, High-Flyer, Perfect Drill, Every Gym, Tag Champs, Mythic Art,
 Cold Storage, Rug Exposed, Inspection Passed, Enforcers Beaten, Gas Fee Champion, Genesis Champion, Three Belts, Ten Times on Yourself,
 Back from Zero, Called It, Untouchable, Quick Win, Iron-Node Hat Trick, Legacy 2,500, Legacy 5,000, Moon Shot, Laid to Rest, Dance Master,
-Signature Moves, Penthouse, Full Drip, Flow State, CAT WALK, SHOWSTOPPER, BOWL BOSS. Exhibition (4): Exhibition Winner, Scramble Survivor, Cage Escape, Top of the Ladder. A
+Signature Moves, Penthouse, Full Drip, Flow State, CAT WALK, SHOWSTOPPER, BOWL BOSS, NINTH MANIA. Exhibition (4): Exhibition Winner, Scramble Survivor, Cage Escape, Top of the Ladder. A
 milestone earned shows as a brilliant coin with confetti that flies into the counter in the corner (the flashy badges effect,
 `src/ui/badges.ts` and `medal.css`).
 
@@ -114,8 +128,9 @@ milestone earned shows as a brilliant coin with confetti that flies into the cou
 - `src/rules/`: the rules, a pure seeded state machine in whole numbers (millimetres, 30 ticks a second, eight directions): the roster
   (`fighters.ts`), the arena of three rings (`arena.ts`, `route.ts`), the Fate Gate (`fate.ts`), a match (`match/`: moves, throws by
   direction, pins, holds, Flow State, the fences, the feed and its power-ups, the computer's wrestling), the Road (`road/`: bookings,
-  drills, the Dance Studio, practice (the runway, classes, dance battles and H.O.V.E.R.), the stores and $DUN, meditation and Flow State, sparring, the WAGMI climbs, the walkout, the contender and
-  the main event's tickets, settling bets and milestones) and the exhibition.
+  drills, the Dance Studio, practice (the runway, classes, dance battles and H.O.V.E.R.), the stores and $DUN, meditation and Flow State, sparring, brawls and rooftop matches (`brawl.ts`, with the things
+  in the way in `match/props.ts`), the WAGMI climbs, the walkout, the contender and the main event's tickets, the nine Manias
+  (`manias.ts`), fame and the takings (`fame.ts`), settling bets and milestones) and the exhibition.
   Both cabinets are combined behind one verifier (`index.ts`).
 - `src/world/`: the town as a map (`town-map.ts`: districts, fronts, start pads, where a walker can go), the way across it (`paths.ts`),
   its spots and rooms (`street.ts`) and walking (`walker.ts`). None of it is in the rules: walking decides nothing; going through a door
@@ -123,14 +138,17 @@ milestone earned shows as a brilliant coin with confetti that flies into the cou
 - `src/session.ts`, `src/record.ts`: one run as the player plays it, and the run record its inputs make (packed, a letter a press).
 - `src/app.ts`, `src/app-live.ts`, `src/app-cards.ts`, `src/app-scene.ts`, `src/app-opening.ts`: the screens and what moves between them;
   `src/app-explore.ts`, `src/app-route.ts`, `src/app-spots.ts`, `src/app-news.ts`, `src/app-doors.ts`, `src/app-goals.ts`,
-  `src/app-contender.ts`: walking the town, its doors, the guide and the call-out.
+  `src/app-contender.ts`, `src/app-metro.ts`, `src/app-lift.ts`, `src/app-brawl.ts`, `src/app-home.ts`: walking the town, its doors, the
+  guide, the call-out, the metro, the spire's elevator, squaring up, and the takings and roof at home.
 - `src/ui/`: the page's panels (the HUD and its grappling tips, the select screen, the Fate Gate's panel, the Road's cards, the town's
   overlay and small map, the stat bars, the stores, the receipts, the world feed, the badges). Every word the page says lives once in
   `words.ts`, `feed-words.ts`, `town-words.ts` and `move-words.ts`.
 - `src/view/`: the Three.js show. `body/` builds every wrestler joint by joint (66 joints, each held inside its limits; fingers are rigid
   segments so a fist closes cleanly), dresses them (`styles.ts`, `style-tech.ts`, `style-wear.ts`) and animates them; `arena/` the rings,
   fences, pit, crowd, props and screens; `scenes/` the Fate Gate, its cave and tunnel and the symbols' hologram, the town (its ground,
-  fronts, start pads, parks, the Dance Studio, traffic, the billboards), Mt. WAGMI, the Underground, the gym, the stores and the homes;
+  fronts, start pads, parks, the Dance Studio, traffic, the billboards, the spire's penthouse and elevator), Mt. WAGMI, the Underground and
+  its carriage, the gym, the stores and the homes; `brawl-set.ts` a brawl's place, its things and the people gathered round;
+  `commuters.ts` the metro's commuters;
   `walkout.ts`, `climbing.ts`, `training.ts`, `gate-shots.ts` the walkout, the climbs, training and the gate on screen; `opening.ts` the flight;
   `vhs.ts` the TAPE-369 tapes on every TV; `entrance.ts` and `vehicles.ts` the entrances; `stage.ts` the renderer (smoothed edges, never fewer pixels than the screen's) and `finish.ts` its light grade and flash; `takedown.ts` the take-down view in close on a pin.
 - `src/roster/`: each wrestler's look, words and theme. `src/audio.ts`: the sound as data.
@@ -146,7 +164,8 @@ tick that goes backwards, a choice not on offer) is refused with a reason rather
 ## Tests
 
 `pnpm --filter @game/ww3 test:unit`, `test:integration`, `test:coverage`. Bots play the Road and the exhibition on many seeds until every
-milestone is earned (one meditates its way to Flow State), and every bot run replays to the same milestones. The app tests walk the town
+milestone is earned (one meditates its way to Flow State; one, on a seed searched for, wins all nine Manias), and every bot run replays to
+the same milestones. The app tests walk the town
 as a player does: tapping the map across town, a store's counter, a spar, six days of meditation, a walkout, and a whole Road from gym to
 gym. The bots walk out on the beat for CAT WALK, climb Mt. WAGMI and spar until the top contender calls them out. The view is built and played in jsdom with a 2D context that draws
 nothing (and once in node with no document at all); the WebGL stage itself (`src/view/stage.ts`) needs a real graphics context, so it is

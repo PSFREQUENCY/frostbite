@@ -27,8 +27,7 @@ import { createGate, type Gate } from "./scenes/gate.ts";
 import { createHome, type Home } from "./scenes/home.ts";
 import { createTown, type Town } from "./scenes/town.ts";
 import { createBoard } from "./board.ts";
-import { createBrawlSet } from "./brawl-set.ts";
-import { deck } from "./arena/layout.ts";
+import { createBrawlSet, placeTown } from "./brawl-set.ts";
 import { createStudioRoom } from "./scenes/dance-studio.ts";
 import { createUnderground } from "./scenes/underground.ts";
 import { createGym } from "./scenes/gym.ts";
@@ -164,12 +163,7 @@ export function createShow(
         mood.heat,
         dt,
       );
-      town.group.visible =
-        kind === "town" || kind === "climb" || kind === "bowl" || outdoors;
-      if (outdoors) {
-        town.group.position.set(-sparX, -deck, -sparZ);
-        town.update(time);
-      } else town.group.position.set(0, 0, 0);
+      placeTown(town, now, outdoors, [sparX, sparZ], time);
       board.update(now, time);
       for (const tape of tapes) tape.update(dt);
       if (kind !== "entrance") entrance.hide();
