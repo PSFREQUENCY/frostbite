@@ -5457,13 +5457,6 @@
     },
     {
       "h": 0,
-      "name": "h2#card-title",
-      "w": 0,
-      "x": 0,
-      "y": 0
-    },
-    {
-      "h": 0,
       "name": "div#card-holder.card-holder",
       "w": 0,
       "x": 0,
@@ -5499,7 +5492,77 @@
     },
     {
       "h": 0,
+      "name": "div.card-side",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "h2#card-title",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
       "name": "p#card-hint.card-hint",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.card-row",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#card-share",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#card-download",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.card-row",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#card-close",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#card-onward",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.card-row",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#card-turn",
       "w": 0,
       "x": 0,
       "y": 0
@@ -5534,42 +5597,14 @@
     },
     {
       "h": 0,
-      "name": "button#card-turn",
+      "name": "label.card-each",
       "w": 0,
       "x": 0,
       "y": 0
     },
     {
       "h": 0,
-      "name": "div.card-row",
-      "w": 0,
-      "x": 0,
-      "y": 0
-    },
-    {
-      "h": 0,
-      "name": "div.card-row",
-      "w": 0,
-      "x": 0,
-      "y": 0
-    },
-    {
-      "h": 0,
-      "name": "button#card-download",
-      "w": 0,
-      "x": 0,
-      "y": 0
-    },
-    {
-      "h": 0,
-      "name": "button#card-share",
-      "w": 0,
-      "x": 0,
-      "y": 0
-    },
-    {
-      "h": 0,
-      "name": "button#card-close",
+      "name": "input#card-each",
       "w": 0,
       "x": 0,
       "y": 0
@@ -6390,13 +6425,6 @@
     },
     {
       "h": 0,
-      "name": "h2#card-title",
-      "w": 0,
-      "x": 0,
-      "y": 0
-    },
-    {
-      "h": 0,
       "name": "div#card-holder.card-holder",
       "w": 0,
       "x": 0,
@@ -6432,7 +6460,77 @@
     },
     {
       "h": 0,
+      "name": "div.card-side",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "h2#card-title",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
       "name": "p#card-hint.card-hint",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.card-row",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#card-share",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#card-download",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.card-row",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#card-close",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#card-onward",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.card-row",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#card-turn",
       "w": 0,
       "x": 0,
       "y": 0
@@ -6467,42 +6565,14 @@
     },
     {
       "h": 0,
-      "name": "button#card-turn",
+      "name": "label.card-each",
       "w": 0,
       "x": 0,
       "y": 0
     },
     {
       "h": 0,
-      "name": "div.card-row",
-      "w": 0,
-      "x": 0,
-      "y": 0
-    },
-    {
-      "h": 0,
-      "name": "div.card-row",
-      "w": 0,
-      "x": 0,
-      "y": 0
-    },
-    {
-      "h": 0,
-      "name": "button#card-download",
-      "w": 0,
-      "x": 0,
-      "y": 0
-    },
-    {
-      "h": 0,
-      "name": "button#card-share",
-      "w": 0,
-      "x": 0,
-      "y": 0
-    },
-    {
-      "h": 0,
-      "name": "button#card-close",
+      "name": "input#card-each",
       "w": 0,
       "x": 0,
       "y": 0

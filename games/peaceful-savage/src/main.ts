@@ -1,10 +1,3 @@
-import { setUpSound } from "@frostbite/game-sdk/audio/setup";
-import {
-  finishRun,
-  freshProgress,
-  withSound,
-  type Progress,
-} from "@frostbite/game-sdk/best-progress";
 import { createGameClient } from "@frostbite/game-sdk/client";
 import { createPause } from "@frostbite/game-sdk/pause";
 import { type PlatformPlay, sendRun } from "@frostbite/game-sdk/play";
@@ -12,15 +5,17 @@ import { createRunLoop } from "@frostbite/game-sdk/run-loop";
 import { byInput } from "@frostbite/game-sdk/touch";
 import { restartDelayMs } from "@frostbite/game-sdk/touch-start";
 
-import { type EffectName, effects, track } from "./audio.ts";
+import type { EffectName } from "./audio.ts";
 import { soundOf } from "./feedback.ts";
 import { guide } from "./guide.ts";
 import { attachButtons, noteFor, type Phase } from "./page/buttons.ts";
 import { createCardPanel } from "./page/card-panel.ts";
 import { createCardMaker } from "./page/cards.ts";
 import { joinPlatform } from "./page/connect.ts";
+import { createDealing } from "./page/dealing.ts";
 import { createEnding } from "./page/ending.ts";
 import { playOut } from "./page/finishing.ts";
+import { createKeeping } from "./page/keeping.ts";
 import { attachLooking } from "./page/looking.ts";
 import { createStageHands } from "./page/stage-hands.ts";
 import { createAside } from "./page/aside/aside.ts";
@@ -51,7 +46,6 @@ const badges = attachBadges(client);
 const now = (): number => performance.now();
 
 let play: PlatformPlay | null = null;
-let progress: Progress = freshProgress;
 let current: Play | null = null;
 let phase: Phase = "ready";
 let newBest = false;
@@ -63,18 +57,8 @@ let tickedAt = now();
 const waiting = startRun(1);
 
 const pause = createPause();
-const saveProgress = (): void =>
-  void client.progress.save({ best: progress.best, sound: progress.sound });
-const sound = setUpSound({
-  container: element("sound", "div"),
-  effects,
-  pause,
-  save: (settings) => {
-    progress = withSound(progress, settings);
-    saveProgress();
-  },
-  track,
-});
+const keeping = createKeeping(client, pause);
+const { sound } = keeping;
 
 const sfx = (cue: EffectName): void => void sound.sfx(cue);
 const running = (): boolean => phase === "running" && current !== null;
@@ -83,13 +67,17 @@ const shownState = (): PlayState => current?.state() ?? waiting;
 const select = createSelect();
 const overlay = createOverlay(() => byInput("E", "Tap"));
 const cards = createCardMaker();
-const cardPanel = createCardPanel();
+const cardPanel = createCardPanel({
+  showCards: keeping.showCards,
+  up: keeping.cardsUp,
+});
 const screen = createScreen({
   cards,
   hud: createHud((skill) => current?.practise(skill)),
   moment: createMomentPanel((option) => current?.choose(option)),
-  onCard: () => {
+  onCard: (card) => {
     buttons.offerCards(true);
+    dealing.give(card);
   },
   overlay,
   select,
@@ -99,13 +87,17 @@ const screen = createScreen({
 const looking = attachLooking(element("screen", "canvas"), running);
 
 // What is looked at while the run stands still: films, things held up close, the backpack.
-const aside = createAside({
-  cardPanel,
-  deep: screen.deep,
+const aside = createAside({ cardPanel, deep: screen.deep, sfx });
+// The run stands still for any of that, and for a card.
+const still = (): boolean => aside.still() || cardPanel.isOpen();
+const dealing = createDealing({
+  bump: aside.pack.bump,
+  cards,
+  panel: cardPanel,
   sfx,
+  up: keeping.cardsUp,
 });
-
-const earning = createEarning({ aside, badges, sfx, titles: () => titles });
+const earning = createEarning({ badges, sfx, still, titles: () => titles });
 function hear(news: News): void {
   const state = shownState();
   const effect = soundOf(news);
@@ -138,19 +130,28 @@ const animate = (): void => {
     state,
     time,
   });
+  // A card just won comes up when nobody is in the middle of anything: a film, a coin in the air, a moment, or the family's farewell.
+  dealing.frame(
+    !aside.still() &&
+      !earning.flying(time) &&
+      (running()
+        ? !pause.paused() && state.moment === null
+        : phase !== "ending"),
+    running(),
+  );
   earning.frame(time);
   screen.draw({
     apart,
-    still: aside.still(),
+    still: still(),
     alpha: running()
       ? Math.min(1, ((time - tickedAt) * ticksPerSecond) / 1000)
       : 1,
-    best: progress.best,
+    best: keeping.best(),
     card:
       phase === "ready"
         ? guide
         : phase === "over"
-          ? resultOf(state, progress.best, newBest)
+          ? resultOf(state, keeping.best(), newBest)
           : null,
     previous: current?.previous() ?? state,
     running: running(),
@@ -168,7 +169,7 @@ const loop = createRunLoop({
   frame(ticks) {
     const run = current;
     if (run === null) return false;
-    if (aside.still()) return true;
+    if (still()) return true;
     run.tick(ticks);
     if (ticks > 0) tickedAt = now();
     if (!run.state().ended) return true;
@@ -188,10 +189,7 @@ async function finish(run: Play): Promise<void> {
   if (pause.paused()) pause.set(false);
   sound.music(false);
   const state = run.state();
-  const done = finishRun(progress, state.score);
-  progress = done.progress;
-  newBest = done.newBest;
-  saveProgress();
+  newBest = keeping.finish(state.score);
   element("start", "button").textContent = "Go again";
   const sent = sendRun(play, runId, run.record());
   await playOut(state, {
@@ -213,6 +211,7 @@ const begin = (): Promise<void> =>
     const ready = started?.status === "started" ? started : null;
     runId = ready?.runId ?? null;
     cards.clear();
+    dealing.clear();
     aside.clear();
     buttons.offerCards(false);
     current = startPlay({
@@ -234,7 +233,12 @@ const begin = (): Promise<void> =>
 
 function start(): void {
   if (cardPanel.isOpen()) return;
-  if (phase === "ending") return ending.skip();
+  if (phase === "ending") {
+    cards.hurry();
+    return ending.skip();
+  }
+  // A card won as the last run ended comes up before another begins.
+  if (phase !== "running" && dealing.owed()) return;
   if (phase === "running" || element("start", "button").disabled) return;
   void begin();
 }
@@ -278,10 +282,7 @@ async function connect(): Promise<void> {
   // The house and the family first: the page is not to say it is connected and then answer no key while it makes them.
   await new Promise((settle) => setTimeout(settle, 0));
   await screen.build();
-  const joined = await joinPlatform(client, (next) => {
-    progress = next;
-    sound.apply(next.sound);
-  });
+  const joined = await joinPlatform(client, keeping.adopt);
   play = joined.play;
   if (play !== null) titles = await badges.learn();
   status.textContent = joined.line;

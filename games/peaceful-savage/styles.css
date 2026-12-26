@@ -2,6 +2,7 @@
 @import "@frostbite/game-sdk/badges.css";
 @import "@frostbite/game-sdk/phone.css";
 @import "./overlay.css";
+@import "./card-deal.css";
 @import "./cards.css";
 @import "./speech.css";
 @import "./coach.css";
