@@ -71,7 +71,7 @@ under the readouts, and only once taught; a narrow window also lists only what i
 - `src/screen/`: the 3D screen (three.js): the stage and its quality ladder, the three arenas, the heroes and their clips, what is thrown,
   the treasure, the effects, the snow and the camera. The ladder steps down after two seconds of slow frames and back up after eight
   quick ones, counted in time; where the browser draws in software (SwiftShader, llvmpipe), the stage starts at its lowest step with no
-  edge smoothing. `flat.ts` draws the same run from above with a 2D canvas where there is no WebGL 2. `models/packed.ts` is the models as
+  edge smoothing, and draws at most 120,000 pixels however big the page. `flat.ts` draws the same run from above with a 2D canvas where there is no WebGL 2. `models/packed.ts` is the models as
   text, written by `art/blender/pack.py`.
 - `src/ui/`: the hero select, the readouts and the strip of controls (`keys.ts`), the badges (`earned.ts`, struck as `badge-marks.ts`
   says), the first-screen card (on the SDK's guide layer), the card after a run, the share card, and the hands (keys, drag, thumb

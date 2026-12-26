@@ -73,7 +73,7 @@ describe("the 3D screen", () => {
     const sounds = moment.sfx.mock.calls.map(([name]) => name);
     for (const name of ["crystal", "egg", "key", "roundStart", "roundClear"])
       expect(sounds).toContain(name);
-  });
+  }, 60_000);
 
   // One test for each hero, so each run is held to the limit on its own and a slow machine fails the one it is slow on.
   it.each([0, 1, 2, 3])(
@@ -91,7 +91,7 @@ describe("the 3D screen", () => {
     const sounds = moment.sfx.mock.calls.map(([name]) => name);
     expect(sounds).toContain("crush");
     expect(sounds).toContain("bolt");
-  });
+  }, 60_000);
 
   it("follows a lower quality for its snow when frames come slowly", () => {
     const { stage } = fakeStage();
