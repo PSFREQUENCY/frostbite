@@ -6,6 +6,7 @@ import { buildGames } from "@frostbite/game-sdk/build";
 import { chromium, devices, type Browser } from "@playwright/test";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { asCiMachine } from "../src/ci-machine.ts";
 import { serveGame } from "../src/game-hosting.ts";
 import { gamesDirectory, notPlayedOnAScreen } from "../src/player-games.ts";
 import { controlProblems, measureControls } from "../src/game-controls.ts";
@@ -44,10 +45,6 @@ const desktops = [
   { height: 800, name: "1280x800", width: 1280 },
   { height: 900, name: "1440x900", width: 1440 },
 ] as const;
-// The processor cores every page is measured with, as on GitHub's runners. A game may choose what it draws by them (Peaceful Savage draws
-// its flat map, not its 3D canvas, on a screen drawn in software with no more than four), and the saved places must not depend on whose
-// machine measured them.
-const measuredCores = 4;
 
 let browser: Browser;
 let outRoot: string;
@@ -76,11 +73,7 @@ async function layoutOf(
     touch ? { ...devices["iPhone 13"], viewport: size } : { viewport: size },
   );
   try {
-    await context.addInitScript((cores) => {
-      Object.defineProperty(navigator, "hardwareConcurrency", {
-        get: () => cores,
-      });
-    }, measuredCores);
+    await asCiMachine(context);
     const page = await context.newPage();
     await page.goto(hosted.url, { waitUntil: "load" });
     await page.waitForTimeout(800);

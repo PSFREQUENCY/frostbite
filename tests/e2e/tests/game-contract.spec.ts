@@ -1,7 +1,8 @@
 import { restartDelayMs } from "@frostbite/game-sdk/touch-start";
-import { expect, test, type FrameLocator, type Page } from "@playwright/test";
+import type { FrameLocator, Page } from "@playwright/test";
 
 import { playerGames } from "../src/player-games.ts";
+import { expect, test } from "./support/game-test.ts";
 import { expectConnectedToPlatform } from "./support/platform-connection.ts";
 import { expectRunStarted } from "./support/run-started.ts";
 

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./support/game-test.ts";
 
 // Peaceful Savage says what happened in words, in a line near the top of its picture or in the box the family talks in, and a badge earned
 // during a run is shown near the top too: neither those words nor the prompt may lie over the badge, or over each other. Mama Heerah starts
