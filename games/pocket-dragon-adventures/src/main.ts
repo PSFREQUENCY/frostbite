@@ -132,16 +132,16 @@ const animate = (): void => {
   if (playing()) sounding.update(state, time);
   medals.show(state, examiner.opened());
   if (phase === "ending" && time >= endingUntil) setPhase("over");
-  const ready = phase === "ready";
-  if (ready && screen.openingReady()) opening.begin(time);
+  if (phase === "ready" && screen.openingReady()) opening.begin(time);
   const intro = opening.at(time);
   const free = intro === null && !opening.pending() && screen.lobbyReady();
-  const choosing = chooser.frame(time, phase, free);
-  if (choosing.begin) void begin();
-  const { lobby } = choosing;
-  const bare = ready && intro === null && lobby === null;
+  const { begin: leapt, lobby, resting } = chooser.frame(time, phase, free);
+  if (leapt) void begin();
+  const bare = phase === "ready" && intro === null && lobby === null;
   const before = front.card(bare, lobby?.chosen === null, time);
-  const close = screen.deep() ? examiner.frame(state, time, active()) : null;
+  const close = screen.deep()
+    ? examiner.frame(state, time, active(), resting)
+    : null;
   const scene = current?.scene() ?? null;
   screen.draw({
     ...(close === null ? {} : { close }),
