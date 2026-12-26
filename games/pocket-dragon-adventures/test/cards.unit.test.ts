@@ -263,11 +263,11 @@ describe("the cards a player has", () => {
     expect(await cards.copy(card)).toBeNull();
   });
 
-  it("come back from other visits, and are called by the platform's names", () => {
+  it("come back from other visits, in place of another player's, and are called by the platform's names", () => {
     const { cards } = shelf();
     cards.win("swift", run);
-    cards.join([factsOf("swift"), factsOf("hopper")]);
-    expect(cards.list().map((card) => card.id)).toEqual(["hopper", "swift"]);
+    cards.adopt([factsOf("hopper")]);
+    expect(cards.list().map((card) => card.id)).toEqual(["hopper"]);
     expect(cards.titleOf("swift")).toBe("Swift as light");
     expect(cards.titleOf("blade-roll")).toBe("Blade roll");
     expect(cards.titleOf("eggs-saved")).toBe("I stopped the rocket!");

@@ -1,35 +1,31 @@
 import {
-  freshProgress,
-  type Progress,
-  restore,
-} from "@frostbite/game-sdk/best-progress";
-import {
   type createGameClient,
   GameHostError,
 } from "@frostbite/game-sdk/client";
 import type { Badges } from "@frostbite/game-sdk/badges";
 import { connectToPlatform, type PlatformPlay } from "@frostbite/game-sdk/play";
+import { trackProgress } from "@frostbite/game-sdk/track-progress";
 
-import { type Registered, registeredIn, unregistered } from "./register.ts";
-import { type Run, runsKept } from "./runs.ts";
-import { type CardFacts, cardsKept } from "../card/facts.ts";
+import type { Cards } from "./cards.ts";
+import type { createFirstScreen } from "./first-screen.ts";
+import { type Keeping, rememberedIn } from "./keeping.ts";
 import { learnBadges } from "./badges.ts";
+import type { createScreen } from "./screen.ts";
 
-// Joining the platform: the saved progress, the run service and the milestones' titles, and a line for the status saying how it went.
-// Where the platform cannot be reached, the game still plays, with nothing saved and nothing sent.
+// Joining the platform: what is saved of the player and the milestones' list, asked for again at each new player, the run service, and a
+// line for the status saying how it went. Where the platform cannot be reached, the game still plays, with nothing saved and nothing sent.
 export interface Joined {
-  readonly progress: Progress;
-  // The cards won on other visits.
-  readonly cards: readonly CardFacts[];
-  // And the runs with a place on the leaderboard.
-  readonly runs: readonly Run[];
-  // And the player's place in the cards' register.
-  readonly register: Registered;
-  // Whether the first quest has been won, so the second may be chosen: it was kept, or the badge for it says so.
-  readonly lair: boolean;
   readonly play: PlatformPlay | null;
-  readonly titles: Map<string, string>;
   readonly message: string;
+}
+// The parts of the page that hold what is the player's: told it at joining, and again of each new player.
+export interface PlayersParts {
+  readonly cards: Pick<Cards, "adopt">;
+  readonly keeping: Pick<Keeping, "adopt" | "proven">;
+  // The milestones' titles, by id.
+  readonly named: (titles: Map<string, string>) => void;
+  // Draws again what depends on any of it.
+  readonly redraw: () => void;
 }
 
 // Said after how the joining went, where there is no three-dimensional view.
@@ -44,51 +40,60 @@ export async function settled(so: () => boolean, most: number): Promise<void> {
   await pass(lookMs);
 }
 
+// Makes the view and the first screen over it, and answers whether the view is in three dimensions.
+export async function makeView(
+  screen: Pick<ReturnType<typeof createScreen>, "build" | "lobbyReady">,
+  front: Pick<ReturnType<typeof createFirstScreen>, "made">,
+  now: () => number,
+): Promise<boolean> {
+  await settled(() => true, 0);
+  const deep = screen.build();
+  front.made(deep, now());
+  if (deep) await settled(screen.lobbyReady, 20_000);
+  return deep;
+}
+
 // The milestone of the first quest's end.
 const firstQuestWon = "hatched";
-const lairKept = (saved: unknown): boolean =>
-  typeof saved === "object" &&
-  saved !== null &&
-  "lair" in saved &&
-  saved.lair === true;
 
 export async function joinPlatform(
   client: ReturnType<typeof createGameClient>,
   badges: Badges,
+  page: PlayersParts,
 ): Promise<Joined> {
-  let progress = freshProgress;
   let play: PlatformPlay | null = null;
-  let lair = false;
-  let cards: readonly CardFacts[] = [];
-  let runs: readonly Run[] = [];
-  let register = unregistered;
-  let titles = new Map<string, string>();
+  let changes = 0;
+  // A list answered after a change of player may be the last player's, so it is dropped.
+  const learn = async (count: (earned: readonly string[]) => void) => {
+    const asked = changes;
+    const learned = await learnBadges(client);
+    if (asked !== changes) return;
+    count(learned.earned);
+    page.named(learned.titles);
+    page.keeping.proven(learned.earned.includes(firstQuestWon));
+    page.redraw();
+  };
   try {
     await client.ready();
-    const saved: unknown = await client.progress.load();
-    progress = restore(saved);
-    cards = cardsKept(saved);
-    runs = runsKept(saved);
-    register = registeredIn(saved);
+    client.on("player.changed", () => {
+      changes += 1;
+      void learn((earned) => badges.reset(earned));
+    });
+    await trackProgress(client, rememberedIn, (remembered) => {
+      page.keeping.adopt(remembered);
+      page.cards.adopt(remembered.cards);
+      page.redraw();
+    });
     play = await connectToPlatform(client);
-    const learned = await learnBadges(badges, client);
-    ({ titles } = learned);
-    lair = lairKept(saved) || learned.earned.includes(firstQuestWon);
-    const message = "Connected.";
-    return { cards, lair, message, play, progress, register, runs, titles };
+    await learn((earned) => badges.collect(earned));
+    return { message: "Connected.", play };
   } catch (error) {
     return {
-      cards,
-      lair,
       message:
         error instanceof GameHostError
           ? `The platform said: ${error.code}`
           : "Could not connect to the platform. You can still play.",
       play,
-      progress,
-      register,
-      runs,
-      titles,
     };
   }
 }

@@ -90,29 +90,25 @@ export const unlockedOf = (
 ): string[] =>
   listed.filter(({ status }) => status === "unlocked").map(({ id }) => id);
 
-// The badges the platform lists: the earned ones, counted in the tray, and every one's title by id (none when it cannot say).
-export async function learnBadges(
-  badges: Badges,
-  client: {
-    readonly milestones: {
-      list(): Promise<
-        readonly {
-          readonly id: string;
-          readonly status: string;
-          readonly title: string;
-        }[]
-      >;
-    };
-  },
-): Promise<{
+// The badges the platform lists: the earned ones, and every one's title by id (none when it cannot say).
+export interface Learned {
   readonly earned: readonly string[];
   readonly titles: Map<string, string>;
-}> {
+}
+export async function learnBadges(client: {
+  readonly milestones: {
+    list(): Promise<
+      readonly {
+        readonly id: string;
+        readonly status: string;
+        readonly title: string;
+      }[]
+    >;
+  };
+}): Promise<Learned> {
   const listed = await client.milestones.list().catch(() => []);
-  const earned = unlockedOf(listed);
-  badges.collect(earned);
   return {
-    earned,
+    earned: unlockedOf(listed),
     titles: new Map(listed.map(({ id, title }) => [id, title])),
   };
 }

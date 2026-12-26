@@ -29,8 +29,8 @@ import { element } from "./elements.ts";
 export interface Cards {
   // A milestone earned in a run that stands so: its card, if it is a new one.
   win(id: string, state: PlayState, seconds?: number, parts?: Parts): void;
-  // What was kept from other visits.
-  join(kept: readonly CardFacts[]): void;
+  // The cards of the player the game now has, in place of those held.
+  adopt(kept: readonly CardFacts[]): void;
   list(): readonly CardFacts[];
   faces(): readonly CardFace[];
   titleOf(id: string): string;
@@ -144,9 +144,10 @@ export function createCards(to: {
       const front = await picture(card);
       return front === null ? null : to.register.copyOf(front, card);
     },
-    join(kept) {
-      const here = new Set(cards.map((card) => card.id));
-      cards = [...kept.filter((card) => !here.has(card.id)), ...cards];
+    adopt(kept) {
+      // (A picture already drawn may be another player's card.)
+      for (const card of cards) forgetCard(card.id);
+      cards = kept;
       show();
     },
     faces: () => cards.map((card) => faceOf(card.id)),

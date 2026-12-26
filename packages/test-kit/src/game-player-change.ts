@@ -44,7 +44,8 @@ export function describeFollowsPlayerChange(
       if (best !== null) expect(best.textContent).toBe("2");
       music(page)?.dispatchEvent(new page.window.MouseEvent("click"));
       await settle();
-      expect(page.stored.progress).toEqual({
+      // A game may keep more of the player's than these two; what else follows them is its own test's to show.
+      expect(page.stored.progress).toMatchObject({
         best: 2,
         sound: { ...second, music: true },
       });

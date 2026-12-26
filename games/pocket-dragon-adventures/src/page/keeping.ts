@@ -3,32 +3,49 @@ import {
   finishRun,
   freshProgress,
   withSound,
+  restore,
   type Progress,
 } from "@frostbite/game-sdk/best-progress";
 import type { GameClient } from "@frostbite/game-sdk/client";
 import type { Pause } from "@frostbite/game-sdk/pause";
 
 import { type EffectName, effects, track } from "../audio.ts";
-import type { CardFacts } from "../card/facts.ts";
+import { type CardFacts, cardsKept } from "../card/facts.ts";
 import { element } from "./elements.ts";
-import { type Registered, unregistered } from "./register.ts";
-import { dayOf, packed, type Run, worthKeeping } from "./runs.ts";
+import { type Registered, registeredIn, unregistered } from "./register.ts";
+import { dayOf, packed, type Run, runsKept, worthKeeping } from "./runs.ts";
 
 // What the platform is asked to remember, and nothing else: the best score, how loud the player likes it, whether they have won the
 // first quest (which opens the second), the cards they have won, the runs on the leaderboard, and their place in the cards' register.
-interface Remembered {
+export interface Remembered {
   readonly progress: Progress;
   readonly lair: boolean;
   readonly cards: readonly CardFacts[];
   readonly runs: readonly Run[];
   readonly register: Registered;
 }
+const lairKept = (saved: unknown): boolean =>
+  typeof saved === "object" &&
+  saved !== null &&
+  "lair" in saved &&
+  saved.lair === true;
+// What the platform's saved record holds of it (nothing saved is a fresh start).
+export const rememberedIn = (saved: unknown): Remembered => ({
+  cards: cardsKept(saved),
+  lair: lairKept(saved),
+  progress: restore(saved),
+  register: registeredIn(saved),
+  runs: runsKept(saved),
+});
+
 export interface Keeping {
   best(): number;
   // A run came to this score: whether it is the best yet.
   finish(score: number): boolean;
-  // What was remembered, once the platform has said.
-  join(remembered: Remembered): void;
+  // What is remembered of the player the game now has, in place of anything held.
+  adopt(remembered: Remembered): void;
+  // Whether the platform's badges say this player has won the first quest.
+  proven(won: boolean): void;
   // Whether the second quest may be chosen; and the first has just been won, so it may.
   lair(): boolean;
   open(): void;
@@ -48,6 +65,7 @@ export function createKeeping(
 ): Keeping {
   let progress: Progress = freshProgress;
   let lair = false;
+  let badge = false;
   let cards: readonly CardFacts[] = [];
   let runs: readonly Run[] = [];
   let register = unregistered;
@@ -58,7 +76,7 @@ export function createKeeping(
         ...card,
         ...(won === undefined ? {} : { won: { ...won } }),
       })),
-      lair,
+      lair: lair || badge,
       register: { ...register },
       runs: packed(runs),
       sound: progress.sound,
@@ -95,16 +113,15 @@ export function createKeeping(
       register = now;
       save();
     },
-    join(remembered) {
-      cards = [...remembered.cards, ...cards];
-      runs = worthKeeping([...remembered.runs, ...runs], dayOf(Date.now()));
-      ({ progress } = remembered);
-      lair = lair || remembered.lair;
-      // (A card won before the platform answered was given a number for the while; the one that was kept is the player's.)
-      if (remembered.register.owner > 0) ({ register } = remembered);
+    adopt(remembered) {
+      ({ cards, lair, progress, register } = remembered);
+      runs = worthKeeping(remembered.runs, dayOf(Date.now()));
       sound.apply(progress.sound);
     },
-    lair: () => lair,
+    proven(won) {
+      badge = won;
+    },
+    lair: () => lair || badge,
     open() {
       if (lair) return;
       lair = true;

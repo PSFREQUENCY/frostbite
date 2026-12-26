@@ -223,12 +223,26 @@ describe("what is kept", () => {
       runs: keeping.runs(),
     };
     keeping.register({ copies: 2, owner: 71 });
-    keeping.join(remembered);
-    expect(keeping.lair()).toBe(true);
+    // What is remembered of the player now here takes the place of everything held: nothing of the last one's stays.
+    keeping.adopt(remembered);
+    expect(keeping.lair()).toBe(false);
     expect(keeping.best()).toBe(5);
-    // A number of the player's own is only given up for the one that was kept.
-    expect(keeping.registered()).toEqual({ copies: 2, owner: 71 });
-    keeping.join({ ...remembered, register: { copies: 9, owner: 8 } });
+    expect(keeping.registered()).toEqual({ copies: 0, owner: 0 });
+    // A player with no cards or runs has none in the next thing saved either.
+    expect(winnings.cards.list()).not.toEqual([]);
+    keeping.adopt({ ...remembered, cards: [], runs: [] });
+    keeping.register({ copies: 0, owner: 0 });
+    expect(save).toHaveBeenLastCalledWith(
+      expect.objectContaining({ cards: [], runs: "" }),
+    );
+    keeping.adopt(remembered);
+    // The badges may say the first quest is won where the record does not.
+    keeping.proven(true);
+    expect(keeping.lair()).toBe(true);
+    keeping.proven(false);
+    expect(keeping.lair()).toBe(false);
+    keeping.proven(true);
+    keeping.adopt({ ...remembered, register: { copies: 9, owner: 8 } });
     expect(keeping.registered()).toEqual({ copies: 9, owner: 8 });
     keeping.cards(winnings.cards.list());
     expect(save).toHaveBeenLastCalledWith(
@@ -239,6 +253,7 @@ describe("what is kept", () => {
             won: expect.objectContaining({ device: "computer" }) as unknown,
           }),
         ]) as unknown,
+        lair: true,
         register: { copies: 9, owner: 8 },
       }),
     );

@@ -28,7 +28,7 @@ describe("showing a card to a friend", () => {
     } as unknown as HTMLCanvasElement;
     const cards = {
       faces: () => [],
-      join: vi.fn(),
+      adopt: vi.fn(),
       list: () => list,
       // (One of them this device cannot draw.)
       copy: vi.fn((card: CardFacts) =>

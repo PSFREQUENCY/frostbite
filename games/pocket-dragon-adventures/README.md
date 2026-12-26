@@ -333,7 +333,8 @@ backpack, which moves to the top right, and the action buttons show only while a
   `src/script/` holds every word the game says, once (`second.ts` the garden's and the second quest's, `finds.ts` what is written beside
   a find). The second quest's own parts: `second-quest.ts` (tracker and arrow), `gauges.ts` (diesel, speed, weather, the launch),
   `second-news.ts`, `sounding-second.ts` (engine, weather, rocket), `talk/second.ts` and `talk/faces.ts`.
-  `keeping.ts` holds what the platform is asked to remember.
+  `keeping.ts` holds what the platform is asked to remember. All of it, and the badge count, is the player's: `connect.ts` asks for it
+  again at each `player.changed` and puts it in place of what is held, so nothing of one player's is saved for another.
 - `src/view/`: the 3D view (three.js). `dragons/` holds the official models (`data/`, one file each, and the official clips),
   the catalogue of names, blurbs and stats, the rig's map and loading. `beast/` makes a dragon from a model (`rig.ts`), its outfits
   (`outfit.ts`, `wardrobe.ts`, `jewellery.ts`, with cloth cut from its own skin in `cloth.ts`), the hologram (`holo.ts`), and how it

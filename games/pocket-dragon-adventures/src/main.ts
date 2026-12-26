@@ -10,7 +10,7 @@ import { attachButtons, type Phase, sayPaused } from "./page/buttons.ts";
 import { attachKeyboard, attachTouch, type Hands } from "./page/controls.ts";
 import { element } from "./page/elements.ts";
 import { attachChooser } from "./page/chooser.ts";
-import { flatNote, joinPlatform, settled } from "./page/connect.ts";
+import { flatNote, joinPlatform, makeView } from "./page/connect.ts";
 import { createFirstScreen } from "./page/first-screen.ts";
 import { attachGuard, lockedNote } from "./page/guard.ts";
 import { joinHands, tappedHands } from "./page/hands.ts";
@@ -281,14 +281,14 @@ attachTouch(
 
 // Everything slow is done before the platform is greeted: once the page says it is connected, a key pressed is answered at once.
 async function connect(): Promise<void> {
-  await settled(() => true, 0);
-  const deep = screen.build();
-  front.made(deep, now());
-  if (deep) await settled(screen.lobbyReady, 20_000);
-  const joined = await joinPlatform(client, badges);
-  ({ play, titles } = joined);
-  keeping.join(joined);
-  cards.join(joined.cards);
+  const deep = await makeView(screen, front, now);
+  const joined = await joinPlatform(client, badges, {
+    cards,
+    keeping,
+    named: (named) => void (titles = named),
+    redraw: () => void (phase === "ready" && setPhase(phase)),
+  });
+  ({ play } = joined);
   status.textContent = deep ? joined.message : joined.message + flatNote;
   buttons.start.disabled = guard.locked();
   setPhase(phase);

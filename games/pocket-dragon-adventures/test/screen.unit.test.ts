@@ -107,13 +107,13 @@ describe("the badges", () => {
       { id: "first-flame", status: "unlocked", title: "First flame" },
       { id: "hatched", status: "locked", title: "Hatched!" },
     ];
-    const { earned, titles } = await learnBadges(badges, {
+    const { earned, titles } = await learnBadges({
       milestones: { list: async () => listed },
     });
     expect(titles.get("hatched")).toBe("Hatched!");
     expect(unlockedOf(listed)).toEqual(["first-flame"]);
     expect(earned).toEqual(["first-flame"]);
-    const none = await learnBadges(badges, {
+    const none = await learnBadges({
       milestones: { list: () => Promise.reject(new Error("offline")) },
     });
     expect(none.titles.size).toBe(0);
