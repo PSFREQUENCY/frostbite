@@ -18,12 +18,16 @@ import { trackProgress } from "@frostbite/game-sdk/track-progress";
 import { milestones } from "./rules/milestones.ts";
 import { words } from "./words.ts";
 
-// Everything the page asks of the platform, in one place: connecting, the best score and the sound settings it keeps for the player, a run
-// to play (with its seed), the milestones as they are earned, and the finished run. Nothing is kept anywhere else: the frame has no storage.
+// Everything the page asks of the platform, in one place: connecting, the best score and the sound settings it keeps for the player, the
+// badges already earned, a run to play (with its seed), the milestones as they are earned, and the finished run. Nothing is kept anywhere
+// else: the frame has no storage.
 export interface Platform {
   readonly best: () => number;
-  // Connects, and gives the page the progress of the player it has now, and again of each new player.
-  readonly connect: (adopted: (progress: Progress) => void) => Promise<string>;
+  // Connects, and gives the page the progress and the earned milestones of the player it has now, and again of each new player.
+  readonly connect: (
+    adopted: (progress: Progress) => void,
+    marked: (earned: readonly string[]) => void,
+  ) => Promise<string>;
   readonly keepSound: (settings: SoundSettings) => void;
   readonly report: (id: string) => void;
   readonly send: (record: RunRecord) => Promise<void>;
@@ -41,22 +45,37 @@ export function createPlatform(): Platform {
   let play: PlatformPlay | null = null;
   let runId: string | null = null;
   let titles = new Map<string, string>();
+  let changes = 0;
+  // The player's earned milestones as the platform lists them (none when it cannot say). A list answered after a change of player may be
+  // the last player's, so it is dropped.
+  const learn = async (marked: (earned: readonly string[]) => void) => {
+    const asked = changes;
+    const listed = await client.milestones.list().catch(() => []);
+    if (asked !== changes) return;
+    titles = new Map(listed.map(({ id, title }) => [id, title]));
+    marked(
+      listed.filter(({ status }) => status === "unlocked").map(({ id }) => id),
+    );
+  };
   const save = (): void =>
     void client.progress
       .save({ best: progress.best, sound: progress.sound })
       .catch(() => undefined);
   return {
     best: () => progress.best,
-    async connect(adopted) {
+    async connect(adopted, marked) {
       try {
         await client.ready();
+        client.on("player.changed", () => {
+          changes += 1;
+          void learn(marked);
+        });
         await trackProgress(client, restore, (next) => {
           progress = next;
           adopted(next);
         });
         play = await connectToPlatform(client);
-        const listed = await client.milestones.list().catch(() => []);
-        titles = new Map(listed.map(({ id, title }) => [id, title]));
+        await learn(marked);
         return words.connected;
       } catch (error) {
         return error instanceof GameHostError
