@@ -93,7 +93,7 @@ export const shopTalks: Readonly<
       "Show them your meme coins",
       "Go quietly",
     ],
-    say: "A hum, a light, and the street drops away. You are aboard a saucer. Small silver visitors blink at you, very politely, and wait.",
+    say: "The envoy, tall and silver with eyes like moons, bows. They point at your hands, very politely, and wait.",
   },
   visit: {
     answers: [
@@ -101,7 +101,15 @@ export const shopTalks: Readonly<
       "Trade them your meme coins",
       "Ask to be set down",
     ],
-    say: "The visitors know you now. A soft hum, a warm light, and you are aboard again among small silver friends, who blink hello.",
+    say: "A visitor waves all six fingers. The visitors know you now, and they blink hello in three colours.",
+  },
+  "alien-stall": {
+    answers: ["A star map, 20", "A moon rock, 30", "Zero-g gum, 7", "Leave"],
+    say: "The star stall floats a little off the deck. A visitor spreads out wonders from far away and hums a price.",
+  },
+  "alien-pad": {
+    answers: ["Beam me down", "Stay aboard"],
+    say: "A ring of light on the deck. Step in, and the beam carries you back down to the crossing.",
   },
   colony: {
     answers: ["Say hello", "Leave"],

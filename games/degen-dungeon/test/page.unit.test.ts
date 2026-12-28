@@ -84,6 +84,8 @@ describe("what the platform is asked to remember", () => {
         seen: true,
         slip: true,
         sound: { effects: false, music: true, volume: 0.5 },
+        earned: { "seed-paper": 2, "not-a-badge": 4, speech: 0.5 },
+        track: 5,
         wish: 3,
         won: true,
       }),
@@ -92,6 +94,7 @@ describe("what the platform is asked to remember", () => {
       best: 12,
       day: 3,
       dream: 0,
+      earned: { "seed-paper": 2 },
       fate: 0,
       hero: 2,
       hover: false,
@@ -106,6 +109,7 @@ describe("what the platform is asked to remember", () => {
       skills: 0,
       slip: true,
       sound: { effects: false, music: true, volume: 0.5 },
+      track: 5,
       wish: 3,
       won: true,
     });
@@ -123,9 +127,10 @@ describe("what the platform is asked to remember", () => {
     ).toEqual({ ...freshProgress, sound: defaultSound });
   });
 
-  it("keeps the best day, opens the next story day after a night at home, and unlocks Slip in the airdrop", () => {
+  it("keeps the best day, opens the next story day after any day lived to its end, and unlocks Slip in the airdrop", () => {
+    // Quests done or not, a day slept on moves the story on, so the seven days always end.
     const lazy = afterDay(freshProgress, { ...day, cause: "home", made: 300 });
-    expect(lazy.progress.day).toBe(1);
+    expect(lazy.progress.day).toBe(2);
     const home = afterDay(freshProgress, {
       ...day,
       cause: "home",

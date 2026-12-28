@@ -107,3 +107,26 @@ export const markOf = (id: string): readonly [Emblem, Metal] => {
   const [name, metal] = marks[id] ?? ["star", "gold"];
   return [emblems[name], metal];
 };
+
+// An emblem as a small picture for the page (the badge book and the tray's chase).
+export function emblemSvg(
+  page: Document,
+  { d, stroke = false }: Emblem,
+): SVGSVGElement {
+  const space = "http://www.w3.org/2000/svg";
+  const svg = page.createElementNS(space, "svg");
+  svg.setAttribute("viewBox", "0 0 100 100");
+  svg.setAttribute("aria-hidden", "true");
+  const path = page.createElementNS(space, "path");
+  path.setAttribute("d", d);
+  path.setAttribute("fill", stroke ? "none" : "currentColor");
+  path.setAttribute("fill-rule", "evenodd");
+  if (stroke) {
+    path.setAttribute("stroke", "currentColor");
+    path.setAttribute("stroke-width", "8");
+    path.setAttribute("stroke-linecap", "round");
+    path.setAttribute("stroke-linejoin", "round");
+  }
+  svg.append(path);
+  return svg;
+}

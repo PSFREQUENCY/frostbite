@@ -11,6 +11,8 @@ import { freshProgress, restore, type Progress } from "../progress.ts";
 export interface Joined {
   // The badges already unlocked on the platform.
   readonly collected: ReadonlySet<string>;
+  // How each badge is earned, as the platform words it.
+  readonly hows: Map<string, string>;
   readonly play: PlatformPlay | null;
   readonly progress: Progress;
   readonly status: string;
@@ -28,13 +30,14 @@ export async function join(
     const play = await connectToPlatform(client);
     const listed = await client.milestones.list().catch(() => []);
     const titles = new Map(listed.map(({ id, title }) => [id, title]));
+    const hows = new Map(listed.map(({ criteria, id }) => [id, criteria]));
     const collected = new Set(
       listed.flatMap(({ id, status }) => (status === "unlocked" ? [id] : [])),
     );
     const status = drawn
       ? "Connected."
       : "Connected. No 3D here, so the island is drawn flat.";
-    return { collected, play, progress, status, titles };
+    return { collected, hows, play, progress, status, titles };
   } catch (error) {
     const status =
       error instanceof GameHostError
@@ -42,6 +45,7 @@ export async function join(
         : "Could not connect to the platform. You can still play.";
     return {
       collected: new Set(),
+      hows: new Map(),
       play: null,
       progress,
       status,

@@ -1,3 +1,4 @@
+import { aboardFloor } from "../src/rules/constants.ts";
 import { describe, expect, it } from "vitest";
 
 import { lineLift, lineTicks, stopAt } from "../src/rules/business.ts";
@@ -32,13 +33,13 @@ describe("the hero carried", () => {
     expect(liftOf({ line: { at: 0, from: stopAt(0), to: 1 } })).toBe(0);
   });
 
-  it("floats up a saucer's beam, waits under it while aboard, and stands on the ground otherwise", () => {
+  it("floats up a saucer's beam to its deck, stands on the deck while aboard, and on the ground otherwise", () => {
     const day = started(1, 7, 3);
     expect(liftOf(day)).toBeNull();
     expect(liftOf({ ...day, beamed: beamWait })).toBe(beamTop);
     expect(liftOf({ ...day, beamed: beamWait / 2 })).toBeCloseTo(beamTop / 2);
-    expect(liftOf({ ...day, talk: "visit" })).toBe(beamTop);
-    expect(liftOf({ ...day, talk: "abduction" })).toBe(beamTop);
+    expect(liftOf({ ...day, floor: aboardFloor })).toBe(beamTop);
+    expect(liftOf({ ...day, floor: aboardFloor, talk: "visit" })).toBe(beamTop);
   });
 
   it("pops an ollie every two and a half seconds while a board rolls", () => {

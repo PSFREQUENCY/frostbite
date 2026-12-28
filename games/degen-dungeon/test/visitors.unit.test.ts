@@ -15,7 +15,7 @@ import { openTo, spotNamed, spots } from "../src/rules/places.ts";
 import { inSky, saucerPad } from "../src/rules/world.ts";
 import { createBot } from "./support/bot.ts";
 import { started } from "./support/replay.ts";
-import { saucerPilotDay } from "./support/sky.ts";
+import { meet, saucerPilotDay } from "./support/sky.ts";
 
 type Bot = ReturnType<typeof createBot>;
 const counter = (kind: string): string =>
@@ -33,6 +33,7 @@ const stand = (bot: Bot, index: number): void => {
   const beam = beams[index] ?? { x: 0, z: 0 };
   bot.go(beam.x, beam.z);
   bot.wait(beamWait + 2);
+  meet(bot);
 };
 
 describe("the visitors", () => {
@@ -67,16 +68,21 @@ describe("the visitors", () => {
       false,
       true,
     ]);
+    // With nothing to offer a friend still takes the hero aboard, to look round and shop at the star stall.
     stand(empty, 0);
-    expect([empty.here().talk, empty.here().ended]).toEqual([null, false]);
+    expect([empty.here().talk, empty.here().ended]).toEqual(["visit", false]);
     const bot = createBot(4, 7, 5);
     gifts(bot);
     if (bot.here().tick < invasionTick) bot.skipTo(invasionTick);
     stand(bot, 0);
     expect(bot.here().talk).toBe("visit");
     bot.pick(2);
-    expect([bot.here().talk, beamupsToday(bot.here())]).toEqual([null, 0]);
-    bot.wait(beamWait + 2);
+    expect([
+      bot.here().talk,
+      bot.here().floor,
+      beamupsToday(bot.here()),
+    ]).toEqual([null, 0, 0]);
+    stand(bot, 0);
     bot.pick(0);
     expect(beamupsToday(bot.here())).toBe(1);
     // Not before their hour, and never on the first two days or a trip back.

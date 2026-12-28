@@ -20,10 +20,12 @@ import {
 } from "../rules/invasion.ts";
 import type { DayState } from "../rules/types.ts";
 import { saucerPad } from "../rules/world.ts";
+import { aboardFloor } from "../rules/constants.ts";
+import { buildMothership, deckHeight } from "./saucer-deck.ts";
 import { toonSteps } from "./textures.ts";
 
-// The saucers over the island from the mania on: four come down to hang over their street crossings, each with a beam of light to a
-// glowing ring on the ground (where to stand); in the mania's alarm eight more circle high above, and lift away when it is over. Up every
+// The saucers over the island from the mania on: four great walk-in saucers come down to hang over their street crossings, each with a
+// beam of light to a glowing ring on the ground (where to stand, to be carried up to its deck: `saucer-deck.ts`); in the mania's alarm eight more circle high above, and lift away when it is over. Up every
 // beam, one after another, townspeople float slowly into the saucer, turning as they go (a hero who stands in one rises too, `lift.ts`).
 // Each hovering saucer flies home once the hero has been aboard it today. Once the visitors leave the hero a saucer of their own, it
 // stands on its lawn in the Old Floe until it is flown.
@@ -32,7 +34,8 @@ export interface Saucers {
   show(state: DayState, seconds: number, away: boolean): void;
 }
 
-const hover = 22;
+// The beam reaches from the street to the walk-in saucer's belly (`saucer-deck.ts`).
+const hover = deckHeight - 3;
 const flyers = 8;
 const centre = 180;
 const arrive = 4;
@@ -131,7 +134,8 @@ export function buildSaucers(): Saucers {
   const root = new Group();
   root.name = "saucers";
   root.visible = false;
-  const hovering = beams.map(() => buildSaucer());
+  const ships = beams.map(() => buildMothership());
+  const hovering = ships.map((ship) => ship.root);
   const rays = beams.map(() => {
     const ray = new Mesh(
       new ConeGeometry(3.4, hover, 28, 1, true),
@@ -185,12 +189,17 @@ export function buildSaucers(): Saucers {
         const off = visited ? seconds - (gone[index] ?? seconds) : 0;
         const lift = off * off * 5 + drop * drop * 90;
         saucer.visible = off < 8;
-        saucer.position.set(
-          beam.x / 100,
-          hover + lift + Math.sin(seconds * 1.4 + index) * 0.5,
-          beam.z / 100,
+        // Level and steady while it waits, so its deck can be walked; it bobs only once it flies home.
+        saucer.position.set(beam.x / 100, deckHeight + lift, beam.z / 100);
+        const aboard =
+          state.floor === aboardFloor &&
+          Math.hypot(state.x - beam.x, state.z - beam.z) < 1_400;
+        ships[index]?.animate(
+          seconds,
+          aboard
+            ? { x: (state.x - beam.x) / 100, z: (state.z - beam.z) / 100 }
+            : null,
         );
-        saucer.rotation.y = seconds * 0.9;
         const ray = rays[index];
         if (ray === undefined) return;
         ray.visible = !visited && drop === 0;

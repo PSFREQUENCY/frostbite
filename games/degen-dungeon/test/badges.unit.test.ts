@@ -21,12 +21,21 @@ const text = (root: ParentNode, selector: string): string =>
   root.querySelector(selector)?.textContent ?? "";
 
 describe("a badge earned", () => {
-  beforeEach(() => vi.useFakeTimers());
-  afterEach(() => vi.useRealTimers());
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue(
+      "data:image/png;base64,AA==",
+    );
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
 
   it("lands a medallion in the middle of the picture, with its emblem, glitter, confetti and its name, then flies it to the tray", () => {
     const stage = stageOf();
-    const badges = createBadges(stage, milestoneIds.length);
+    const badges = createBadges(stage, () => [started(1, 7, 2), 7, 2]);
     badges.collect(["seed-paper", "first-gig"]);
     const tray = stage.querySelector("#badges");
     expect(text(stage, ".badges-count")).toBe("2");
@@ -63,23 +72,75 @@ describe("a badge earned", () => {
     );
     expect(text(stage, ".badges-count")).toBe("2");
     vi.advanceTimersByTime(revealMs - flyMs);
-    // Into the tray: counted, and the tray bumps; the badge already collected comes next, earned again.
+    // Into the tray: counted, and the tray bumps; then the badge's share card is held up, and the run stands still under it.
     expect(text(stage, ".badges-count")).toBe("3");
     expect(tray?.classList.contains("bump")).toBe(true);
+    const card = stage.querySelector(".deal");
+    expect(badges.holding()).toBe(true);
+    expect(text(card ?? stage, ".deal-kicker")).toBe("New badge");
+    expect(
+      [...(card?.querySelectorAll("button") ?? [])].map(
+        (button) => button.textContent,
+      ),
+    ).toEqual(["Share", "Save", "Collect", "Do it again"]);
+    expect(card?.querySelector("img")?.alt).toMatch(
+      /^Sub-Zero\. Number [0-9A-Z]{4}( [0-9A-Z]{4}){7}$/u,
+    );
+    // Nothing comes next until the card is put away; a press in its first moment does not count.
+    expect(stage.querySelectorAll(".reveal").length).toBe(0);
+    card?.querySelector<HTMLButtonElement>(".deal-collect")?.click();
+    expect(badges.holding()).toBe(true);
+    vi.advanceTimersByTime(1_000);
+    card?.querySelector<HTMLButtonElement>(".deal-collect")?.click();
+    expect(badges.holding()).toBe(false);
     const again = stage.querySelector(".reveal");
     expect([
       text(again ?? stage, ".reveal-kicker"),
       text(again ?? stage, ".reveal-count"),
-    ]).toEqual(["Badge earned", "3 of 40 collected"]);
+    ]).toEqual(["Earned again ×1", "3 of 40 collected"]);
     expect(again?.querySelector("path")?.getAttribute("fill")).toBe(
       "currentColor",
     );
-    vi.advanceTimersByTime(700);
-    expect(tray?.classList.contains("bump")).toBe(false);
-    vi.advanceTimersByTime(revealMs);
+    vi.advanceTimersByTime(revealMs + 1_000);
+    // Done again: the badge is chased, and shows under the tray.
+    stage.querySelector<HTMLButtonElement>(".deal-again")?.click();
+    expect(text(stage, ".badge-chase")).toBe("Chasing: Write it down");
     expect(stage.querySelectorAll(".reveal").length).toBe(0);
     badges.collect(["based"]);
     expect(text(stage, ".badges-count")).toBe("4");
+  });
+
+  it("open the badge book from the tray: every badge, how it is earned, how many times, and a chase for each", () => {
+    const stage = stageOf();
+    const badges = createBadges(stage, () => [null, 0, 1]);
+    badges.know(
+      {
+        collected: new Set(["seed-paper"]),
+        hows: new Map([["seed-paper", "Write the seed paper down."]]),
+        titles: new Map([["seed-paper", "Write it down"]]),
+      },
+      { "seed-paper": 3 },
+    );
+    expect(text(stage, ".badges-count")).toBe("1");
+    stage.querySelector<HTMLButtonElement>("#badges")?.click();
+    expect(badges.holding()).toBe(true);
+    const entries = stage.querySelectorAll(".book-entry");
+    expect(entries.length).toBe(milestoneIds.length);
+    const first = [...entries].find((entry) =>
+      entry.textContent?.includes("Write it down"),
+    );
+    expect([
+      text(first ?? stage, ".book-how"),
+      text(first ?? stage, ".book-count"),
+    ]).toEqual(["Write the seed paper down.", "×3"]);
+    expect(stage.querySelectorAll(".book-entry.not-yet").length).toBe(
+      milestoneIds.length - 1,
+    );
+    first?.querySelector<HTMLButtonElement>(".book-again")?.click();
+    expect([badges.holding(), text(stage, ".badge-chase")]).toEqual([
+      false,
+      "Chasing: Write it down",
+    ]);
   });
 
   it("strikes every badge in a metal with an emblem of its own kind, and anything else as a gold star", () => {

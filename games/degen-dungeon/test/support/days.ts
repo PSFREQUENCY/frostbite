@@ -53,17 +53,17 @@ export function busyDay(): Bot {
 export function hotDay(): Bot {
   const bot = createBot(1, 7, 3);
   bot.use("loot-vault");
-  // A car and a truck across the avenue from each other by the booth: the car driven over, parked by the truck, the truck taken, and
-  // driven to the booth for a new look from the cab before the tuxes close in; then out, on foot, to let the rest fade.
-  const [car, truck, booth] = [
-    spotNamed("car-92"),
-    spotNamed("truck-102"),
+  // A semi by the MAXX side door and a motorbike up the street from it: the semi driven north, the bike taken, and ridden to the booth
+  // for a new look before the tuxes close in; then out, on foot, to let the rest fade.
+  const [semi, moto, booth] = [
+    spotNamed("semi-94"),
+    spotNamed("moto-93"),
     spotNamed("rebrand"),
   ];
-  if (car === undefined || truck === undefined || booth === undefined)
+  if (semi === undefined || moto === undefined || booth === undefined)
     throw new Error("no motors");
-  bot.use(car.id);
-  bot.leg("z", truck.z);
+  bot.use(semi.id);
+  bot.leg("z", moto.z);
   bot.act();
   bot.act();
   bot.leg("z", booth.z);

@@ -1,0 +1,99 @@
+/* A badge's share card held up as it is won (`src/page/deal.ts`), and the badge being chased under the tray. */
+.badge-chase {
+  grid-area: 1 / 1;
+  place-self: start end;
+  z-index: 5;
+  margin: 2.9rem 0.5rem 0;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: rgb(56 232 255 / 0.18);
+  border: 1px solid #38e8ff;
+  color: #cff7ff;
+  font-size: 0.78rem;
+  max-inline-size: 60%;
+}
+.deal {
+  grid-area: 1 / 1;
+  z-index: 12;
+  place-self: stretch;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  justify-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  background: radial-gradient(
+    circle at 50% 40%,
+    rgb(40 20 90 / 0.82),
+    rgb(5 4 18 / 0.92)
+  );
+  animation: deal-in 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+.deal.dealt {
+  animation: deal-out 0.45s ease-in both;
+}
+.deal-kicker {
+  margin: 0;
+  color: #ffd166;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.deal-card {
+  max-block-size: 100%;
+  max-inline-size: 100%;
+  aspect-ratio: 5 / 7;
+  object-fit: contain;
+  border-radius: 0.6rem;
+  box-shadow: 0 0 2.2rem rgb(255 209 102 / 0.55);
+}
+.deal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.45rem;
+}
+.deal-button {
+  min-block-size: 2.75rem;
+  padding: 0.4rem 1rem;
+  border-radius: 999px;
+  border: 0.125rem solid #f2c14e;
+  background: #1c0f3e;
+  color: #ffe9a8;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.deal-share,
+.deal-save {
+  background: linear-gradient(180deg, #ffe08a, #f2a91e);
+  color: #2a1600;
+}
+.deal-button:focus-visible {
+  outline: 0.2rem solid #38e8ff;
+  outline-offset: 0.15rem;
+}
+.deal-said {
+  margin: 0;
+  min-block-size: 1.2em;
+  color: #cfefff;
+  font-size: 0.85rem;
+  text-align: center;
+}
+@keyframes deal-in {
+  from {
+    opacity: 0;
+    transform: perspective(60rem) rotateY(-540deg) scale(0.3);
+  }
+}
+@keyframes deal-out {
+  to {
+    opacity: 0;
+    transform: translate(40%, -45%) scale(0.15);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .deal,
+  .deal.dealt {
+    animation: none;
+  }
+}

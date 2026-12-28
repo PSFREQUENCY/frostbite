@@ -18,6 +18,7 @@ import { spots, type Spot } from "../src/rules/places.ts";
 import { counter } from "../src/rules/counters.ts";
 import type { Draft } from "../src/rules/types.ts";
 import { createBot } from "./support/bot.ts";
+import { meet } from "./support/sky.ts";
 import { refusal, started } from "./support/replay.ts";
 
 const counterOf = (node: string): Spot => {
@@ -44,6 +45,7 @@ const intoBeam = (gifts: readonly ("hardware" | "pizza")[], bag = false) => {
   if (bot.here().tick < invasionTick) bot.skipTo(invasionTick);
   bot.go(beam.x, beam.z);
   bot.wait(beamWait + 2);
+  meet(bot);
   return bot;
 };
 

@@ -1,6 +1,6 @@
 import type { RunInput } from "@frostbite/game-sdk/run-record";
 
-import { block, island } from "../../src/rules/constants.ts";
+import { aboardFloor, block, island } from "../../src/rules/constants.ts";
 import { lineTicks } from "../../src/rules/business.ts";
 import { advance } from "../../src/rules/day.ts";
 import { degenRules } from "../../src/rules/index.ts";
@@ -76,6 +76,12 @@ export function createBot(
   // To the middle of the borough the bot is in, along the streets to the middle of the borough the place is in, then to the place (by
   // the avenue first when the place is on one).
   const go = (x: number, z: number): void => {
+    // Aboard a saucer the deck is round and open: straight there.
+    if (here().floor === aboardFloor) {
+      leg("x", x);
+      leg("z", z);
+      return;
+    }
     // Out of a shop by its doorway first.
     const room = roomAt(here().x, here().z);
     if (room !== null) {

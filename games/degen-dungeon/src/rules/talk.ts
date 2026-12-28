@@ -12,6 +12,7 @@ import { dealDeed, dealNodes } from "./deal.ts";
 import { mallDeed, mallNodes } from "./ador-stores.ts";
 import { storeDeed, storeNodes } from "./stores.ts";
 import { aboard } from "./invasion.ts";
+import { deckNodes } from "./saucer-deck.ts";
 import { stake } from "./moonshot.ts";
 import { activities, teller, venture } from "./venues.ts";
 import { cooled, rankOf } from "./heat.ts";
@@ -89,7 +90,8 @@ export const nodes: Readonly<Record<string, readonly Answer[]>> = {
   colony: [{ does: "colony" }, leave],
   // Aboard a saucer there is no walking away: the page's "no" is going quietly.
   abduction: [{ does: "peace" }, { does: "trade" }, { does: "quietly" }],
-  visit: [{ does: "peace" }, { does: "trade" }, leave],
+  visit: [{ does: "peace" }, { does: "trade" }, { does: "saucer-down" }],
+  ...deckNodes,
   // What a washing machine turned up (`laundry.ts`, run from the laundromat's counter): read it and walk on.
   "wash-change": [leave],
   "wash-clothes": [leave],
@@ -232,7 +234,7 @@ function deed(day: Draft, name: string): string | null {
   if (name.startsWith("deal-")) return dealDeed(day, name);
   if (name === "fly" || name === "land" || name === "rock" || name === "colony")
     return lunar(day, name);
-  if (name === "peace" || name === "trade" || name === "quietly")
+  if (["peace", "trade", "quietly", "saucer-down"].includes(name))
     return aboard(day, name);
   if (name.startsWith("wish-")) {
     if (day.done.includes("lantern")) return "your lantern is already up";

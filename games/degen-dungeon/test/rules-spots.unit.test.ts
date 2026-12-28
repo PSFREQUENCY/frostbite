@@ -23,7 +23,8 @@ describe("spots", () => {
     expect(refusal(bot.state(), "act", now(bot))).toBe(
       "that is used up for today",
     );
-    bot.go(15_000, 18_000);
+    const floor = spotNamed("drop-exchange");
+    bot.go(floor?.x ?? 0, floor?.z ?? 0);
     expect(refusal(bot.here(), "act", now(bot))).toBe(
       "nothing to deliver here",
     );
@@ -33,11 +34,13 @@ describe("spots", () => {
     const bot = createBot(1, 0, 1);
     bot.use("gig-neon");
     expect(bot.state().parcel).toBe("drop-exchange");
-    bot.go(19_500, 18_000);
+    const desk = spotNamed("gig-exchange");
+    bot.go(desk?.x ?? 0, desk?.z ?? 0);
     expect(refusal(bot.here(), "act", now(bot))).toBe(
       "deliver the parcel you carry first",
     );
-    bot.go(20_500, 30_000);
+    const shaft = spotNamed("drop-shaft");
+    bot.go(shaft?.x ?? 0, shaft?.z ?? 0);
     expect(refusal(bot.here(), "act", now(bot))).toBe(
       "nothing to deliver here",
     );
@@ -93,7 +96,7 @@ describe("spots", () => {
       3_000 - 150,
     ]);
     const broke = createBot(1, 7, 1);
-    broke.use("loot-vault");
+    broke.use("loot-stall");
     broke.go(22_500, 18_000);
     expect(refusal(broke.here(), "act", now(broke))).toBe("not enough DUN");
     const tooled = createBot(1, 8, 1);

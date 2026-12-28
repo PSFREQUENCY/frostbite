@@ -10,8 +10,11 @@ import { beamupsToday } from "./rules/invasion.ts";
 import { keepsCar } from "./rules/deal.ts";
 import { scoreOf } from "./rules/heat.ts";
 import { rentDue, topLoft } from "./rules/lofts.ts";
-import { skills as topSkills } from "./rules/milestones.ts";
-import { storyTold } from "./rules/story.ts";
+import {
+  earnedBy,
+  milestoneIds,
+  skills as topSkills,
+} from "./rules/milestones.ts";
 import { heroes } from "./rules/heroes.ts";
 import type { DayState } from "./rules/types.ts";
 
@@ -26,6 +29,8 @@ export interface Progress {
   readonly day: number;
   // Moon Night's dream (1 or 2), which the last day's beach ending tells; 0 before it is dreamt.
   readonly dream: number;
+  // How many times each badge has been earned, over every day played (a badge can be done again: `page/badges.ts`).
+  readonly earned: Readonly<Record<string, number>>;
   readonly fate: number;
   readonly hero: number;
   // The Fancy Lot's hover car held for the next story day, or taken back from it for want of a Diamond Hands job, and the sky penthouse's
@@ -47,6 +52,8 @@ export interface Progress {
   readonly skills: number;
   readonly slip: boolean;
   readonly sound: SoundSettings;
+  // The music picked from the nine tunes (`music.ts`).
+  readonly track: number;
   // The lantern wish (1 to 4) the last story day sent up, which the next one carries; 0 for none.
   readonly wish: number;
   readonly won: boolean;
@@ -60,6 +67,7 @@ export const freshProgress: Progress = {
   best: 0,
   day: 1,
   dream: 0,
+  earned: {},
   fate: 0,
   hero: 7,
   hover: false,
@@ -73,7 +81,9 @@ export const freshProgress: Progress = {
   seen: false,
   skills: 0,
   slip: false,
-  sound: defaultSound,
+  // Louder than the SDK's default, for a city this busy.
+  sound: { ...defaultSound, volume: 0.85 },
+  track: 0,
   wish: 0,
   won: false,
 };
@@ -91,6 +101,17 @@ const whole = (
     ? value
     : otherwise;
 
+// The badge counts, each a known badge's id with a whole number.
+const countsOf = (value: unknown): Readonly<Record<string, number>> =>
+  typeof value === "object" && value !== null
+    ? Object.fromEntries(
+        Object.entries(value).filter(
+          (entry): entry is [string, number] =>
+            milestoneIds.includes(entry[0]) && whole(entry[1], 1, 9_999, 0) > 0,
+        ),
+      )
+    : {};
+
 export function restore(saved: unknown): Progress {
   if (typeof saved !== "object" || saved === null) return freshProgress;
   const fields: Readonly<Record<string, unknown>> = { ...saved };
@@ -99,6 +120,7 @@ export function restore(saved: unknown): Progress {
     beamups: whole(fields.beamups, 0, 99, 0),
     day: whole(fields.day, 1, lastDay, 1),
     dream: whole(fields.dream, 0, 2, 0),
+    earned: countsOf(fields.earned),
     fate: whole(fields.fate, -99, 99, 0),
     hero: whole(fields.hero, 0, heroes.length - 1, freshProgress.hero),
     hover: fields.hover === true,
@@ -112,14 +134,18 @@ export function restore(saved: unknown): Progress {
     repo: fields.repo === true && fields.hover !== true,
     seen: fields.seen === true,
     slip: fields.slip === true,
-    sound: parseSound(fields.sound),
+    sound:
+      fields.sound === undefined
+        ? freshProgress.sound
+        : parseSound(fields.sound),
+    track: whole(fields.track, 0, 8, 0),
     wish: whole(fields.wish, 0, 4, 0),
     won: fields.won === true,
   };
 }
 
-// The progress after a day: the best day kept, the next story day opened by a told day slept on, and Slip unlocked by playing the
-// airdrop. The Time Machine opens when the statue takes the hero or the last day ends on SHA Beach; a trip back closes it, adds what it
+// The progress after a day: the best day kept, the next story day opened by any day lived to its end (slept on, or played to nightfall),
+// each badge it earned counted again, and Slip unlocked by playing the airdrop. The Time Machine opens when the statue takes the hero or the last day ends on SHA Beach; a trip back closes it, adds what it
 // did to the timeline, and starts the story again from day one.
 export function afterDay(
   progress: Progress,
@@ -128,12 +154,16 @@ export function afterDay(
   const score = scoreOf(day);
   const trip = day.loop > 0;
   const won = day.cause === "beach";
-  // A story day opens the next one when its three quests are done and it is slept on.
-  const told = day.cause === "home" && storyTold(day);
+  // Every story day lived to its end opens the next one, quests done or not, so the seven days always move on (the strip on the page
+  // shows how many are left); a day ended caught, frozen or given up is played again.
+  const lived = day.cause === "home" || day.cause === "timeout";
+  const counts: Record<string, number> = { ...progress.earned };
+  for (const id of earnedBy(day))
+    counts[id] = Math.min(9_999, (counts[id] ?? 0) + 1);
   const next =
     trip || day.cause === "abducted"
       ? 1
-      : told && day.day === progress.day
+      : lived && day.day === progress.day
         ? Math.min(lastDay, progress.day + 1)
         : progress.day;
   return {
@@ -144,6 +174,7 @@ export function afterDay(
       // Taken up by the saucers, the hero wakes at the start of the story again.
       day: next,
       beamups: Math.min(99, progress.beamups + beamupsToday(day)),
+      earned: counts,
       dream:
         trip || day.cause === "abducted"
           ? 0

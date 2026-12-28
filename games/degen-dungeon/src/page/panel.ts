@@ -2,12 +2,14 @@ import { canClimb, clinging, onTheRoof, roofLevel } from "../rules/climb.ts";
 import { onLetterTop } from "../rules/mountain.ts";
 import { rankOf } from "../rules/heat.ts";
 import { flies, type DayState } from "../rules/types.ts";
-import { ticksPerSecond } from "../rules/constants.ts";
+import { maxTicks, ticksPerSecond } from "../rules/constants.ts";
+import { nearest } from "../rules/places.ts";
 import { statusOf } from "../rules/status.ts";
 import { powerLevel, powerOf, powerReady } from "../rules/powers.ts";
 import { powerNames } from "../script/powers.ts";
 import { element } from "./elements.ts";
 import { starsText } from "./hud.ts";
+import { createDays } from "./days.ts";
 import { createMeters } from "./meters.ts";
 import { createReceipts } from "./receipts.ts";
 import { createToasts } from "./toasts.ts";
@@ -20,6 +22,8 @@ export function createPanel(hands: {
   readonly answer: (choice: number) => void;
   // A chime as money comes in or goes out.
   readonly chime?: (gain: boolean) => void;
+  // Whoever speaks a talk's line, in their babble, as it comes up.
+  readonly speak?: (speaker: string, said: string) => void;
 }) {
   const outs = {
     best: element("best", "strong"),
@@ -31,6 +35,7 @@ export function createPanel(hands: {
     score: element("score", "strong"),
   };
   const goal = element("goal", "p");
+  const days = createDays(element("days", "ol"));
   const box = element("talk", "div");
   const say = element("say", "p");
   const answers = element("answers", "ol");
@@ -55,7 +60,12 @@ export function createPanel(hands: {
   return {
     // How many answers the waiting talk has (two for a yes or no).
     answers: (day: DayState): number => talkOf(day)?.answers.length ?? 2,
-    render(day: DayState | null, best: number): void {
+    render(day: DayState | null, best: number, opened = 1): void {
+      days.render(
+        day?.day ?? opened,
+        opened,
+        day === null ? 0 : day.tick / maxTicks,
+      );
       outs.best.textContent = String(best);
       outs.score.textContent = String(day?.pocket ?? 0);
       outs.heat.textContent = starsText(day?.heat ?? 0);
@@ -102,6 +112,8 @@ export function createPanel(hands: {
       const key = talk === null ? "" : `${talk.say}|${talk.answers.join("|")}`;
       if (key === shown) return;
       shown = key;
+      if (day !== null && talk !== null)
+        hands.speak?.(nearest(day)?.label ?? "Pip", talk.say);
       say.textContent = talk?.say ?? "";
       answers.replaceChildren(
         ...(talk?.answers ?? []).map((text, index) => {

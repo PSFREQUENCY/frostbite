@@ -10,11 +10,12 @@ import { openTo, spots, type Spot } from "../rules/places.ts";
 import type { DayState, Point } from "../rules/types.ts";
 import { clueShape } from "./clues.ts";
 import { hash } from "./hash.ts";
-import { storeyHeight } from "./haus-floors.ts";
+import { floorHeight } from "./floors.ts";
 import { hillAt } from "./hill.ts";
 import { buildKit, kits } from "./kits.ts";
 import { addNeon, type Neon, type NeonLook } from "./neon.ts";
-import { build, pieces } from "./pieces.ts";
+import { build, pieces, piecesById } from "./pieces.ts";
+import { kerbFacing } from "../rules/kerbs.ts";
 import { toonSteps } from "./textures.ts";
 
 export { pieces } from "./pieces.ts";
@@ -75,12 +76,16 @@ const standLight: Readonly<Record<string, NeonLook>> = {
   },
 };
 // The magnet and the vacuum, each over its pallet in a light of its own.
-const tools: Readonly<Record<string, readonly ["magnet" | "vacuum", string]>> =
-  {
-    "tool-magnet": ["magnet", "#ff3d6e"],
-    "tool-vacuum": ["vacuum", "#b06bff"],
-  };
-const toolHeight = 1.1;
+// Each with where it hangs: the magnet from the crane's jib, the vacuum's nozzle over its stand.
+const tools: Readonly<
+  Record<
+    string,
+    readonly ["magnet" | "vacuum", string, readonly [number, number, number]]
+  >
+> = {
+  "tool-magnet": ["magnet", "#ff3d6e", [2.6, 4.6, -0.6]],
+  "tool-vacuum": ["vacuum", "#b06bff", [0, 1.7, 0.2]],
+};
 // The neon of each kind of thing to pick up.
 const glows: Readonly<Partial<Record<Spot["kind"], NeonLook>>> = {
   gig: {
@@ -127,11 +132,12 @@ function lookOf(spot: Spot): { look: Group; neon: Neon | null } | null {
   }
   const tool = tools[spot.id];
   if (tool !== undefined) {
-    const look = build(pieces.tool ?? []);
-    const [shape, colour] = tool;
+    const look = build(piecesById[spot.id] ?? pieces.tool ?? []);
+    const [shape, colour, hangs] = tool;
     const floating = clueShape(shape);
     floating.name = "floating";
-    floating.position.y = toolHeight;
+    floating.position.set(...hangs);
+    floating.userData.hangs = hangs[1];
     floating.scale.setScalar(1.3);
     look.add(floating);
     const neon = addNeon(floating, {
@@ -144,7 +150,7 @@ function lookOf(spot: Spot): { look: Group; neon: Neon | null } | null {
     });
     return { look, neon };
   }
-  const list = pieces[spot.kind];
+  const list = piecesById[spot.id] ?? pieces[spot.kind];
   if (list === undefined) return null;
   const look = build(list);
   const glow = glows[spot.kind];
@@ -172,10 +178,14 @@ export function buildThings(): Things {
     // On a floor of Haus De Savage, up there; the hover car floats over its pad.
     const ground =
       (spot.floor ?? 0) > 0
-        ? (spot.floor ?? 0) * storeyHeight
+        ? floorHeight(spot.floor ?? 0)
         : hillAt(x, z) + (spot.id === "ride-hover" ? 0.2 : 0);
     look.position.set(x, ground + (kind === "hover" ? 0.4 : 0), z);
-    look.rotation.y = hash(spot.x, spot.z, 5) * Math.PI * 2;
+    // A ride on show stands any which way; everything else faces the street from its kerb.
+    look.rotation.y =
+      kind !== undefined || spot.kind === "ride" || spot.kind === "parked"
+        ? hash(spot.x, spot.z, 5) * Math.PI * 2
+        : Math.PI / 2 - (kerbFacing(spot) * Math.PI) / 8;
     look.name = `thing-${spot.id}`;
     const marker = new Mesh(star, white);
     const over = kind !== undefined ? 3.2 : spot.kind === "tool" ? 2.3 : 1.4;
@@ -210,14 +220,10 @@ export function buildThings(): Things {
         marker.scale.setScalar(next ? 1.6 : 1);
         neon?.show(seconds);
         if (floating !== null) {
-          floating.position.y = toolHeight + Math.sin(seconds * 2) * 0.12;
+          const hangs = Number(floating.userData.hangs ?? 1.1);
+          floating.position.y = hangs + Math.sin(seconds * 2) * 0.12;
           floating.rotation.y = seconds * 1.2;
         }
-        if (spot.kind === "letter")
-          look.position.y =
-            hillAt(spot.x / 100, spot.z / 100) +
-            0.05 +
-            Math.sin(seconds * 2 + spot.x) * 0.04;
       }
     },
   };

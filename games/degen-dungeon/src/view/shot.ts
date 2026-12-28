@@ -1,3 +1,4 @@
+import { aboardFloor } from "../rules/constants.ts";
 import { roofLevel } from "../rules/climb.ts";
 import { flying } from "../rules/flight.ts";
 import { onLetterTop } from "../rules/mountain.ts";
@@ -29,6 +30,7 @@ export const roomFor = (state: DayState, open: number): Room => {
   const riding = state.ride !== "foot";
   return {
     indoors:
+      state.floor === aboardFloor ||
       roomAt(state.x, state.z) !== null ||
       (venueAt(state.x, state.z)?.door ?? null) !== null,
     low: !riding && state.gait >= 2,

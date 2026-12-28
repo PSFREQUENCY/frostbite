@@ -1,3 +1,6 @@
+import { aboardFloor } from "../src/rules/constants.ts";
+import { onDeck } from "../src/rules/saucer-deck.ts";
+import { spotNamed } from "../src/rules/places.ts";
 import { underground } from "../src/rules/caves.ts";
 import { gallery, inAdor } from "../src/rules/ador.ts";
 import { describe, expect, it } from "vitest";
@@ -25,13 +28,15 @@ describe("the island", () => {
     for (const [x, z] of units)
       expect(Math.abs(Math.hypot(x, z) - 1_024)).toBeLessThan(2);
     // Up in Haus De Savage a place stands on its own floor, and on ADOR's gallery inside its hall; Ms. Opal's yacht (and the boat)
-    // float on the sea.
+    // float on the sea; aboard a saucer a place stands on its deck.
     for (const spot of spots.filter(({ id }) => id !== "ride-boat"))
       expect(
-        (spot.floor ?? 0) > 0
-          ? onFloor(spot.floor ?? 0, spot.x, spot.z) ||
+        spot.floor === aboardFloor
+          ? onDeck(spot.x, spot.z)
+          : (spot.floor ?? 0) > 0
+            ? onFloor(spot.floor ?? 0, spot.x, spot.z) ||
               (spot.floor === gallery && inAdor(spot.x, spot.z))
-          : onLand(spot.x, spot.z) ||
+            : onLand(spot.x, spot.z) ||
               onMoon(spot.x, spot.z) ||
               underground(spot.x, spot.z) ||
               (spot.id === "dh-drop-3" && onWater(spot.x, spot.z)),
@@ -52,10 +57,12 @@ describe("the island", () => {
       tick: 0,
     };
     expect(nearest({ ...open, x: 18_000, z: 18_000 })).toBeNull();
-    expect(nearest({ ...open, x: 17_100, z: 18_050 })?.id).toBe("faucet");
-    // Rally's word, on the street beside the loft's door.
-    expect(nearest({ ...open, x: 14_560, z: 17_300 })).toBeNull();
-    expect(nearest({ ...open, looking: true, x: 14_560, z: 17_300 })?.id).toBe(
+    // The Faucet, at the kerb of the Exchange's street.
+    expect(nearest({ ...open, x: 17_100, z: 18_650 })?.id).toBe("faucet");
+    // Rally's word, at the kerb beside the loft's door.
+    const word = spotNamed("heroword-7") ?? { x: 0, z: 0 };
+    expect(nearest({ ...open, x: word.x, z: word.z })).toBeNull();
+    expect(nearest({ ...open, looking: true, x: word.x, z: word.z })?.id).toBe(
       "heroword-7",
     );
   });

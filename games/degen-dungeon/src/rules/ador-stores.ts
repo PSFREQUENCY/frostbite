@@ -77,6 +77,10 @@ export const goods: Readonly<Record<string, Good>> = {
   drink: { cost: 5, fizz: true },
   dumplings: { cost: 9, fed: true },
   floss: { calm: 6, cost: 6, fed: true },
+  // The visitors' stall aboard a saucer (`saucer-deck.ts`).
+  gum: { cost: 7, fed: true, fizz: true },
+  moonrock: { cost: 30, rep: 3, vision: 60 },
+  starmap: { calm: 18, cost: 20, vision: 120 },
   game: { calm: 14, cost: 40 },
   guide: { cost: 15, vision: 60 },
   headphones: { calm: 20, cost: 50 },

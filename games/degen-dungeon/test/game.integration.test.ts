@@ -98,9 +98,10 @@ describe("Degen Dungeon 1, bundled and run against a simulated platform", () => 
       config: { day: 1, hero: 7 },
       seed: 424_242,
     });
+    // A night at home moves the story on to day two.
     expect(stored.progress).toMatchObject({
       best: 0,
-      day: 1,
+      day: 2,
       hero: 7,
       seen: true,
       slip: false,

@@ -8,6 +8,7 @@ import {
 } from "three";
 
 import { questAt } from "../quest.ts";
+import { aboardFloor } from "../rules/constants.ts";
 import { isFrozen } from "../rules/freeze.ts";
 import { openTo, spots } from "../rules/places.ts";
 import type { DayState } from "../rules/types.ts";
@@ -15,7 +16,7 @@ import { buildActor, type Actor } from "./actor.ts";
 import { buildBody } from "./body.ts";
 import type { Subject } from "./camera.ts";
 import { createDashView } from "./dash-view.ts";
-import { storeyHeight } from "./haus-floors.ts";
+import { floorHeight } from "./floors.ts";
 import { hillAt } from "./hill.ts";
 import { clerkLooks, placeLooks } from "./looks.ts";
 import { createRayView } from "./ray-view.ts";
@@ -36,6 +37,8 @@ const people = spots.filter(
       spot.kind === "gig") &&
     !spot.id.startsWith("till-") &&
     !spot.id.startsWith("haus-lift-") &&
+    // The visitors aboard a saucer are its own (`saucer-deck.ts`).
+    spot.floor !== aboardFloor &&
     spot.id !== "dash" &&
     spot.id !== "dash-desk" &&
     spot.id !== "wallet" &&
@@ -159,9 +162,7 @@ export function createPeople(
         // Up on a floor of Haus De Savage, they stand on it.
         actor.root.position.set(
           x,
-          (spot.floor ?? 0) > 0
-            ? (spot.floor ?? 0) * storeyHeight
-            : hillAt(x, z),
+          (spot.floor ?? 0) > 0 ? floorHeight(spot.floor ?? 0) : hillAt(x, z),
           z,
         );
         const bubbles = actor.root.getObjectByName("bubbles");

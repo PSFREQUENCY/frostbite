@@ -1,0 +1,90 @@
+/* The badge book (`src/page/badge-book.ts`), opened from the tray. */
+.badge-book {
+  grid-area: 1 / 1;
+  z-index: 11;
+  place-self: stretch;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  margin: 0.5rem;
+  border: 0.125rem solid #f2c14e;
+  border-radius: 0.8rem;
+  background: rgb(14 8 36 / 0.95);
+  color: #f4eeff;
+  overflow: hidden;
+}
+.badge-book[hidden] {
+  display: none;
+}
+.book-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0.75rem;
+  border-block-end: 1px solid rgb(242 193 78 / 0.4);
+}
+.book-title {
+  margin: 0;
+  font-size: 1.05rem;
+  color: #ffd166;
+}
+.book-list {
+  margin: 0;
+  padding: 0.4rem;
+  list-style: none;
+  overflow-y: auto;
+  display: grid;
+  gap: 0.35rem;
+}
+.book-entry {
+  display: grid;
+  grid-template-columns: 2.6rem minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.45rem;
+  border-radius: 0.5rem;
+  background: rgb(255 255 255 / 0.05);
+}
+.book-mark svg {
+  inline-size: 2.4rem;
+  block-size: 2.4rem;
+}
+.book-entry.medal-gold .book-mark {
+  color: #ffd166;
+}
+.book-entry.medal-ice .book-mark {
+  color: #7fe8ff;
+}
+.book-entry.medal-iris .book-mark {
+  color: #ff8bf0;
+}
+.book-entry.medal-silver .book-mark {
+  color: #d9e4f0;
+}
+.book-entry.not-yet .book-mark {
+  color: #5b5677;
+}
+.book-words {
+  display: grid;
+}
+.book-how {
+  color: #b9b2d8;
+}
+.book-count {
+  font-weight: 800;
+  color: #ffd166;
+}
+.book-entry.not-yet .book-count {
+  color: #8c86aa;
+  font-weight: 600;
+}
+.book-again,
+.book-close {
+  min-block-size: 2.75rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid #38e8ff;
+  background: #10203c;
+  color: #cff7ff;
+  font: inherit;
+  cursor: pointer;
+}

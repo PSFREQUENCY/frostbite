@@ -1,6 +1,7 @@
 import { underground } from "./caves.ts";
 import { clinging, onTheRoof } from "./climb.ts";
 import {
+  aboardFloor,
   boostPace,
   fizzTenths,
   fogLine,
@@ -11,6 +12,7 @@ import { hoverStand } from "./deal.ts";
 import { flightPace, flying, skyOf } from "./flight.ts";
 import { adorGallery, adorGround, gallery } from "./ador.ts";
 import { onFloor } from "./haus.ts";
+import { onDeck } from "./saucer-deck.ts";
 import { heroes } from "./heroes.ts";
 import { strideTenths } from "./statues.ts";
 import {
@@ -109,6 +111,7 @@ export const paceOf = (
 // Where a body may be: the moon's ground once the shuttle sets down, a boat on the water, a helicopter in the sky, wheels on the streets,
 // and feet on the island and in the shops (and in the oldest tunnel and on SHA Beach once the Genesis Room is open).
 function free(day: Draft): (x: number, z: number) => boolean {
+  if (day.floor === aboardFloor) return onDeck;
   if (day.floor > 0)
     return (x, z) =>
       onFloor(day.floor, x, z) || (day.floor === gallery && adorGallery(x, z));

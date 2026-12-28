@@ -13,7 +13,8 @@ import { nearest, spotNamed } from "../rules/places.ts";
 import { inLift } from "../rules/haus.ts";
 import { machineLines } from "../script/cast.ts";
 import { floorLines, liftLine } from "../script/haus.ts";
-import { adorNote } from "../script/mall.ts";
+import { adorNote, deckNote } from "../script/mall.ts";
+import { aboardFloor } from "../rules/constants.ts";
 import { inAdor, laneAt } from "../rules/ador.ts";
 import { questLine } from "./words.ts";
 
@@ -75,6 +76,7 @@ export function noteFor(day: DayState): string {
   if (spot?.kind === "statue" && !day.won)
     return `${spot.label}: its mask wakes once the story is won.`;
   if (spot !== null) return here(spot.label);
+  if (day.floor === aboardFloor) return deckNote;
   if (inAdor(day.x, day.z)) return adorNote(day.floor, laneAt(day.x, day.z));
   if (day.floor > 0) return byInput(...floorLines(day.floor, false));
   if (zuriNear(day)) return here("Miss Mirinda, with a Degen Dash ticket");

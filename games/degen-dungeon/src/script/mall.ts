@@ -10,3 +10,6 @@ export const adorNote = (floor: number, lane: Escalator | undefined): string =>
     : floor > 0
       ? "ADOR's gallery: eight more stores round the rail. The east escalator goes down."
       : "ADOR: walk into any store and talk at its counter. The west escalator goes up to the gallery.";
+// The note aboard a saucer (`rules/saucer-deck.ts`).
+export const deckNote =
+  "Aboard a saucer: the envoy waits ahead, the star stall is to the right, and the beam-down pad to the left.";

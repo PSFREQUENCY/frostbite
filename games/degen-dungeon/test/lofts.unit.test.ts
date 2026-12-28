@@ -109,7 +109,7 @@ describe("the lofts", () => {
     const day = { ...started(1, 7, 2), cause: "home" as const, loft: 2 };
     const kept = afterDay({ ...freshProgress, day: 2 }, day).progress;
     expect([kept.loft, kept.owed]).toEqual([2, true]);
-    expect(nextRun(kept)).toMatchObject({ day: 2, loft: 2, owed: true });
+    expect(nextRun(kept)).toMatchObject({ day: 3, loft: 2, owed: true });
     const paid = afterDay(freshProgress, {
       ...day,
       day: 1,

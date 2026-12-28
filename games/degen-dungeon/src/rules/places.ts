@@ -6,6 +6,8 @@ import { parkedRides } from "./parked.ts";
 import { statueId, statues } from "./statues.ts";
 import { lofts, rooms } from "./rooms.ts";
 import { adorSites } from "./ador-stores.ts";
+import { deckSites } from "./saucer-deck.ts";
+import { kerbside } from "./kerbs.ts";
 import { concertSites } from "./concert.ts";
 import { dogOut, foodSites } from "./food.ts";
 import { caveSites } from "./caves.ts";
@@ -42,7 +44,7 @@ const homes: Spot[] = heroes.flatMap((hero, id) => {
 });
 // Each hero's own word from the first morning, on the street beside their door, seen only by frost vision.
 const heroWords: Spot[] = lofts.map((loft, id) => ({
-  ...streetOf(loft, -900),
+  ...kerbside(streetOf(loft, -900)),
   hidden: true,
   id: `heroword-${String(id)}`,
   kind: "heroword",
@@ -106,12 +108,11 @@ const avenue: readonly (readonly [number, number, number])[] = [
   [24_000, 3_000, 7],
 ];
 const letters: Spot[] = avenue.map(([x, z, day], index) => ({
+  ...kerbside({ x, z }),
   id: `letter-${String(index + 1)}`,
   kind: "letter",
   label: "A letter signed S",
   on: days(day),
-  x,
-  z,
 }));
 
 // The shops' counters, and the lantern ground in the Old Floe park (open every day, used after dark).
@@ -219,6 +220,7 @@ export const spots: readonly Spot[] = [
   ...dealSites,
   ...airportSites,
   ...adorSites,
+  ...deckSites,
   ...landlordSites,
   ...concertSites,
   ...foodSites,
