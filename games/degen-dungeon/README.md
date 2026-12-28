@@ -310,6 +310,14 @@ about a minute (1,802 to 2,119 ticks, by the hero's speed), against a par of 3,0
 takes a mask and the ray, then sweeps the riot in front of the Global DEX with seven shots and holds more than thirty-six frozen at once.
 The bots pay the landlord before they go to bed, and leave any ride at the loft's door.
 
+## Milestone drawings
+
+`milestone-art/` has a drawing for each of the forty milestones, named for it, ready for the staff page's "Define many milestones":
+small flat SVGs (at most 14,909 bytes, in the platform's canonical form) made with the living game kit's drawing tools from
+photographs of the game's own models (Volt, Nib, Lumen and Hrimm, the townspeople, the rides, the saucers and the props), traced,
+with the light, glows and effects drawn. The frame's metal matches the badge's (gold, silver, ice or iris). Each drawing is written
+once and can never be changed, so look over the whole set before signing.
+
 ## Ownership
 
 The game's author owns it; the platform games team reviews every game before it is merged.

@@ -347,6 +347,8 @@ clips.ts`; the view keeps its own 30-second clock as the day waits), and The Lon
   jackets of maridium, no hand-keys, no galaxy hair or gold); `view/people/town.ts` names the four, `art/people/cast.py` makes them.
   `view/townsfolk.ts` draws up to one of each, nearest the hero, in place of the simple figure at a "person" place (`view/npcs.ts`).
   The JSON of the four bodies is about 5.5 MB in the bundle.
+- **Milestone drawings.** `milestone-art/` (forty SVGs, one per milestone, canonical; `apps/web/test/games-milestone-art.unit.test.ts`
+  checks them). Made with the living game kit's `drawings/` (studio photographs of the game's models, `make.py`, `check.mjs`).
 - **Controllers.** `page/pad.ts`, polled from `page/controls.ts`, turns a standard controller's presses into the game's keys and carries
   a highlight across the card's and the book's buttons.
 
