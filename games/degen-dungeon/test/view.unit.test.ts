@@ -213,7 +213,7 @@ describe("the scene", () => {
     view.day({ ...started(1, 0, 6), beat: 1 }, 1, 0.016, false);
     expect([
       part("crowd-signs")?.visible,
-      part("crowd-bodies")?.visible,
+      part("company")?.visible,
       part("north")?.visible,
     ]).toEqual([false, true, false]);
     view.day(

@@ -144,7 +144,7 @@ describe("bumping into people", () => {
     expect(first(torsos).up).toBeCloseTo(1);
     const crowd = buildCrowd();
     crowd.show("riot", 1, null);
-    const bodies = meshOf(crowd.root, "crowd-bodies");
+    const bodies = meshOf(crowd.root, "company-0");
     const standing = first(bodies);
     crowd.show(
       "riot",
