@@ -8,10 +8,8 @@ import {
   type Texture,
 } from "three";
 
-import { hash } from "./hash.ts";
-
-// Pictures painted in code for the city's surfaces: the window bays of each borough (lit, curtained, cracked or boarded), the fronts of
-// the little shops, posters and flyers, and the streets with their kerbs and crossings. Each is a canvas made once; where the page has no
+// Pictures painted in code for the city's surfaces: the fronts of the little shops, posters and flyers, and the streets with their kerbs
+// and crossings (the walls are `facades.ts`). Each is a canvas made once; where the page has no
 // canvas (the tests, a browser without one) there is no picture and the surfaces keep their plain colours. Every word is an original gag.
 type Paint = (context: CanvasRenderingContext2D) => void;
 
@@ -48,127 +46,6 @@ export const toonSteps: Texture = (() => {
   steps.needsUpdate = true;
   return steps;
 })();
-
-// A bay is one window and the wall round it; the atlas is four bays by four. The wall is the borough's own colour.
-const bay = 64;
-type Window = "boarded" | "broken" | "curtain" | "glass";
-const windowOf = (seed: number, index: number): Window => {
-  const roll = hash(seed, index, 41);
-  return roll < 0.06
-    ? "boarded"
-    : roll < 0.14
-      ? "broken"
-      : roll < 0.34
-        ? "curtain"
-        : "glass";
-};
-const curtains = [
-  "#ff9ecf",
-  "#ffd166",
-  "#5beac6",
-  "#c9b6ff",
-  "#ff8a5b",
-] as const;
-
-function paintBay(
-  context: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  kind: Window,
-  seed: number,
-  night: boolean,
-): void {
-  const [wx, wy, ww, wh] = [x + 14, y + 10, 36, 40];
-  if (night) {
-    const lit =
-      (kind === "glass" || kind === "curtain") && hash(seed, x, y) < 0.45;
-    context.fillStyle = lit
-      ? kind === "curtain"
-        ? "#ffcf8a"
-        : "#fff1b8"
-      : "#000000";
-    context.fillRect(wx, wy, ww, wh);
-    return;
-  }
-  context.fillStyle = "rgba(255,255,255,0.35)";
-  context.fillRect(wx - 3, wy - 3, ww + 6, wh + 6);
-  if (kind === "boarded") {
-    context.fillStyle = "#8a6a4a";
-    for (let plank = 0; plank < 4; plank += 1)
-      context.fillRect(wx, wy + plank * 10, ww, 8);
-    return;
-  }
-  const glass = context.createLinearGradient(wx, wy, wx + ww, wy + wh);
-  glass.addColorStop(0, "#9fd8ff");
-  glass.addColorStop(0.45, "#2c4f7a");
-  glass.addColorStop(1, "#1b2440");
-  context.fillStyle = glass;
-  context.fillRect(wx, wy, ww, wh);
-  if (kind === "curtain") {
-    context.fillStyle =
-      curtains[Math.floor(hash(seed, x, y) * curtains.length)] ?? "#ffd166";
-    context.fillRect(wx, wy, 12, wh);
-    context.fillRect(wx + ww - 12, wy, 12, wh);
-  }
-  context.fillStyle = "rgba(255,255,255,0.28)";
-  context.beginPath();
-  context.moveTo(wx + 4, wy + wh - 4);
-  context.lineTo(wx + 16, wy + 4);
-  context.lineTo(wx + 22, wy + 4);
-  context.lineTo(wx + 10, wy + wh - 4);
-  context.fill();
-  if (kind === "broken") {
-    context.strokeStyle = "#f4f8ff";
-    context.lineWidth = 1.5;
-    const [cx, cy] = [wx + 20, wy + 16];
-    for (let crack = 0; crack < 7; crack += 1) {
-      const angle = crack * 0.9 + hash(seed, crack, 3);
-      context.beginPath();
-      context.moveTo(cx, cy);
-      context.lineTo(cx + Math.cos(angle) * 22, cy + Math.sin(angle) * 22);
-      context.stroke();
-    }
-    context.fillStyle = "#05070d";
-    context.beginPath();
-    context.arc(cx, cy, 5, 0, Math.PI * 2);
-    context.fill();
-  }
-  context.fillStyle = "rgba(0,0,0,0.35)";
-  context.fillRect(wx - 4, wy + wh + 3, ww + 8, 4);
-}
-
-// A borough's walls, and the same bays as light at night (lit windows white, the rest black), for the emissive map.
-export function facade(
-  seed: number,
-  wall: string,
-  trim: string | null,
-  night: boolean,
-): CanvasTexture | null {
-  return canvasOf(bay * 4, bay * 4, (context) => {
-    context.fillStyle = night ? "#000000" : wall;
-    context.fillRect(0, 0, bay * 4, bay * 4);
-    for (let row = 0; row < 4; row += 1)
-      for (let column = 0; column < 4; column += 1) {
-        const index = row * 4 + column;
-        if (!night) {
-          context.fillStyle = `rgba(0,0,0,${String(0.04 + hash(seed, index, 5) * 0.08)})`;
-          context.fillRect(column * bay, row * bay, bay, bay);
-        }
-        paintBay(
-          context,
-          column * bay,
-          row * bay,
-          windowOf(seed, index),
-          seed + index,
-          night,
-        );
-      }
-    if (trim === null) return;
-    context.fillStyle = night ? trim : "rgba(255,255,255,0.5)";
-    for (let row = 0; row < 4; row += 1)
-      context.fillRect(0, row * bay, bay * 4, 3);
-  });
-}
 
 // The little shops' fronts: eight to an atlas (four across, two down), each a sign over a display window, a door and an awning.
 export const shopNames = [

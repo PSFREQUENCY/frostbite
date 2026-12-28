@@ -10,16 +10,18 @@ import {
   Mesh,
   Float32BufferAttribute,
   MeshBasicMaterial,
-  MeshToonMaterial,
+  MeshStandardMaterial,
   PlaneGeometry,
   Points,
   PointsMaterial,
   SphereGeometry,
+  Vector3,
   type Scene,
 } from "three";
 
 import { eraOf, stormEra } from "../rules/calendar.ts";
 import { box, hash } from "./hash.ts";
+import { buildSkyDome } from "./sky-dome.ts";
 
 // The light of each era of the story: a cold dawn for the riot morning, a hot neon dusk for the mania, grey snow for the winter, a clean bright
 // Launch Day, and Moon Night under a huge moon; SHA Beach gets the first sunrise of the game. Snow falls round the camera in the winter.
@@ -112,7 +114,9 @@ export function buildLight(): Light {
     }),
   );
   stars.name = "stars";
+  const dome = buildSkyDome();
   root.add(
+    dome.root,
     hemisphere,
     ambient,
     sun,
@@ -125,6 +129,7 @@ export function buildLight(): Light {
   let shown = "";
   let mood: Mood = sunrise;
   const sky = new Color();
+  const sunWay = new Vector3();
   return {
     root,
     set(
@@ -147,7 +152,7 @@ export function buildLight(): Light {
         const ground = scene.getObjectByName("ground");
         if (
           ground instanceof Mesh &&
-          ground.material instanceof MeshToonMaterial
+          ground.material instanceof MeshStandardMaterial
         )
           ground.material.color
             .set("#ffffff")
@@ -174,6 +179,7 @@ export function buildLight(): Light {
       ];
       sun.position.set(180 + dx * 300, 40 + dy * 260, 180 + dz * 300);
       sun.color.set(mood.key).lerp(moonlight, night);
+      dome.set(sky, sun.color, sunWay.set(dx, dy, dz), x, z, night);
       sun.intensity =
         mood.power * 1.5 * (1 - night * 0.75) * (0.55 + dy * 0.45);
       sunDisc.visible = night < 0.5;

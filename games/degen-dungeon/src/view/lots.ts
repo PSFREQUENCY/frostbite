@@ -23,15 +23,15 @@ type Row = readonly [
   Style["walls"],
 ];
 const table: readonly Row[] = [
-  [[16, 26], [2, 4], null, null, ["#8c4a36", "#6e2f26"]],
-  [[12, 22], [1, 3], "palm", null, ["#f7c6a3", "#cfe8e0"]],
-  [null, [2, 3], "pine", null, ["#dfe9f2", "#c9d7e3"]],
-  [[40, 80], [3, 5], null, "#ff3df2", ["#2a2350", "#1d1b33"]],
-  [[50, 120], [3, 6], null, "#5beac6", ["#2c5b86", "#21405f"]],
-  [null, [1, 3], "palm", null, ["#ff8a5b", "#ffd166"]],
-  [[18, 30], [2, 4], null, "#ffd166", ["#a14a35", "#8c3b2e"]],
-  [[14, 28], [1, 2], null, "#ffb000", ["#5d6470", "#4a4f58"]],
-  [[20, 34], [2, 4], "pine", "#ff9a3c", ["#b0603e", "#9a4a32"]],
+  [[28, 44], [2, 4], null, null, ["#8a4b38", "#6e2f26"]],
+  [[22, 36], [1, 3], "palm", null, ["#e9dccb", "#cfe8e0"]],
+  [null, [2, 3], "pine", null, ["#dfe3e6", "#c9d7e3"]],
+  [[60, 110], [3, 5], null, "#ff3df2", ["#3a3a42", "#1d1b33"]],
+  [[80, 140], [3, 6], null, "#5beac6", ["#cfcac0", "#21405f"]],
+  [null, [1, 3], "palm", null, ["#e8c9a8", "#ffd166"]],
+  [[30, 50], [2, 4], null, "#ffd166", ["#9a5a40", "#8c3b2e"]],
+  [[18, 30], [1, 2], null, "#ffb000", ["#6d7078", "#4a4f58"]],
+  [[36, 60], [2, 4], "pine", "#ff9a3c", ["#a56a4c", "#9a4a32"]],
 ];
 export const styles: readonly Style[] = table.map(
   ([core, floors, trees, trim, walls]) => ({
@@ -45,7 +45,6 @@ export const styles: readonly Style[] = table.map(
 
 export interface Builders {
   readonly fronts: Shell;
-  readonly high: Shell;
   readonly low: Shell;
   readonly roofs: [Matrix4, string][];
   readonly tanks: [Matrix4, string][];
@@ -253,20 +252,4 @@ export function buildLot(
     const side = sides[face];
     if (side !== undefined) into.fronts.quad(side, 0, 4, uv);
   }
-  // The tower, set back from the pavement.
-  const core = coreOf(borough, corner);
-  if (core === null) return;
-  const [cx0, cx1, cz0, cz1] = core.box;
-  const roll = hash(borough, corner, 99);
-  // The towers are futuristic: some round, the rest with soft corners.
-  into.high.block(
-    cx0,
-    cx1,
-    cz0,
-    cz1,
-    core.height,
-    0.85 + roll * 0.15,
-    Math.floor(roll * 4),
-    core.round ? (cx1 - cx0) / 2 : 4,
-  );
 }

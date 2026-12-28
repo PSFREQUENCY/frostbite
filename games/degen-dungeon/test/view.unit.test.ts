@@ -14,7 +14,11 @@ describe("the city", () => {
   it("has its buildings, Moon Tower over The Exchange, the beacon over the story's beat and the watcher's steps by frost vision", () => {
     const city = buildCity();
     const towers = city.root.getObjectByName("towers");
-    expect(towers?.children.length).toBeGreaterThan(18);
+    // A low wall for each borough but the park, the shop fronts, the roof units and tanks, and the skyline of glass, shell and neon.
+    expect(towers?.children.length).toBeGreaterThan(10);
+    expect(
+      towers?.getObjectByName("skyline")?.children.map(({ name }) => name),
+    ).toEqual(["tower-glass", "tower-shell", "tower-neon"]);
     expect(towers?.getObjectByName("shopfronts")).toBeDefined();
     // No discs on the ground: the places are their people and things.
     expect(city.root.getObjectByName("spots")).toBeUndefined();

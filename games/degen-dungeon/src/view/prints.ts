@@ -1,4 +1,4 @@
-import type { CanvasTexture } from "three";
+import { NoColorSpace, type CanvasTexture } from "three";
 
 import { hash } from "./hash.ts";
 import { canvasOf } from "./textures.ts";
@@ -46,51 +46,83 @@ export function posters(): CanvasTexture | null {
   });
 }
 
-// One borough's ground (120 metres a side): asphalt with lane lines, kerbs and pavements along the buildings, and zebra crossings.
+// One borough's ground (120 metres a side), painted to read as real: worn asphalt with tar seams and faded lane lines, concrete pavers
+// round every lot out to a stone kerb (shadowed on the road side), and zebra crossings. `groundGrain` is the fine grain laid over it all.
 // How wide the pavement round each lot is (metres), out to the kerb.
 export const pavement = 3;
+const lots: readonly (readonly [number, number])[] = [
+  [8, 50],
+  [70, 112],
+];
+
 export function streets(): CanvasTexture | null {
-  const scale = 512 / 120;
-  return canvasOf(512, 512, (context) => {
+  const scale = 1024 / 120;
+  return canvasOf(1024, 1024, (context) => {
     const m = (metres: number): number => metres * scale;
-    context.fillStyle = "#454b5c";
-    context.fillRect(0, 0, 512, 512);
-    for (let speck = 0; speck < 1_400; speck += 1) {
-      context.fillStyle = hash(speck, 1, 2) < 0.5 ? "#4d5366" : "#3d4250";
-      context.fillRect(hash(speck, 3, 4) * 512, hash(speck, 5, 6) * 512, 2, 2);
+    context.fillStyle = "#3a3d43";
+    context.fillRect(0, 0, 1024, 1024);
+    for (let speck = 0; speck < 9_000; speck += 1) {
+      const roll = hash(speck, 1, 2);
+      context.fillStyle =
+        roll < 0.45 ? "#45484f" : roll < 0.9 ? "#2f3237" : "#5a5d63";
+      context.fillRect(
+        hash(speck, 3, 4) * 1024,
+        hash(speck, 5, 6) * 1024,
+        2,
+        2,
+      );
     }
-    const lots: readonly (readonly [number, number])[] = [
-      [8, 50],
-      [70, 112],
-    ];
-    // The pavements: three metres wide round every lot, with a light kerb at the road's edge.
-    context.fillStyle = "#9097aa";
-    for (const [a, b] of lots)
-      for (const [c, d] of lots)
-        context.fillRect(
-          m(a - pavement),
-          m(c - pavement),
-          m(b - a + 2 * pavement),
-          m(d - c + 2 * pavement),
-        );
-    context.fillStyle = "#b9bfcf";
+    // Tar seams where the road was patched.
+    context.strokeStyle = "rgba(15, 16, 20, 0.6)";
+    context.lineWidth = 2;
+    for (let seam = 0; seam < 30; seam += 1) {
+      context.beginPath();
+      let [x, y] = [hash(seam, 7, 1) * 1024, hash(seam, 8, 1) * 1024];
+      context.moveTo(x, y);
+      for (let step = 0; step < 6; step += 1) {
+        x += (hash(seam, step, 9) - 0.5) * 60;
+        y += (hash(step, seam, 9) - 0.5) * 60;
+        context.lineTo(x, y);
+      }
+      context.stroke();
+    }
     for (const [a, b] of lots)
       for (const [c, d] of lots) {
         const [x0, z0] = [m(a - pavement), m(c - pavement)];
         const [w, h] = [m(b - a + 2 * pavement), m(d - c + 2 * pavement)];
-        context.fillRect(x0, z0, w, 2);
-        context.fillRect(x0, z0 + h - 2, w, 2);
-        context.fillRect(x0, z0, 2, h);
-        context.fillRect(x0 + w - 2, z0, 2, h);
+        // The kerb's shadow on the road, the kerb stone, then the pavers.
+        context.fillStyle = "rgba(0, 0, 0, 0.45)";
+        context.fillRect(x0 - 3, z0 - 3, w + 6, h + 6);
+        context.fillStyle = "#c9c7c0";
+        context.fillRect(x0, z0, w, h);
+        context.fillStyle = "#a3a29c";
+        context.fillRect(x0 + 3, z0 + 3, w - 6, h - 6);
+        for (let k = 0; k < (w * h) / 60; k += 1) {
+          context.fillStyle =
+            hash(k, a, c) < 0.5
+              ? "rgba(255, 255, 255, 0.06)"
+              : "rgba(0, 0, 0, 0.06)";
+          context.fillRect(
+            x0 + 3 + hash(k, b, d) * (w - 6),
+            z0 + 3 + hash(k, d, b) * (h - 6),
+            5,
+            5,
+          );
+        }
+        context.fillStyle = "rgba(0, 0, 0, 0.16)";
+        for (let along = x0 + 3; along < x0 + w - 3; along += m(0.6))
+          context.fillRect(along, z0 + 3, 1, h - 6);
+        for (let along = z0 + 3; along < z0 + h - 3; along += m(0.6))
+          context.fillRect(x0 + 3, along, w - 6, 1);
       }
-    context.fillStyle = "#ffd166";
+    context.fillStyle = "rgba(224, 184, 74, 0.8)";
     for (let along = 0; along < 120; along += 6) {
       if (along > 46 && along < 74) continue;
-      context.fillRect(m(along), m(60) - 1, m(3), 2);
-      context.fillRect(m(60) - 1, m(along), 2, m(3));
+      context.fillRect(m(along), m(60) - 1, m(3), 3);
+      context.fillRect(m(60) - 1, m(along), 3, m(3));
     }
     // Zebra crossings beside every crossroads, kerb to kerb over the middle streets and the avenues.
-    context.fillStyle = "#e8ecf5";
+    context.fillStyle = "rgba(232, 232, 226, 0.85)";
     for (const at of [8.5, 46.5, 70.5, 108.5])
       for (
         let stripe = 50 + pavement + 0.5;
@@ -110,6 +142,62 @@ export function streets(): CanvasTexture | null {
           context.fillRect(m(at), m(stripe), m(3), m(1));
         }
   });
+}
+
+// A hologram's price chart: a glowing frame, a grid, candles up and down along a rising line, and the price in big figures.
+export function holoChart(): CanvasTexture | null {
+  return canvasOf(512, 292, (context) => {
+    context.fillStyle = "#000000";
+    context.fillRect(0, 0, 512, 292);
+    context.strokeStyle = "#5beac6";
+    context.lineWidth = 4;
+    context.strokeRect(4, 4, 504, 284);
+    context.fillStyle = "rgba(91, 234, 198, 0.18)";
+    for (let k = 1; k < 8; k += 1) context.fillRect(k * 64, 8, 1, 276);
+    for (let k = 1; k < 5; k += 1) context.fillRect(8, k * 58, 496, 1);
+    let price = 200;
+    for (let k = 0; k < 30; k += 1) {
+      const move = (hash(k, 4, 2) - 0.42) * 30;
+      const up = move > 0;
+      context.fillStyle = up ? "#39e27d" : "#ff4d5e";
+      context.fillRect(
+        20 + k * 15,
+        Math.min(price, price - move),
+        9,
+        Math.max(3, Math.abs(move)),
+      );
+      context.fillRect(
+        24 + k * 15,
+        Math.min(price, price - move) - 8,
+        1,
+        Math.abs(move) + 16,
+      );
+      price -= move;
+    }
+    context.fillStyle = "#e8fff8";
+    context.font = "bold 40px monospace";
+    context.fillText("FROST ▲ 4.20", 24, 56);
+  });
+}
+
+// The fine grain of the ground, a few metres square, for its bumps: grit, small stones and cracks.
+export function groundGrain(): CanvasTexture | null {
+  const picture = canvasOf(256, 256, (context) => {
+    context.fillStyle = "#808080";
+    context.fillRect(0, 0, 256, 256);
+    for (let k = 0; k < 4_000; k += 1) {
+      const grey = Math.round(80 + hash(k, 2, 7) * 100);
+      context.fillStyle = `rgb(${String(grey)}, ${String(grey)}, ${String(grey)})`;
+      context.fillRect(
+        hash(k, 3, 7) * 256,
+        hash(k, 4, 7) * 256,
+        1 + hash(k, 5, 7) * 2,
+        1 + hash(k, 6, 7) * 2,
+      );
+    }
+  });
+  if (picture !== null) picture.colorSpace = NoColorSpace;
+  return picture;
 }
 
 // A lantern's paper, with the player's message written on it.

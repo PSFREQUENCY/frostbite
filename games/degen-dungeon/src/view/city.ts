@@ -1,8 +1,11 @@
 import {
+  AdditiveBlending,
   CapsuleGeometry,
   CylinderGeometry,
+  DoubleSide,
   Group,
   Mesh,
+  MeshBasicMaterial,
   MeshStandardMaterial,
   MeshToonMaterial,
   PlaneGeometry,
@@ -14,7 +17,9 @@ import { watcherAt } from "../rules/mystery.ts";
 import { beatOf } from "../rules/story.ts";
 import type { DayState } from "../rules/types.ts";
 import { buildBlocks } from "./blocks.ts";
-import { streets } from "./prints.ts";
+import { groundGrain, holoChart, streets } from "./prints.ts";
+import { skins } from "./glass.ts";
+import { buildMoonTower } from "./moon-tower.ts";
 import { toonSteps } from "./textures.ts";
 
 // Nakasato, built in code from the same numbers the rules walk on: the island and the sea, the buildings of every borough, Moon Tower
@@ -32,16 +37,8 @@ export interface City {
 }
 
 function landmarks(root: Group): void {
-  const glass = new MeshStandardMaterial({
-    color: "#1b2f47",
-    emissive: "#5beac6",
-    emissiveIntensity: 0.3,
-    metalness: 0.4,
-    roughness: 0.2,
-  });
-  // Moon Tower rises from ADOR's flat roof (14 metres up), so the mall's atrium below stays open.
-  const tower = new Mesh(new CylinderGeometry(6, 8.4, 136, 8), glass);
-  tower.name = "moon-tower";
+  // Moon Tower rises from ADOR's flat roof (14 metres up), so the mall's atrium below stays open (`moon-tower.ts`).
+  const tower = buildMoonTower();
   tower.position.set(210, 14.3 + 68, 150);
   const moon = new Mesh(
     new SphereGeometry(7, 16, 12),
@@ -52,10 +49,16 @@ function landmarks(root: Group): void {
     }),
   );
   moon.position.set(210, 156, 150);
-  const screens = new MeshStandardMaterial({
-    color: "#0b0d18",
-    emissive: "#22c55e",
-    emissiveIntensity: 0.9,
+  // Ticker Square's screens are holograms hanging in the air over the crossing: a price chart in light, seen through.
+  const chart = holoChart();
+  const screens = new MeshBasicMaterial({
+    blending: AdditiveBlending,
+    color: chart === null ? "#22c55e" : "#ffffff",
+    depthWrite: false,
+    map: chart,
+    opacity: 0.9,
+    side: DoubleSide,
+    transparent: true,
   });
   for (const [x, z, turn] of [
     [169, 168, 0],
@@ -100,12 +103,17 @@ export function buildCity(): City {
   const size = metres(island);
   const paving = streets();
   if (paving !== null) paving.repeat.set(3, 3);
+  // The grain, a metre and a half to a tile.
+  const grain = groundGrain();
+  if (grain !== null) grain.repeat.set(size / 1.5, size / 1.5);
   const ground = new Mesh(
     new PlaneGeometry(size, size),
-    new MeshToonMaterial({
+    new MeshStandardMaterial({
+      bumpMap: grain,
+      bumpScale: 0.5,
       color: "#ffffff",
-      gradientMap: toonSteps,
       map: paving,
+      roughness: 0.92,
     }),
   );
   ground.name = "ground";
@@ -116,8 +124,10 @@ export function buildCity(): City {
     new PlaneGeometry(size * 4, size * 4),
     new MeshStandardMaterial({
       color: "#0a2a44",
-      metalness: 0.2,
-      roughness: 0.3,
+      envMap: skins().sky,
+      envMapIntensity: 0.8,
+      metalness: 0.6,
+      roughness: 0.12,
     }),
   );
   sea.name = "sea";

@@ -17,7 +17,8 @@ import { venues, type Venue } from "../rules/venues.ts";
 import { painted } from "./boards.ts";
 import { buildLookout, frameFor } from "./frame.ts";
 import { box } from "./hash.ts";
-import { coreOf, cornerOf } from "./lots.ts";
+import { cornerOf } from "./lots.ts";
+import { towerOf } from "./tower-designs.ts";
 import { murals } from "./prints.ts";
 import { createProps, type Handle } from "./props.ts";
 import { toonSteps } from "./textures.ts";
@@ -229,31 +230,24 @@ export function buildVenues(): Venues {
     screens.setColorAt(index, new Color(tint(index)));
   });
   root.add(bodies, screens);
-  // A company's name on the crown of the tallest tower in most boroughs; a round tower gets a round crown.
+  // A company's name standing on the roof of the tallest tower in most boroughs, on a white plinth.
   for (const [borough, name] of Object.entries(crowns)) {
-    const core = [0, 3]
-      .map((corner) => coreOf(Number(borough), corner))
+    const tower = [0, 3]
+      .map((corner) => towerOf(Number(borough), corner))
       .find((found) => found !== null);
-    if (core === undefined || core === null) continue;
-    const [x0, x1, z0, z1] = core.box;
+    if (tower === undefined || tower === null) continue;
     const crown = new Mesh(
-      core.round
-        ? new CylinderGeometry(
-            (x1 - x0) / 2 + 0.3,
-            (x1 - x0) / 2 + 0.3,
-            1.2,
-            40,
-          )
-        : new BoxGeometry(x1 - x0 + 0.6, 1.2, z1 - z0 + 0.6),
+      new BoxGeometry(12, 1.2, 1.2),
       new MeshBasicMaterial({ color: "#fff1b8" }),
     );
-    crown.position.set((x0 + x1) / 2, core.height + 0.6, (z0 + z1) / 2);
+    crown.name = "crown";
+    crown.position.set(tower.x, tower.height + 0.6, tower.z);
     const sign = new Mesh(
       new BoxGeometry(14, 4, 0.4),
       painted(name, "#ffd166"),
     );
     sign.name = "crown-sign";
-    sign.position.set((x0 + x1) / 2, core.height + 3.6, z1 + 0.4);
+    sign.position.set(tower.x, tower.height + 3.2, tower.z + 0.4);
     root.add(crown, sign);
   }
   const lamp = new PointLight("#ffe2b0", 0, 30, 1.2);
