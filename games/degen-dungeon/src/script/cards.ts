@@ -4,7 +4,7 @@ export const playAt = "https://signet.frostfun.app/games/degen-dungeon";
 export const cardWords = {
   again: "Do it again",
   collect: "Collect",
-  copied: "Saved to your files.",
+  copied: "Saving. If nothing downloads, press and hold the card to save it.",
   game: "DEGEN DUNGEON 1",
   hold: "Press and hold the card to save or share it from here.",
   number: "Number",

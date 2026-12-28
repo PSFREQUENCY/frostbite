@@ -9,7 +9,7 @@ import { fileName, saveCard, shareCard } from "../src/page/card-pass.ts";
 import { createDealer } from "../src/page/deal.ts";
 import { emblems } from "../src/page/emblems.ts";
 import { kerbAt, kerbFacing, kerbside } from "../src/rules/kerbs.ts";
-import { boasts } from "../src/script/cards.ts";
+import { boasts, cardWords } from "../src/script/cards.ts";
 
 // A drawing surface that takes every call and keeps what was written.
 function fakePen(): { pen: CanvasRenderingContext2D; texts: string[] } {
@@ -183,7 +183,7 @@ describe("the share cards", () => {
     const before = stage.querySelector("img")?.alt;
     save?.click();
     expect(stage.querySelector(".deal-said")?.textContent).toBe(
-      "Saved to your files.",
+      cardWords.copied,
     );
     expect(stage.querySelector("img")?.alt).not.toBe(before);
     vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation((made) =>
