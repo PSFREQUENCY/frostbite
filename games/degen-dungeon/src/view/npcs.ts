@@ -10,7 +10,7 @@ import {
 import { questAt } from "../quest.ts";
 import { aboardFloor } from "../rules/constants.ts";
 import { isFrozen } from "../rules/freeze.ts";
-import { openTo, spots } from "../rules/places.ts";
+import { openTo, spots, type Spot } from "../rules/places.ts";
 import type { DayState } from "../rules/types.ts";
 import { buildActor, type Actor } from "./actor.ts";
 import { buildBody } from "./body.ts";
@@ -21,6 +21,7 @@ import { hillAt } from "./hill.ts";
 import { clerkLooks, placeLooks } from "./looks.ts";
 import { createRayView } from "./ray-view.ts";
 import { standAt } from "./stand.ts";
+import { createTownsfolk } from "./townsfolk.ts";
 import { buildWallet } from "./wallet.ts";
 
 // The people at the island's places, near the hero: every hero who could join stands at their recruit spot (the cast's own bodies, so a
@@ -57,6 +58,9 @@ const people = spots.filter(
       "dh-drop-3",
     ].includes(spot.id),
 );
+// Up on a floor (Haus De Savage, ADOR's gallery, a saucer's deck) they stand on it; on the street, on the ground.
+const groundOf = (spot: Spot, x: number, z: number): number =>
+  (spot.floor ?? 0) > 0 ? floorHeight(spot.floor ?? 0) : hillAt(x, z);
 // Over the head of everyone with something to say today, a speech bubble; over whoever the story wants next, a gold "!" instead.
 const cream = new MeshBasicMaterial({ color: "#f4f8ff" });
 const ink = new MeshBasicMaterial({ color: "#2a2f45" });
@@ -89,12 +93,24 @@ function buildBubbles(): Group {
   bubbles.position.y = 2.3;
   return bubbles;
 }
+// The places whose people are people (not a hero, a robot or a tux): drawn as real people near the hero (`townsfolk.ts`).
+const humans = new Set(
+  people
+    .filter(
+      (spot, index) =>
+        spot.kind !== "recruit" &&
+        (placeLooks[spot.id] ?? clerkLooks[index % clerkLooks.length])?.face ===
+          "person",
+    )
+    .map(({ id }) => id),
+);
 export function createPeople(
   scene: Scene,
   cast: readonly Actor[],
   forms: readonly Actor[],
 ) {
   const made = new Map<string, Actor>();
+  const folk = createTownsfolk(scene);
   const dash = createDashView(scene);
   const ray = createRayView(scene, forms);
   const wallet = buildWallet();
@@ -127,6 +143,7 @@ export function createPeople(
   return {
     hide(): void {
       for (const actor of made.values()) actor.root.visible = false;
+      folk.hide();
       dash.hide();
       ray.hide();
       wallet.show(null, 0);
@@ -136,6 +153,27 @@ export function createPeople(
       ray.show(state, at, seconds);
       wallet.show(state, seconds);
       const goal = questAt(state);
+      const claimed = folk.show(
+        people.flatMap((spot) => {
+          const { x, z } = standAt(spot);
+          return humans.has(spot.id) &&
+            openTo(spot, state) &&
+            !isFrozen(state, `person-${spot.id}`)
+            ? [
+                {
+                  id: spot.id,
+                  talking: state.talk === spot.id,
+                  x,
+                  y: groundOf(spot, x, z),
+                  z,
+                },
+              ]
+            : [];
+        }),
+        at,
+        seconds,
+        dt,
+      );
       people.forEach((spot, index) => {
         const { x, z } = standAt(spot);
         const near =
@@ -160,11 +198,10 @@ export function createPeople(
         const actor = someone(spot.id, index);
         actor.root.visible = true;
         // Up on a floor of Haus De Savage, they stand on it.
-        actor.root.position.set(
-          x,
-          (spot.floor ?? 0) > 0 ? floorHeight(spot.floor ?? 0) : hillAt(x, z),
-          z,
-        );
+        actor.root.position.set(x, groundOf(spot, x, z), z);
+        // A real person stands here near the hero: the simple figure gives way, its speech bubble stays.
+        for (const child of actor.root.children)
+          if (child.name !== "bubbles") child.visible = !claimed.has(spot.id);
         const bubbles = actor.root.getObjectByName("bubbles");
         const wanted =
           goal !== null && Math.hypot(goal.x - spot.x, goal.z - spot.z) < 60;

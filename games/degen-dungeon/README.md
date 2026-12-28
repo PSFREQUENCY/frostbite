@@ -78,12 +78,16 @@ of one hero. DUN is in-game credit only.
   of them, to be taken again.
 - **The saucers:** in the mania (day 3), a quarter of the way in, flying saucers come down over four street crossings with their beams
   on the ground, and more circle the sky; townspeople float up every beam, one after another. Stand still in a beam and you float up
-  too. Frost vision lights the clues: the glow sticks, the pizza, the magnet and the vacuum glow in columns of gold seen through walls,
-  and pulse on the map. Glow sticks from the hardware store and a pizza
-  make peace (standing, and frost vision); a bag of the Exchange's meme coin can be traded for three times what the market pays. Go up
-  with nothing to offer, or go quietly, and you pass out, see the moon go by, and wake in your own bed on the first morning of the story
-  again. The first peace or trade ends the alarm and that saucer flies home; the other three stay, and on every day after the mania
-  they come back as friends at the same hour (they never take you with nothing to offer, and you can ask to be set down). Each peace
+  too, up to the saucer's deck: each saucer is 26 metres across and big enough to walk in, a round deck under a glass dome with
+  consoles round its rim and small silver-green visitors who breathe, blink, wave and turn to look at you. Ahead stands the envoy (in
+  the alarm) or a visitor (after it), who asks what you bring; to the right the star stall sells a star map, a moon rock and zero-g gum
+  for DUN; to the left the beam-down pad sets you back on the street. Frost vision lights the clues: the glow sticks, the pizza, the
+  magnet and the vacuum glow in columns of gold seen through walls, and pulse on the map. Glow sticks from the hardware store and a
+  pizza make peace (standing, and frost vision); a bag of the Exchange's meme coin can be traded for three times what the market pays.
+  In the alarm, stand in a beam with nothing to offer, or go quietly, and you pass out, see the moon go by, and wake in your own bed on
+  the first morning of the story again. The first peace or trade ends the alarm and that saucer sets you down and flies home; the
+  other three stay, and on every day after the mania they come back as friends at the same hour (a friend takes you aboard even with
+  nothing to offer, to look round and shop). Each peace
   or trade is a beam-up, one a saucer a day, counted in your save: at thirteen the visitors leave you a saucer of your own on a lawn
   of the Old Floe. Fly it like the helicopter, only faster (R and F, or Climb and Drop, take it up and down). The backpack keeps the
   count, and each beam-up gets a cheer.
@@ -199,10 +203,17 @@ of one hero. DUN is in-game credit only.
   Hands, at the laundromat's machines, in the barber's chair, working out at the gym), each Silky pump has a car pulling in, filling up
   with its driver at the hose and pulling out, and every borough's middle streets have skaters rolling by and shoppers with their bags.
 - **People and things, not markers:** every place is someone to talk to or something to use. People who have something to say wear a
-  speech bubble, and the one the story wants next a turning gold "!". S's letters lie sealed on the pavement, scraps of paper and the
-  words scratched in the ice where they fell, the loot in its sack, the courier desks' parcels beside their dispatchers, and the Faucet,
-  the drop boxes, the hideout freezer, the dead locker, the humming basement's door, the Rebrand booth, the magnet and the vacuum stand
-  where they are, each with a small star turning over it (gold where the quest goes). The ride stands show their rides. Each story beat
+  speech bubble, and the one the story wants next a turning gold "!". Everything stands at the kerb, facing the street, in a place
+  that makes sense for it: S's letters in mailboxes, the street words on a bench, a lamp post's flyer and a takeout menu board, the
+  heroes' words in pillars of ice, the market stall's loot under its awning, MAXX's side door, Ms. Opal's yacht at the quay, the magnet
+  hanging from a building site's crane behind its hoarding, the vacuum on a Silky station's forecourt, and the Faucet, the drop boxes,
+  the hideout freezer, the dead locker, the humming basement's door and the Rebrand booth, each with a small star turning over it
+  (gold where the quest goes).
+- **Nakasato's townspeople, up close:** the clerks, hustlers and people at the island's talks nearest you are real people, modelled
+  with the 3D people kit: Ama (a shopkeeper with a big cloud of coils), Kojo (broad, bearded, in locs), Dayo (young, in a neon hoodie)
+  and Rosa (small, quick and silver-haired, the Rosa of ADOR's door). They turn to look you in the eye, wave as you come up, talk with
+  their lips while their talk is up, and, left alone, laugh, shrug, peek or yawn. Their walks and gestures are recordings of real
+  movement (see Ownership). Further off, the city's simple figures stand in for them. The ride stands show their rides. Each story beat
   has someone waiting with what it is about: the shiny frame's beat is an auction in the Meme Market, easels of gilt frames under an
   AUCTION sign; others get an arcade cabinet, a fuse box and a spool of wire, a miner's lamp by a carved rock, a couch, a club's door,
   a snow pile and a shovel, a notice board, a camera, crates and buckets, a rowboat and a rod, a bench, a pawn window or the
@@ -242,11 +253,24 @@ of one hero. DUN is in-game credit only.
   sit on its top: the camera turns to the whole city below and the picture clears for a screenshot.
 - **Badges:** every badge earned lands as a big medallion in the middle of the picture, struck in gold, silver, ice or iridescent metal
   with its own emblem, spinning with glitter and confetti, then flies up into the badge tray in the corner, which counts your
-  collection.
+  collection. Then its share card is held up, every time it is earned, the first time or again: the moment as the camera saw it, the
+  medallion, the hero's boast, the day, the DUN and how many times, the address to play at, and a number of its own in fine print (no
+  two copies alike; it says nothing about who you are). Share, Save, Collect (keep playing) or Do it again (chase it on a later day,
+  shown under the tray); the day stands still while the card is up. The frame may refuse sharing and saving; then press and hold the
+  card. The tray opens the badge book: every badge, how it is earned, how many times, and Do it again for each.
+- **Seven days:** a strip of seven pips over the picture shows the day you are on filling as its clock runs, the days lived and the
+  days ahead, and how many are left ("Day 3 of 7, 4 to go"). Every story day lived to its end (slept on, or played to nightfall) opens
+  the next, quests done or not; a day ended caught, frozen or given up is played again.
+- **Sound and voices:** pick the music from nine tunes on the sound panel, three each fun (Night City, Moon Party, Arcade Hop),
+  soothing (Lo-fi Loft, Chill Floe, Sunrise Pier) and intense (Tux Chase, Boss Rush, Rocket Fuel); the choice is kept. Everybody's
+  lines are spoken in the island's own funny babble, in a voice of their own (the visitors sound like aliens, Bit like a robot); the
+  words stay on the screen.
 
 Keys: arrows or WASD walk (up is the way the camera looks), Shift held runs, C crouches, Z crawls, Space jumps, E acts and gives the first
 answer, 1 to 5 pick an answer, X walks away, B or I opens the backpack, V is frost vision, G fires the freeze ray, R and F climb a wall
-or a letter, ride Haus De Savage's glass elevator a floor at a time or fly a helicopter up and down, Enter starts, P pauses. On a phone or tablet the picture fills the screen: press and hold the drawn stick's edge to walk that
+or a letter, ride Haus De Savage's glass elevator a floor at a time or fly a helicopter up and down, Enter starts, P pauses. A controller
+plays the same: the stick or the cross walks, A acts (Enter), B is no, X jumps, Y opens the backpack, the left shoulder runs, the right
+uses the power and Start pauses; over a card or the badge book the cross moves the highlight from button to button and A presses it. On a phone or tablet the picture fills the screen: press and hold the drawn stick's edge to walk that
 way (no slide needed), or put a thumb anywhere else on the left half and slide (the ring jumps under it and the way it slides steers,
 sixteen ways); a tap on the right acts, and round buttons under
 the right thumb act, jump, run, duck, crawl, see (frost vision, with its seconds), open the bag, fire the freeze ray while you hold it,
@@ -289,3 +313,8 @@ The bots pay the landlord before they go to bed, and leave any ride at the loft'
 ## Ownership
 
 The game's author owns it; the platform games team reviews every game before it is merged.
+
+The townspeople (`src/view/people/`, made by `art/people/` with `python3 art/people/build.py <name> --out src/view/people/data` and
+MakeHuman's data through MPFB) are shaped from MakeHuman's CC0 base mesh and targets; their movements are from the CMU Graphics Lab
+Motion Capture Database (free for research and commercial use; the recordings are not for resale). The code that draws them is adapted
+from the 3D people kit and Peaceful Savage's port of it. `assets/third-party-notices.txt` has the credits as they are owed.

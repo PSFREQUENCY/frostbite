@@ -1,0 +1,11 @@
+Degen Dungeon 1: what its townspeople are made of
+
+The townspeople's bodies, faces and expressions (src/view/people/data/*.json, made by art/people) are shaped from MakeHuman's
+base mesh, targets and expression units, by way of MPFB (github.com/makehumancommunity/mpfb2), which are CC0. Thank you.
+
+Their movements (src/view/people/data/moves.json) come from the CMU Graphics Lab Motion Capture Database, in Bruce Hahne's BVH
+conversion: "This data is free for use in research and commercial projects worldwide." The recordings themselves are not for resale.
+The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+
+The code that draws and moves them is adapted from the 3D people kit and from Peaceful Savage's port of it in this repository.
+three.js is MIT licensed.
