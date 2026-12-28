@@ -2,12 +2,12 @@ import { createGameClient } from "@frostbite/game-sdk/client";
 import { createPause } from "@frostbite/game-sdk/pause";
 import { type PlatformPlay, sendRun } from "@frostbite/game-sdk/play";
 import { createRunLoop } from "@frostbite/game-sdk/run-loop";
-import { byInput } from "@frostbite/game-sdk/touch";
 import { restartDelayMs } from "@frostbite/game-sdk/touch-start";
 
 import type { EffectName } from "./audio.ts";
 import { soundOf } from "./feedback.ts";
 import { guide } from "./guide.ts";
+import { actName } from "./in-hand.ts";
 import { attachButtons, noteFor, type Phase } from "./page/buttons.ts";
 import { createCardPanel } from "./page/card-panel.ts";
 import { createCardMaker } from "./page/cards.ts";
@@ -19,8 +19,7 @@ import { createKeeping } from "./page/keeping.ts";
 import { attachLooking } from "./page/looking.ts";
 import { createStageHands } from "./page/stage-hands.ts";
 import { createAside } from "./page/aside/aside.ts";
-import { attachKeyboard } from "./page/controls.ts";
-import { attachTouch } from "./page/thumb.ts";
+import { attachHands, heedHands } from "./page/attach.ts";
 import { handsOn, tapping } from "./page/hands.ts";
 import { element } from "./page/elements.ts";
 import { attachBadges } from "./page/badges.ts";
@@ -41,6 +40,7 @@ import { resultOf } from "./screen/result.ts";
 // what the platform is asked to remember. It saves nothing itself and asks nothing of the network. This only joins the modules.
 const client = createGameClient();
 const main = element("main", "main");
+heedHands(main);
 const status = element("status", "p");
 const note = element("note", "p");
 const badges = attachBadges(client);
@@ -66,7 +66,7 @@ const running = (): boolean => phase === "running" && current !== null;
 const shownState = (): PlayState => current?.state() ?? waiting;
 
 const select = createSelect();
-const overlay = createOverlay(() => byInput("E", "Tap"));
+const overlay = createOverlay(actName);
 const cards = createCardMaker();
 const cardPanel = createCardPanel({
   showCards: keeping.showCards,
@@ -121,6 +121,7 @@ const animate = (): void => {
   // Asked for first: whatever goes wrong in one frame, there is a next one.
   if ("requestAnimationFrame" in globalThis) requestAnimationFrame(animate);
   const time = now();
+  readController(time);
   const state = shownState();
   const apart = aside.frame({
     cards: cards.cards(),
@@ -163,7 +164,8 @@ const animate = (): void => {
   });
 };
 
-followPause(pause, element("pause", "button"), note, () => noteFor(phase));
+const resting = (): string => noteFor(phase, screen.flat());
+followPause(pause, element("pause", "button"), note, resting);
 pause.subscribe((paused) => void (main.dataset.paused = String(paused)));
 
 const loop = createRunLoop({
@@ -266,17 +268,19 @@ const hands = handsOn({
   turn,
 });
 
-attachKeyboard(show.wrap(hands, false));
 const buttons = attachButtons(hands);
-attachTouch(
-  main,
-  show.wrap(
+const readController = attachHands(main, {
+  after: () => phase === "ending",
+  grabs: looking.grabs,
+  keys: show.wrap(hands, false),
+  look: looking.push,
+  now,
+  playing: () => (running() ? !pause.paused() : phase === "ending"),
+  touch: show.wrap(
     tapping(hands, () => now() - offeredSince >= restartDelayMs),
     true,
   ),
-  now,
-  looking.grabs,
-);
+});
 
 async function connect(): Promise<void> {
   // The house and the family first: the page is not to say it is connected and then answer no key while it makes them.

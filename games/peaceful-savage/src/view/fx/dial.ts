@@ -64,8 +64,8 @@ void main() {
   }
   // Circuits from ring to ring, with a current in them.
   float ways = 12.0; float s = a * ways + 0.06 * step(0.55, r); float lane = edge_((fract(s) - 0.5) * r * 6.2832 / ways, 0.004) * step(0.2, r) * step(h1_(floor(s) + seed), 0.55);
-  light += second * lane * (0.16 + 1.5 * pow(0.5 + 0.5 * sin(r * 26.0 - t * 5.0 + floor(s) * 2.0), 10.0));
-  float sweep = fract(a - t * 0.11 + seed); light += first * pow(sweep, 9.0) * 0.32 * (1.0 - r);
+  light += second * lane * (0.16 + 1.5 * pow(max(0.0, 0.5 + 0.5 * sin(r * 26.0 - t * 5.0 + floor(s) * 2.0)), 10.0));
+  float sweep = fract(a - t * 0.11 + seed); light += first * pow(max(0.0, sweep), 9.0) * 0.32 * (1.0 - r);
   light += first * exp(-abs(open - r) * 26.0) * 0.8 * step(open, 0.995);
   light += second * 0.045 * (1.0 - r) + first * exp(-r * r * 60.0) * 0.5;
   gl_FragColor = vec4(light * bright * smoothstep(0.3, 1.0, vFar), 1.0);

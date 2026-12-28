@@ -105,7 +105,7 @@ const fragmentShader = /* glsl */ `
   varying float vShown;
   void main() {
     float facing = abs(dot(normalize(vNormal), normalize(vView)));
-    float rim = pow(1.0 - facing, 1.7);
+    float rim = pow(max(0.0, 1.0 - facing), 1.7);
     float alpha = (0.36 + rim * 0.64) * vShown;
     if (alpha < 0.004) discard;
     gl_FragColor = vec4(mix(uBody, uGold * 2.3, rim), alpha);

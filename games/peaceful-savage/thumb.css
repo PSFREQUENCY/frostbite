@@ -57,6 +57,36 @@
     display: none;
   }
 }
+/* With a controller in hand nothing is asked of the thumbs, and the picture has the room; paused, it is told there what its buttons do. */
+:root body main[data-hand="controller"] > .touch-buttons,
+:root body main[data-hand="controller"] .thumb-pad {
+  display: none;
+}
+@media (pointer: coarse) {
+  :root body main[data-hand="controller"][data-paused="true"] #note {
+    display: block;
+    max-block-size: none;
+  }
+}
+/* The button its highlight is on (`src/page/picker.ts`); the keyboard's own ring stands aside for it. */
+:root:has([data-picked="true"]) :focus-visible {
+  outline: none;
+}
+:root [data-picked="true"] {
+  outline: 0.2rem solid var(--cream);
+  outline-offset: 0.18rem;
+  box-shadow: 0 0 1.1rem 0.3rem rgb(255 199 74 / 0.85);
+}
+/* The two answers of a choice, by the names of its buttons, on a screen of any size. */
+main[data-hand="controller"] :is(#choice-0, #choice-1)::before {
+  content: attr(data-key);
+  display: grid;
+  inline-size: auto;
+  min-inline-size: 1.75rem;
+  box-sizing: border-box;
+  padding-inline: 0.45rem;
+  border-radius: 1rem;
+}
 @media (prefers-reduced-motion: reduce) {
   .thumb-pad[data-hint="true"] .thumb-knob {
     animation: none;

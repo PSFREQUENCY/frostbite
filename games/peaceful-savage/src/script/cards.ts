@@ -130,7 +130,7 @@ export const cardCopy = {
 } as const;
 
 const passed = "Shared. Thank you for passing the light on.";
-// The words round a card held up: each pair is for a keyboard and for a thumb, with the key to press in brackets.
+// The words round a card held up: each is for a keyboard and for a thumb (and, where the first would not do, for a controller), with the key to press in brackets.
 export const panelCopy = {
   blocked: [
     "Right-click the card, copy the picture, and paste it to a friend.",
@@ -142,6 +142,7 @@ export const panelCopy = {
   hint: [
     "Click the card to turn it over. Right-click it to copy or save it.",
     "Tap the card to turn it over. Press and hold it to share or save it.",
+    "The stick turns it over. Pick a button with [1] and [2], and press it with [Space]: Share, or Save.",
   ],
   play: ["[E] Keep playing", "Keep playing"],
   saved: [
@@ -153,7 +154,7 @@ export const panelCopy = {
   yours: "Your cards",
 } as const satisfies Record<
   string,
-  string | readonly [string, string] | ((left: number) => string)
+  string | readonly [string, string, string?] | ((left: number) => string)
 >;
 
 // Where to play it.

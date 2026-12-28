@@ -77,7 +77,7 @@ function skein(): Group {
 varying vec2 vAt; varying vec3 vN; uniform float savageClock;
 void main() {
   float run = fract(vAt.x * 3.0 - savageClock * 0.35 + vAt.y * 0.15);
-  float light = pow(1.0 - run, 7.0); float twist = 0.6 + 0.4 * sin(vAt.x * 900.0 + vAt.y * 12.6);
+  float light = pow(max(0.0, 1.0 - run), 7.0); float twist = 0.6 + 0.4 * sin(vAt.x * 900.0 + vAt.y * 12.6);
   vec3 gold = mix(vec3(0.52, 0.22, 0.05), vec3(1.0, 0.66, 0.2), twist) * (0.35 + 0.75 * max(0.0, dot(normalize(vN), normalize(vec3(-0.4, 0.7, 0.6)))));
   gl_FragColor = vec4(gold + vec3(1.5, 1.0, 0.42) * light, 1.0);
   #include <colorspace_fragment>

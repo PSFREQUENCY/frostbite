@@ -56,7 +56,7 @@ vec4 scales_(vec2 at) {
   for (int k = 1; k >= -1; k--) {
     float row = floor(at.y) + float(k); float over = 0.5 * mod(row, 2.0);
     vec2 off = vec2(fract(at.x + over) - 0.5, at.y - row);
-    float edge = 1.0 - pow(pow(abs(off.x) * 1.85, 1.45) + pow(abs(off.y) * 0.96, 1.45), 0.69);
+    float edge = 1.0 - pow(max(0.0, pow(abs(off.x) * 1.85, 1.45) + pow(abs(off.y) * 0.96, 1.45)), 0.69);
     if (edge > 0.0) { found = vec4(edge, off.x, floor(at.x + over), row); break; }
   }
   return found;
@@ -94,7 +94,7 @@ const making = (bent: boolean): Omit<Extra, "key" | "uniforms"> => ({
   diffuseColor.rgb = mix(grey_, shine_, gilt_) * mix(1.0, mix(0.32, 1.0, gap_), fine_ * body_) * mix(0.16, 1.0, vAbout.x * vAbout.x) * ${bent ? "1.0" : "(1.0 - 0.86 * about_)"};
   if (vFar / spineLong < goneAt && hash_(floor(vRest * 90.0)) > (vFar / spineLong - goneAt) * 14.0 + 1.0) discard;`,
   glow: `
-  float rim_ = pow(1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0), 2.2);
+  float rim_ = pow(max(0.0, 1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0)), 2.2);
   totalEmissiveRadiance += (1.0 - body_) * seenBy * vec3(0.62, 0.56, 1.1) * (0.1 + 0.9 * rim_) * (0.7 + 0.3 * sin(savageClock * 2.2 + whose_ * 20.0));
   totalEmissiveRadiance += gilt_ * vec3(1.0, 0.62, 0.16) * (0.02 + 0.34 * rim_ + 0.03 * (1.0 - body_));
   float edge_ = abs(vFar / spineLong - goldAt); totalEmissiveRadiance += vec3(1.6, 1.0, 0.35) * smoothstep(0.012, 0.0, edge_) * step(0.001, goldAt);`,

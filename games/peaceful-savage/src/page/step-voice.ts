@@ -1,5 +1,4 @@
-import { byInput } from "@frostbite/game-sdk/touch";
-
+import { byHand, inHand } from "../in-hand.ts";
 import type { EffectName } from "../audio.ts";
 import type { PlayState } from "../rules/types.ts";
 import { stepSaying } from "./coach/steps.ts";
@@ -31,7 +30,7 @@ export function createStepVoice(
         shown = "";
         return;
       }
-      const key = `${lead}${String(state.moment?.since ?? 0)}${next.key}`;
+      const key = `${lead}${String(state.moment?.since ?? 0)}${next.key}${inHand()?.E ?? ""}`;
       if (key === shown) return;
       if (shown === "") {
         panel.dataset.who = lead;
@@ -40,7 +39,7 @@ export function createStepVoice(
       }
       shown = key;
       const { line } = next;
-      const text = byInput(line.words, line.touch ?? line.words);
+      const text = byHand(line.words, line.touch ?? line.words);
       writeWithCaps(hint, text);
       heard.textContent = `${names[lead]}: ${plainOf(text)}`;
       sfx(`${lead}${line.mood === "open" ? "B" : "A"}`);

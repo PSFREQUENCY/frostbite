@@ -88,7 +88,7 @@ float night_(vec2 at) {
   float turn = (n + m) * 6.28; q = mat2(cos(turn), -sin(turn), sin(turn), cos(turn)) * q;
   float w = fwidth(at.x) * 2.0 + 0.004;
   if (c.x + c.y == 1.0) return smoothstep(w, -w, length(q) - 0.17) * smoothstep(-w, w, length(q - vec2(0.075, 0.03)) - 0.145);
-  float a = atan(q.y, q.x); float s = 0.075 + 0.1 * pow(0.5 + 0.5 * cos(a * 5.0), 1.6);
+  float a = atan(q.y, q.x); float s = 0.075 + 0.1 * pow(max(0.0, 0.5 + 0.5 * cos(a * 5.0)), 1.6);
   return smoothstep(w, -w, length(q) - s);
 }`,
   surface: "normal = bent_(normal, high_ * 0.00012 * fine_, 1.0);",
@@ -114,7 +114,7 @@ const satin = (border: boolean) => ({
   glow: `
   {
     float lean_ = 1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0);
-    totalEmissiveRadiance += diffuseColor.rgb * (0.03 + 0.3 * pow(lean_, 2.0)) + diffuseColor.rgb / (max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)) + 0.02) * pow(lean_, 4.5) * 0.066 + trim * gold_ * 0.08;
+    totalEmissiveRadiance += diffuseColor.rgb * (0.03 + 0.3 * pow(max(0.0, lean_), 2.0)) + diffuseColor.rgb / (max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)) + 0.02) * pow(max(0.0, lean_), 4.5) * 0.066 + trim * gold_ * 0.08;
   }`,
   head: "uniform vec3 trim;",
   rough: 0.5,

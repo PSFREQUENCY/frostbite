@@ -1,12 +1,13 @@
+import { byHand } from "../in-hand.ts";
 import {
   bestLine,
   resultWeight,
   type ResultCard,
 } from "@frostbite/game-sdk/guide";
-import { byInput } from "@frostbite/game-sdk/touch";
 
 import { gradeOf } from "../card/grade.ts";
 import { heroIds } from "../rules/constants.ts";
+import { plainOf } from "../page/keycaps.ts";
 import { family } from "../rules/state.ts";
 import type { PlayState } from "../rules/types.ts";
 
@@ -61,7 +62,13 @@ export function resultOf(
       },
       {
         colour: colours.line,
-        text: byInput("ENTER TO GO AGAIN", "TAP TO GO AGAIN"),
+        text: plainOf(
+          byHand(
+            "ENTER TO GO AGAIN",
+            "TAP TO GO AGAIN",
+            "PRESS [Enter] TO GO AGAIN",
+          ),
+        ).toUpperCase(),
         weight: resultWeight.prompt,
       },
     ],

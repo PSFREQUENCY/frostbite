@@ -25,11 +25,11 @@ vec3 nebula_(vec3 p, float t) {
   float c = cloud_(p * 1.25 + vec3(23.0, t * 0.02, 0.0));
   vec3 sky = mix(vec3(0.09, 0.025, 0.42), vec3(0.66, 0.07, 0.48), smoothstep(0.42, 0.66, a));
   sky = mix(sky, vec3(0.03, 0.34, 0.86), smoothstep(0.47, 0.7, b));
-  sky += vec3(1.0, 0.4, 0.14) * pow(smoothstep(0.5, 0.78, c), 2.0) * 0.55;
+  sky += vec3(1.0, 0.4, 0.14) * pow(max(0.0, smoothstep(0.5, 0.78, c)), 2.0) * 0.55;
   // The arm of the galaxy: a bright band leaning across.
   float arm = dot(p, normalize(vec3(-0.35, 0.86, 0.36))) - 0.16 + 0.22 * (a - 0.5);
   float band = exp(-arm * arm * 13.0);
-  return sky * (0.16 + 1.5 * pow(smoothstep(0.28, 0.75, a * 0.6 + b * 0.5), 2.0) + 0.75 * band) + vec3(0.95, 0.75, 0.9) * band * band * 0.12;
+  return sky * (0.16 + 1.5 * pow(max(0.0, smoothstep(0.28, 0.75, a * 0.6 + b * 0.5)), 2.0) + 0.75 * band) + vec3(0.95, 0.75, 0.9) * band * band * 0.12;
 }`;
 
 const starField = `
@@ -162,7 +162,7 @@ void main() {
       },
       vertexShader: `attribute vec2 own; attribute vec3 tint; uniform float savageClock; uniform float size; uniform float tall; varying vec3 vTint; varying float vBright;
 void main() {
-  vTint = tint; vBright = 0.3 + 0.45 * pow(0.5 + 0.5 * sin(savageClock * (0.7 + own.x * 2.2) + own.x * 60.0), 2.0);
+  vTint = tint; vBright = 0.3 + 0.45 * pow(max(0.0, 0.5 + 0.5 * sin(savageClock * (0.7 + own.x * 2.2) + own.x * 60.0)), 2.0);
   vec4 at = modelViewMatrix * vec4(position, 1.0);
   gl_Position = projectionMatrix * at;
   gl_PointSize = clamp(size * own.y * projectionMatrix[1][1] * tall / max(0.1, -at.z), 1.0, 0.1 * tall);

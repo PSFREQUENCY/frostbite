@@ -40,10 +40,10 @@ void main() {
   vec2 q = vec2(vAt.x * shape, vAt.y);
   float far = length(q - middle * vec2(shape, 1.0) - vec2(0.0, 0.05));
   float drift = smoke(q * 2.2 + vec2(savageClock * 0.05, -savageClock * 0.03)) * 0.6 + smoke(q * 5.0 - savageClock * 0.06) * 0.4;
-  float shaft = pow(smoke(vec2((q.x * 0.82 + q.y * 0.57) * 5.0 + 3.0, savageClock * 0.08)), 3.0) * smoothstep(-1.1, 1.0, q.y);
+  float shaft = pow(max(0.0, smoke(vec2((q.x * 0.82 + q.y * 0.57) * 5.0 + 3.0, savageClock * 0.08))), 3.0) * smoothstep(-1.1, 1.0, q.y);
   vec3 dark = mix(vec3(0.012, 0.006, 0.030), vec3(0.044, 0.024, 0.100), vAt.y * 0.5 + 0.5);
   vec3 lit = dark + glow * exp(-far * far * 2.6) * (0.11 + 0.12 * drift) + vec3(1.0, 0.76, 0.42) * shaft * 0.09;
-  vec3 open = mix(sky * 1.5, sky * 0.5, smoothstep(-0.5, 1.0, vAt.y)) * (0.85 + 0.3 * drift) + vec3(1.0, 0.62, 0.36) * exp(-pow(vAt.y + 0.35, 2.0) * 9.0) * 0.16;
+  vec3 open = mix(sky * 1.5, sky * 0.5, smoothstep(-0.5, 1.0, vAt.y)) * (0.85 + 0.3 * drift) + vec3(1.0, 0.62, 0.36) * exp(-pow(abs(vAt.y + 0.35), 2.0) * 9.0) * 0.16;
   float star = step(0.9975, bit(floor(q * 130.0))) * smoothstep(-0.1, 0.5, vAt.y) * (0.5 + 0.5 * sin(savageClock * 2.0 + q.x * 90.0));
   lit = mix(lit, open + star, day);
   gl_FragColor = vec4(lit * (1.0 - 0.45 * smoothstep(0.8, 2.0, length(q))), 1.0);

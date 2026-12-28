@@ -43,13 +43,13 @@ function made(seed: number): Shock {
       fragmentShader: `varying vec2 vAt; uniform float age; uniform float savageClock;
 ${crackle}
 void main() {
-  float r = length(vAt); float a = atan(vAt.y, vAt.x); float go = 1.0 - pow(1.0 - clamp(age, 0.0, 1.0), 2.6);
+  float r = length(vAt); float a = atan(vAt.y, vAt.x); float go = 1.0 - pow(max(0.0, 1.0 - clamp(age, 0.0, 1.0)), 2.6);
   float rough = (n2_(vec2(a * 9.0, savageClock * 9.0)) - 0.5) * 0.05; float d = r - go * 0.93 - rough;
   float edge = exp(-abs(d) * 46.0) + exp(-max(0.0, -d) * 7.0) * step(d, 0.0) * 0.28;
   float petals = abs(sin(a * 6.0 + go * 2.0)); float flower = smoothstep(0.02, 0.0, abs(r - go * 0.8 * (0.45 + 0.55 * petals)) - 0.004);
   float inner = smoothstep(0.016, 0.0, abs(r - go * 0.55) - 0.002) + smoothstep(0.012, 0.0, abs(r - go * 0.38) - 0.002) * step(0.4, fract(a * 3.0 + savageClock));
   vec3 tint = mix(vec3(1.0, 0.66, 0.18), vec3(0.98, 0.35, 0.75), smoothstep(0.1, 0.6, age)); tint = mix(tint, vec3(0.25, 0.65, 1.0), smoothstep(0.5, 1.0, age) * r);
-  gl_FragColor = vec4((tint * edge + vec3(1.0, 0.86, 0.5) * (flower * 0.55 + inner * 0.35)) * pow(1.0 - clamp(age, 0.0, 1.0), 1.3), 1.0);
+  gl_FragColor = vec4((tint * edge + vec3(1.0, 0.86, 0.5) * (flower * 0.55 + inner * 0.35)) * pow(max(0.0, 1.0 - clamp(age, 0.0, 1.0)), 1.3), 1.0);
   #include <colorspace_fragment>
 }`,
       transparent: true,

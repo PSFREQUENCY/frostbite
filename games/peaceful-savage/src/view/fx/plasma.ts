@@ -29,9 +29,9 @@ void main() {
     float a = sin(q.x + 1.7 * sin(q.y * 1.3 + t * 0.7)) + cos(q.z * 1.4 + 1.4 * sin(q.x * 1.1)) * 0.7;
     storm += pow(clamp(1.0 - abs(a) * 1.5, 0.0, 1.0), 7.0) * (0.9 - f * 0.22);
   }
-  float beat = 0.7 + 0.3 * sin(t * 3.1); float heart = pow(facing, 7.0) * beat;
+  float beat = 0.7 + 0.3 * sin(t * 3.1); float heart = pow(max(0.0, facing), 7.0) * beat;
   vec3 oil = 0.55 + 0.45 * cos(vec3(0.0, 2.1, 4.2) + (1.0 - facing) * 7.0 + t * 0.4);
-  vec3 light = mix(cool, warm, 0.5 + 0.5 * sin(t * 0.5 + p.y * 2.0)) * (storm * 1.25 + 0.10) + vec3(1.0) * heart * 0.9 + oil * cool * pow(1.0 - facing, 2.2) * 1.1;
+  vec3 light = mix(cool, warm, 0.5 + 0.5 * sin(t * 0.5 + p.y * 2.0)) * (storm * 1.25 + 0.10) + vec3(1.0) * heart * 0.9 + oil * cool * pow(max(0.0, 1.0 - facing), 2.2) * 1.1;
   gl_FragColor = vec4(light * smoothstep(0.25, 0.9, length(vEye)), 1.0);
   #include <colorspace_fragment>
 }`,

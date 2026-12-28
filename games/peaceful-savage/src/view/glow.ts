@@ -10,6 +10,8 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 
+import { createMend } from "./mend.ts";
+
 export interface Picture {
   readonly camera: PerspectiveCamera;
   readonly scene: Scene;
@@ -25,7 +27,7 @@ export interface Glow {
   unseen(other?: Picture): void;
 }
 
-// The bloom: the scene drawn, its brightest parts blurred back over it, then tone mapped. Null where it cannot be made.
+// The bloom: the scene drawn, any broken point of it mended, its brightest parts blurred back over it, then tone mapped. Null where it cannot be made.
 export function glowFor(
   renderer: WebGLRenderer,
   scene: Scene,
@@ -36,6 +38,8 @@ export function glowFor(
     const bloom = new UnrealBloomPass(new Vector2(640, 360), 0.38, 0.4, 1.0);
     const drawing = new RenderPass(scene, camera);
     composer.addPass(drawing);
+    // Before the glow, or one broken point blacks out the whole screen.
+    composer.addPass(createMend());
     composer.addPass(bloom);
     composer.addPass(new OutputPass());
     const render = (other?: Picture): void => {

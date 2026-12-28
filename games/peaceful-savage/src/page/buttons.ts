@@ -1,7 +1,7 @@
-import { byInput } from "@frostbite/game-sdk/touch";
-
+import { byHand } from "../in-hand.ts";
 import type { Hands } from "./controls.ts";
 import { element } from "./elements.ts";
+import { plainOf } from "./keycaps.ts";
 
 // The buttons under the screen, for a mouse and for a keyboard's Tab: Start (Go again after a run), Pause, Previous and Next to choose who
 // leads, Act (held, it breathes in), Jump, Vision, End run (which sends the run as it stands) and Cards (the run's share cards). None of them
@@ -82,12 +82,18 @@ export const flatNote =
 export function noteFor(phase: Phase, flat = false): string {
   if (phase === "over" || phase === "ending") return "";
   if (phase === "running")
-    return byInput(
-      "Arrows walk, Shift runs, Space jumps, H hugs. E acts, and held, breathes in. Q opens vision.",
-      "Drag to walk and further to run. Tap to act or sit, and hold to breathe in.",
+    return plainOf(
+      byHand(
+        "Arrows walk, Shift runs, Space jumps, H hugs. E acts, and held, breathes in. Q opens vision.",
+        "Drag to walk and further to run. Tap to act or sit, and hold to breathe in.",
+        "The stick walks, [Shift] runs, [Space] jumps, [H] hugs and [E] acts, or breathes in while it is held. Press [Q] for vision.",
+      ),
     );
-  return `${byInput(
-    "Left and right choose who leads, and Enter starts.",
-    "Swipe to choose who leads, and tap to start.",
+  return `${plainOf(
+    byHand(
+      "Left and right choose who leads, and Enter starts. A controller or a joystick works too.",
+      "Swipe to choose who leads, and tap to start.",
+      "The stick chooses who leads, and [Space] starts. Go to any other button with [1] and [2].",
+    ),
   )}${flat ? flatNote : ""}`;
 }

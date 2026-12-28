@@ -68,6 +68,7 @@ export function createPack(doing: {
   };
   for (const kind of [
     "focusin",
+    "picked",
     "pointerdown",
     "pointermove",
     "touchmove",

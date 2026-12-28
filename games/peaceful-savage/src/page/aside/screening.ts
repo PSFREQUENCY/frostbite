@@ -1,5 +1,4 @@
-import { byInput } from "@frostbite/game-sdk/touch";
-
+import { byHand } from "../../in-hand.ts";
 import type { EffectName } from "../../audio.ts";
 import {
   aloneLines,
@@ -104,7 +103,7 @@ export function createScreening(sfx: (effect: EffectName) => void): Screening {
       const brief = next.kind === "film" && next.film.id === "grow";
       box.dataset.brief = String(brief);
       box.hidden = false;
-      writeWithCaps(skip, brief ? "" : byInput(...filmWords.skip));
+      writeWithCaps(skip, brief ? "" : byHand(...filmWords.skip));
     },
   };
 }

@@ -15,7 +15,7 @@ export interface Lit {
 const under = `
   {
     float lean_ = 1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0);
-    totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.42, 0.26) * (0.045 + 0.2 * pow(lean_, 2.4));
+    totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.42, 0.26) * (0.045 + 0.2 * pow(max(0.0, lean_), 2.4));
   }`;
 
 const sheen = {

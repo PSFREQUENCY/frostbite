@@ -233,6 +233,13 @@ this side of every wall on each frame of its way, however far the player tips it
   corner jump (in a moment, act), open vision, practise the skill most worth practising, and open the backpack (Pack). They are out of
   sight (keeping their places) until a run starts, except Pack while there are share cards in it; before a run only the two sound switches
   show, and pause comes with the run.
+- **Controllers and joysticks.** Any pad a browser knows, an older one, or a joystick with a trigger and a hat (`src/page/controller.ts`). By
+  an Xbox controller's names: the left stick or the cross chooses who leads and walks, LB held runs, X acts (held, it breathes in), A jumps
+  and lands a beat, B hugs, Y opens vision, RB practises what is most worth it, LB and RB answer a choice, the right stick turns the camera and
+  LT and RT take it farther and nearer, View opens the backpack, Start pauses. On a joystick the trigger acts, and the buttons are said by
+  their numbers. Everything the family says, the prompt and every card name the buttons of the one in hand (`src/in-hand.ts`,
+  `src/page/pads.ts`), until a key or a finger is used again. Over a card, a find or the backpack, before and after a run, and in a pause, LB and RB carry
+  a highlight from button to button and A presses it (`src/page/picker.ts`), for a controller has no pointer; it lands on nothing a player cannot see.
 
 The family found walks close at the lead's sides, not in single file (on the lead's own path through a doorway), and the camera rises
 and pulls back a little for each of them, so nobody stands between it and the lead.
@@ -276,6 +283,8 @@ and pulls back a little for each of them, so nobody stands between it and the le
   `operator.ts`. Where the camera stands is `shots.ts` and
   `two-shot.ts`; what shows the way, `nudge.ts`, `compass.ts` and `guiding.ts`; what glows as the lead comes near, `beacons.ts`. The place that
   answers is `living.ts` (`world/fire.ts`, `loose.ts`, `toys.ts`, `curtain.ts`, `larder.ts`, `swinging.ts`, `litter.ts`, `flutter.ts`, and `fx/rubble.ts`, `air.ts`, `flame.ts`, `prints.ts`).
+  The glow is `glow.ts`, and before it `mend.ts` mends any point of the picture that is no number, or too bright to be one: on some phones a
+  single one was spread by the glow into a black screen. (A test reads every shader for a power of something under nothing, which makes them.)
   Where a machine cannot keep up, `pace.ts` asks less of it a step at a time: fewer pixels, shadows drawn less often. Still parts of one stuff are joined into one
   (`world/fuse.ts`), so there is less to draw. The world and the family are made a part at a time
   (`assemble.ts`), all of it before the page joins the platform, so that once it says it is connected it answers every key. With no graphics card (the picture drawn in

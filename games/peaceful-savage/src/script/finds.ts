@@ -157,6 +157,7 @@ export const examineWords = {
   hint: [
     "Drag or use the arrows to turn it. Scroll to look closer.",
     "Drag to turn it. Pinch to look closer.",
+    "The stick turns it, [+] looks closer and [-] farther. Pick a button with [1] and [2], and press it with [Space].",
   ],
   next: "The next one",
   previous: "The one before",

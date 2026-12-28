@@ -1,5 +1,4 @@
-import { byInput } from "@frostbite/game-sdk/touch";
-
+import { byHand } from "../../in-hand.ts";
 import type { EffectName } from "../../audio.ts";
 import { deckWords, promptCards } from "../../script/deck.ts";
 import {
@@ -14,7 +13,7 @@ import {
 } from "../../script/finds.ts";
 import type { CloseUp } from "../../view/close-up/close-up.ts";
 import { element } from "../elements.ts";
-import { writeWithCaps } from "../keycaps.ts";
+import { plainOf, writeWithCaps } from "../keycaps.ts";
 import { createTurner } from "./turner.ts";
 
 // Holding a thing up close: turned by a drag or the arrows, looked at nearer, and put away again (into the backpack, or back where it was).
@@ -96,14 +95,14 @@ export function createExaminer(
     words.name.textContent = said.name;
     words.does.textContent = said.does;
     words.look.textContent = said.look;
-    hint.textContent = byInput(...examineWords.hint);
+    hint.textContent = plainOf(byHand(...examineWords.hint));
     writeWithCaps(
       stash,
       prompt !== null
-        ? byInput(deckWords.pass, deckWords.tapPass)
+        ? byHand(deckWords.pass, deckWords.tapPass)
         : isPhoto(thing)
           ? examineWords.back
-          : byInput(...examineWords.stash),
+          : byHand(...examineWords.stash),
     );
     more.hidden = true;
     also.hidden = true;

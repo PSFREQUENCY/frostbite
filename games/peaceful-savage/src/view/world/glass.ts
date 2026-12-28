@@ -47,7 +47,7 @@ const rippling = {
       vec4 base = texture2DProj(tDiffuse, at);
       // Looked at along its face it shows the sky and the trees; looked down into, its own dark depth, with pebbles near the bank.
       float down = clamp(normalize(vToEye).z, 0.0, 1.0);
-      float shows = 0.12 + 0.88 * pow(1.0 - down, 2.2);
+      float shows = 0.12 + 0.88 * pow(max(0.0, 1.0 - down), 2.2);
       vec2 bed = vAt * 13.0 + push * 40.0;
       vec2 cell = floor(bed);
       float pebble = smoothstep(0.5, 0.2, length(fract(bed) - 0.5 + 0.2 * sin(cell.yx * 7.0)));

@@ -124,7 +124,7 @@ export function createArrows(): Arrows {
       depthWrite: false,
       fragmentShader: `varying float vPlace; varying vec2 vIn; varying float vEdge; uniform vec3 tint; uniform float savageClock; uniform float seen;
 void main() {
-  float wave = pow(0.5 + 0.5 * cos(vPlace * 1.5 - savageClock * 4.6), 2.0);
+  float wave = pow(max(0.0, 0.5 + 0.5 * cos(vPlace * 1.5 - savageClock * 4.6)), 2.0);
   float ruled = 0.86 + 0.14 * sin(vIn.y * 160.0 - savageClock * 7.0);
   vec3 light = mix(tint, vec3(1.0, 0.92, 0.66), wave * 0.75) * (0.8 + 0.5 * wave) * ruled;
   // Gold in the middle, dark violet at its edge, so it reads on pale stone as well as on grass.

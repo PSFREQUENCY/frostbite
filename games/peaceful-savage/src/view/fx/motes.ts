@@ -29,9 +29,9 @@ export interface MoteLook {
 }
 
 const flows = {
-  burst: `float go = through; float ease_ = 1.0 - pow(1.0 - go, 3.0);
+  burst: `float go = through; float ease_ = 1.0 - pow(max(0.0, 1.0 - go), 3.0);
   vec3 out_ = normalize(vec3(cos(own.x * 6.2832), own.y * 1.6 - 0.35, sin(own.x * 6.2832)));
-  at = out_ * wide * (0.25 + own.z) * ease_; at.y += high * ease_ * 0.4 - go * go * 0.6 * own.z; life = pow(1.0 - go, 1.4);`,
+  at = out_ * wide * (0.25 + own.z) * ease_; at.y += high * ease_ * 0.4 - go * go * 0.6 * own.z; life = pow(max(0.0, 1.0 - go), 1.4);`,
   orbit: `float a = own.x * 6.2832 + t * (0.3 + 0.5 * own.z) * (own.y > 0.5 ? 1.0 : -1.0); float lean = (own.y - 0.5) * 2.4;
   float r = wide * (0.7 + 0.45 * own.z); at = vec3(cos(a) * r, sin(a) * r * sin(lean) + high * 0.5, sin(a) * r * cos(lean)); life = 0.8;`,
   rise: `float go = fract(own.y + t * (0.05 + 0.09 * own.z)); float a = own.x * 6.2832 + go * 5.5 + t * 0.35;
@@ -79,7 +79,7 @@ void main() {
 void main() {
   vec3 own = position; float t = savageClock; vec3 at = vec3(0.0); float life = 1.0;
   ${flows[look.flow]}
-  float wink = 0.35 + 0.65 * pow(0.5 + 0.5 * sin(t * (2.0 + own.x * 5.0) + own.y * 60.0), 3.0);
+  float wink = 0.35 + 0.65 * pow(max(0.0, 0.5 + 0.5 * sin(t * (2.0 + own.x * 5.0) + own.y * 60.0)), 3.0);
   vTint = tint; vBright = life * wink;
   vec4 eye = modelViewMatrix * vec4(at, 1.0);
   gl_Position = projectionMatrix * eye;

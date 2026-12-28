@@ -52,6 +52,27 @@ describe("the camera in the player's hand", () => {
     expect(looking.frame(40_000, false)).toMatchObject({ over: 0, round: 0 });
   });
 
+  it("turns the way a controller's other stick is pushed, and nearer with its trigger", () => {
+    loadPage();
+    let active = true;
+    const looking = attachLooking(byId("screen"), () => active);
+    looking.frame(0, false);
+    looking.push({ x: 1, y: 0.5 }, 0);
+    const turned = looking.frame(100, true);
+    expect(turned.held).toBe(true);
+    // To the right, as C turns it, and up, so the camera comes down.
+    expect(turned.round).toBeCloseTo(-0.24);
+    expect(turned.over).toBeLessThan(0);
+    looking.push({ x: 0, y: 0 }, 1);
+    expect(looking.frame(200, true)).toMatchObject({ held: false });
+    expect(looking.frame(300, true).near).toBeLessThan(0.8);
+    // It is left where it is put, and is nobody's once the run is over.
+    expect(looking.frame(400, true).round).toBeCloseTo(-0.24);
+    active = false;
+    looking.push({ x: 1, y: 0 }, 1);
+    expect(looking.frame(500, false).round).toBe(0);
+  });
+
   it("comes nearer with the wheel, and turns with Z and C", () => {
     loadPage();
     const screen = byId("screen");

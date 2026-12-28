@@ -1,5 +1,4 @@
-import { byInput } from "@frostbite/game-sdk/touch";
-
+import { byHand } from "../in-hand.ts";
 import { markOf } from "../card/facts.ts";
 import { registered } from "../card/fine-print.ts";
 import { compose, type Shape, sizes } from "../card/shapes.ts";
@@ -8,7 +7,7 @@ import type { Card } from "./cards.ts";
 import { passOn } from "./card-pass.ts";
 import { element } from "./elements.ts";
 import { holdCard } from "./card-hold.ts";
-import { writeWithCaps } from "./keycaps.ts";
+import { plainOf, writeWithCaps } from "./keycaps.ts";
 import { createRegistrar } from "./registrar.ts";
 
 // A share card held up over the game: one just won, which whirls in by itself (`dealing.ts`), or the run's cards, one by one, from the
@@ -49,9 +48,12 @@ export interface PanelParts {
 export const armedMs = 900;
 export const hopMs = 2_000;
 
-// The words for a keyboard, or for a thumb.
-const said = ([keys, thumb]: readonly [string, string]): string =>
-  byInput(keys, thumb);
+// The words for a keyboard, for a thumb, or for a controller.
+const said = ([keys, thumb, held]: readonly [
+  string,
+  string,
+  string?,
+]): string => byHand(keys, thumb, held);
 const shapeOf = (name: string | undefined): Shape =>
   name === "square" || name === "story" ? name : "card";
 
@@ -92,7 +94,7 @@ export function createCardPanel({
   let named = "";
 
   const say = (words: string, byHand = false): void => {
-    hint.textContent = words;
+    hint.textContent = plainOf(words);
     root.dataset.byhand = String(byHand);
   };
   const show = (): void => {

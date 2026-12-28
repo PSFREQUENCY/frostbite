@@ -1,5 +1,4 @@
-import { byInput } from "@frostbite/game-sdk/touch";
-
+import { byHand } from "../in-hand.ts";
 import type { EffectName } from "../audio.ts";
 import type { HeroId } from "../rules/constants.ts";
 import type { PlayState } from "../rules/types.ts";
@@ -93,8 +92,8 @@ export function createSpeech(
     const who = speakerOf(line.who, lead, sparky);
     const text =
       line.own?.who === lead
-        ? line.own.words
-        : byInput(line.words, line.touch ?? line.words);
+        ? byHand(line.own.words, line.own.words)
+        : byHand(line.words, line.touch ?? line.words);
     const plain = plainOf(text);
     const { length } = plain;
     now = { key, length, light, mood: line.mood, plain, saying, text, who };

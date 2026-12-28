@@ -1,11 +1,16 @@
 import type { Turned } from "../view/camera.ts";
 
 // The camera in the player's hand: a drag with the mouse (or a finger on the right of a touch screen) swings it round whoever they play and
-// up and down, the wheel or a pinch brings it nearer, and Z and C turn it from the keyboard. It stays where it is put. Only once they have let
+// up and down, the wheel or a pinch brings it nearer, and Z and C turn it from the keyboard; a controller's other stick and its triggers do the same. It stays where it is put. Only once they have let
 // go and walked on for a while does it drift round behind them again. It changes what is seen, never what happens.
 export interface Looking {
   // Whether a pointer that has just gone down is for looking round with.
   readonly grabs: (event: PointerEvent) => boolean;
+  // A controller's other stick (right and up, 0 at rest), and how hard its triggers are pulled: nearer, up to 1, or farther, down to -1.
+  readonly push: (
+    stick: { readonly x: number; readonly y: number },
+    nearer: number,
+  ) => void;
   // Where the camera has been turned to, a frame later; `walking` is whether the lead walks.
   readonly frame: (time: number, walking: boolean) => Turned;
 }
@@ -34,6 +39,8 @@ export function attachLooking(
   let moved = Number.NEGATIVE_INFINITY;
   let last = 0;
   const keys = new Set<string>();
+  let stick = { x: 0, y: 0 };
+  let nearer = 0;
   const grabs = (event: PointerEvent): boolean => {
     if (event.pointerType === "mouse") return true;
     const box = screen.getBoundingClientRect();
@@ -100,7 +107,15 @@ export function attachLooking(
           ((keys.has("KeyZ") ? 1 : 0) - (keys.has("KeyC") ? 1 : 0)) * dt * 2.2;
         moved = time;
       }
-      const held = pointer !== null || keys.size > 0;
+      const pushed = active() && (stick.x !== 0 || stick.y !== 0);
+      if (pushed) {
+        round -= stick.x * dt * 2.4;
+        over = between(over - stick.y * dt * 1.1, lowest, highest);
+        moved = time;
+      }
+      if (active())
+        near = between(near * Math.exp(-nearer * dt * 1.3), nearest, farthest);
+      const held = pointer !== null || keys.size > 0 || pushed;
       if (held) moved = Math.max(moved, time - 200);
       if (walking && !held && time - moved > keepsMs) {
         // The short way round.
@@ -112,5 +127,9 @@ export function attachLooking(
       return { held, near, over, round };
     },
     grabs,
+    push(to, closer) {
+      stick = to;
+      nearer = closer;
+    },
   };
 }

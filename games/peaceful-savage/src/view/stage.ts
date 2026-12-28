@@ -143,6 +143,8 @@ export function createStage(
 ): Stage | null {
   if (typeof WebGL2RenderingContext === "undefined") return null;
   const context = canvas.getContext("webgl2", {
+    // The page behind it never shows through.
+    alpha: false,
     antialias: asked.pixels < 2,
     powerPreference: "high-performance",
   });

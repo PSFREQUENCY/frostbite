@@ -27,7 +27,7 @@ uniform vec3 beckonTint[${String(beckonMost)}];`;
 // `much`: how much of it a stuff takes on (all of it, unless it is a picture to be read through the light).
 export const beckonGlow = (much = 1): string => `
 {
-  float beckonRim = pow(1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0), 2.4);
+  float beckonRim = pow(max(0.0, 1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0)), 2.4);
   for (int i = 0; i < ${String(beckonMost)}; i += 1) {
     vec3 beckonOff = (vWhere_ - beckonAt[i]) / beckonHalf[i]; beckonOff *= beckonOff; beckonOff *= beckonOff;
     float beckonIn = 1.0 - smoothstep(0.35, 1.0, beckonOff.x + beckonOff.y + beckonOff.z);

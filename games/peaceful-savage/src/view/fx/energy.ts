@@ -64,7 +64,7 @@ void main() {
   float t = savageClock;
   // Filaments crawl along it; pulses run through; a spark jumps out for a moment here and there.
   float crawl = n2_(vec2(vWay.y * 46.0 - t * 2.6, vWay.x * 3.0)) * 0.6 + n2_(vec2(vWay.y * 120.0 + t * 4.0, vWay.x * 5.0 + 7.0)) * 0.4;
-  float run = pow(0.5 + 0.5 * sin((vWay.y * pulses - t * speed) * 6.2832), 14.0);
+  float run = pow(max(0.0, 0.5 + 0.5 * sin((vWay.y * pulses - t * speed) * 6.2832)), 14.0);
   float jump = step(0.972, h2_(vec2(floor(vWay.y * 70.0), floor(t * 14.0)))) * step(0.4, h1_(floor(t * 9.0)));
   float flick = 0.86 + 0.14 * n2_(vec2(t * 17.0, 3.0));
   float shimmer = 0.5 + 0.5 * sin(vWay.y * 21.0 + facing * 5.0 + t * 1.7);
