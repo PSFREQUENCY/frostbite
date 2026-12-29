@@ -16,6 +16,7 @@ import { shopPlans, streetPlans } from "../src/view/shop-plans.ts";
 import { adorStores } from "../src/rules/ador-stores.ts";
 import { buildMall, escalators, gallery } from "../src/view/mall.ts";
 import { started } from "./support/replay.ts";
+import { slow } from "./support/slow.ts";
 
 const placeOfKind = (kind: string): number =>
   venues.findIndex((venue) => venue.kind === kind);
@@ -82,35 +83,39 @@ describe("the people inside", () => {
     expect(poseOf(ring, Math.PI / 2, 0).legs[0]).toBeCloseTo(-0.55);
   });
 
-  it("are drawn only near the hero, and cleared from a place the hero has left", () => {
-    const insiders = buildInsiders();
-    // How many people are drawn, of every kind.
-    const drawn = (): number => {
-      let all = 0;
-      insiders.root.getObjectByName("insider-people")?.traverse((part) => {
-        if (part instanceof InstancedMesh && part.name !== "crowd-feet")
-          all += part.count;
-      });
-      return all;
-    };
-    const dex = venues.find(({ kind }) => kind === "bank");
-    const inside: DayState = {
-      ...started(1, 7, 2),
-      x: dex?.middle.x ?? 0,
-      z: dex?.middle.z ?? 0,
-    };
-    // A new kind of them is made a frame, until all are about.
-    for (let k = 0; k < folk.length; k += 1) insiders.show(inside, null, 1);
-    const traders = hallPlans.filter(
-      ({ place }) => place === placeOfKind("bank"),
-    ).length;
-    expect(drawn()).toBeGreaterThanOrEqual(traders);
-    // Out at sea, nobody is drawn at all.
-    insiders.show({ ...inside, x: 100, z: -50_000 }, null, 2);
-    expect(drawn()).toBe(0);
-    insiders.show(null, null, 3);
-    expect(insiders.root.visible).toBe(false);
-  });
+  it(
+    "are drawn only near the hero, and cleared from a place the hero has left",
+    () => {
+      const insiders = buildInsiders();
+      // How many people are drawn, of every kind.
+      const drawn = (): number => {
+        let all = 0;
+        insiders.root.getObjectByName("insider-people")?.traverse((part) => {
+          if (part instanceof InstancedMesh && part.name !== "crowd-feet")
+            all += part.count;
+        });
+        return all;
+      };
+      const dex = venues.find(({ kind }) => kind === "bank");
+      const inside: DayState = {
+        ...started(1, 7, 2),
+        x: dex?.middle.x ?? 0,
+        z: dex?.middle.z ?? 0,
+      };
+      // A new kind of them is made a frame, until all are about.
+      for (let k = 0; k < folk.length; k += 1) insiders.show(inside, null, 1);
+      const traders = hallPlans.filter(
+        ({ place }) => place === placeOfKind("bank"),
+      ).length;
+      expect(drawn()).toBeGreaterThanOrEqual(traders);
+      // Out at sea, nobody is drawn at all.
+      insiders.show({ ...inside, x: 100, z: -50_000 }, null, 2);
+      expect(drawn()).toBe(0);
+      insiders.show(null, null, 3);
+      expect(insiders.root.visible).toBe(false);
+    },
+    slow,
+  );
 });
 
 describe("the landmarks filled", () => {

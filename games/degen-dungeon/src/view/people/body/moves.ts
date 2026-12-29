@@ -1,6 +1,6 @@
 import type { PersonId } from "../town.ts";
 import packed from "../data/moves.json" with { type: "json" };
-import { bytesOf } from "./unpack.ts";
+import { bytesOf } from "../../bytes.ts";
 
 // How real people move, recorded: walks, runs, ways of standing, waves, cheers, dances and the things people do when they are left alone,
 // cut from the CMU motion capture database and put on the family's own joints (`art/motion`). Each is unpacked the first time it is used.
@@ -83,7 +83,7 @@ export function moveOf(name: MoveName): Move {
   const ready = known.get(name);
   if (ready !== undefined) return ready;
   const { data, fps, frames, loop, stride } = packed.moves[name];
-  const numbers = new Int16Array(bytesOf(data));
+  const numbers = new Int16Array(bytesOf(data).buffer);
   const move: Move = {
     fps,
     frames: Array.from({ length: frames }, (_, k) => unpackFrame(numbers, k)),

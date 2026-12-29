@@ -9,6 +9,7 @@ import {
   Vector3,
 } from "three";
 
+import { decimals } from "../../bytes.ts";
 import type { PersonId } from "../town.ts";
 import ama from "../data/ama.json" with { type: "json" };
 import arjun from "../data/arjun.json" with { type: "json" };
@@ -59,7 +60,7 @@ export const placeOf = (at: readonly number[] | undefined): Vector3 =>
   new Vector3(at?.[0] ?? 0, at?.[1] ?? 0, at?.[2] ?? 0);
 
 const shares = (values: ArrayLike<number>, most: number): Float32Array =>
-  Float32Array.from(values, (n) => n / most);
+  decimals(values, (n) => n / most);
 
 // One part's shape. `boneOf` says where each of the pack's joints is in the skeleton it will hang on.
 export function shapeOf(

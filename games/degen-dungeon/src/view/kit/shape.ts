@@ -1,6 +1,8 @@
 import { unzlibSync } from "three/examples/jsm/libs/fflate.module.js";
 import { BufferAttribute, BufferGeometry, Color, SRGBColorSpace } from "three";
 
+import { bytesOf } from "../bytes.ts";
+
 // The modelled things of the city, made in Blender (`art/kit/`) and packed small: places and normals in whole numbers, how shut in each
 // corner is (baked by rays), and which finish it has. A finish is a colour, how rough and how metal it is, whether it takes the thing's own
 // paint, how brightly it is lit, its weave, whether it is glass, and the axle it turns about. `material.ts` draws them all.
@@ -20,9 +22,7 @@ const at = (list: ArrayLike<number>, k: number): number => list[k] ?? 0;
 
 // One thing whole, all its parts in one geometry. Its numbers are kept as small differences, a column at a time, squeezed.
 export function unpack(packed: Packed): BufferGeometry {
-  const raw = unzlibSync(
-    Uint8Array.from(atob(packed.data), (letter) => letter.charCodeAt(0)),
-  );
+  const raw = unzlibSync(bytesOf(packed.data));
   const many = packed.points;
   let read = 0;
   const column = (long: number): Uint8Array =>
@@ -30,10 +30,10 @@ export function unpack(packed: Packed): BufferGeometry {
   const wide = (long: number): Uint16Array => {
     const [low, high] = [column(long), column(long)];
     let last = 0;
-    return Uint16Array.from(
-      low,
-      (byte, k) => (last = (last + byte + at(high, k) * 256) & 0xff_ff),
-    );
+    const made = new Uint16Array(long);
+    for (let k = 0; k < long; k += 1)
+      made[k] = last = (last + at(low, k) + at(high, k) * 256) & 0xff_ff;
+    return made;
   };
   const narrow = (long: number): Uint8Array => {
     let last = 0;

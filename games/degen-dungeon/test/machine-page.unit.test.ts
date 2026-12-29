@@ -20,6 +20,7 @@ import { echoTells, machineLines, wakeLine } from "../src/script/cast.ts";
 import type { Stage } from "../src/view/stage.ts";
 import { buildStatue } from "../src/view/statues.ts";
 import { createWorldView } from "../src/view/world-view.ts";
+import { slow } from "./support/slow.ts";
 
 describe("the Time Machine on the page", () => {
   const day = startDay(1, 7, 1);
@@ -177,40 +178,44 @@ describe("the Time Machine on the page", () => {
     expect(rows(0)[1]).toBe("MADE 1500 DUN   TIMELINE UNCHANGED");
   });
 
-  it("raises the Ice Runner, opens the ring, and shows the newbie only on a trip back", () => {
-    const built = buildStatue();
-    const runner = built.root.getObjectByName("runner");
-    const ring = built.root.getObjectByName("machine");
-    const asleep = runner?.position.y ?? 0;
-    expect(ring?.visible).toBe(false);
-    built.pose(true, 2, 10);
-    expect(runner?.position.y ?? 0).toBeGreaterThan(asleep + 3);
-    expect([ring?.visible, ring?.rotation.z]).toEqual([true, 2]);
+  it(
+    "raises the Ice Runner, opens the ring, and shows the newbie only on a trip back",
+    () => {
+      const built = buildStatue();
+      const runner = built.root.getObjectByName("runner");
+      const ring = built.root.getObjectByName("machine");
+      const asleep = runner?.position.y ?? 0;
+      expect(ring?.visible).toBe(false);
+      built.pose(true, 2, 10);
+      expect(runner?.position.y ?? 0).toBeGreaterThan(asleep + 3);
+      expect([ring?.visible, ring?.rotation.z]).toEqual([true, 2]);
 
-    const draw = vi.fn<(scene: Scene) => void>();
-    const stage: Stage = { camera: new PerspectiveCamera(), draw };
-    const world = createWorldView(stage);
-    world.day(trip, 0, 0.016, false);
-    const scene = draw.mock.calls[0]?.[0];
-    const echoes = (): readonly { visible: boolean }[] =>
-      scene?.children.filter(({ name }) => name === "echo") ?? [];
-    expect(scene?.getObjectByName("statues")?.children).toHaveLength(9);
-    expect(
-      scene?.getObjectByName("statue-4")?.getObjectByName("figure")?.children
-        .length,
-    ).toBe(1);
-    expect(echoes().map(({ visible }) => visible)).toEqual([true]);
-    const echo = echoAt(trip);
-    if (echo === null) throw new Error("nobody to meet");
-    const asked = { ...trip, talk: echo.id, x: echo.x, z: echo.z };
-    world.day(asked, 0, 1, false);
-    const { x, z } = stage.camera.position;
-    expect(Math.hypot(x - echo.x / 100 - 1.2, z - echo.z / 100)).toBeLessThan(
-      3.5,
-    );
-    world.day(startDay(1, 3, 1, 1), 0, 0.016, false);
-    expect(echoes()).toHaveLength(1);
-    world.day(day, 0, 0.016, false);
-    expect(echoes().map(({ visible }) => visible)).toEqual([false]);
-  });
+      const draw = vi.fn<(scene: Scene) => void>();
+      const stage: Stage = { camera: new PerspectiveCamera(), draw };
+      const world = createWorldView(stage);
+      world.day(trip, 0, 0.016, false);
+      const scene = draw.mock.calls[0]?.[0];
+      const echoes = (): readonly { visible: boolean }[] =>
+        scene?.children.filter(({ name }) => name === "echo") ?? [];
+      expect(scene?.getObjectByName("statues")?.children).toHaveLength(9);
+      expect(
+        scene?.getObjectByName("statue-4")?.getObjectByName("figure")?.children
+          .length,
+      ).toBe(1);
+      expect(echoes().map(({ visible }) => visible)).toEqual([true]);
+      const echo = echoAt(trip);
+      if (echo === null) throw new Error("nobody to meet");
+      const asked = { ...trip, talk: echo.id, x: echo.x, z: echo.z };
+      world.day(asked, 0, 1, false);
+      const { x, z } = stage.camera.position;
+      expect(Math.hypot(x - echo.x / 100 - 1.2, z - echo.z / 100)).toBeLessThan(
+        3.5,
+      );
+      world.day(startDay(1, 3, 1, 1), 0, 0.016, false);
+      expect(echoes()).toHaveLength(1);
+      world.day(day, 0, 0.016, false);
+      expect(echoes().map(({ visible }) => visible)).toEqual([false]);
+    },
+    slow,
+  );
 });

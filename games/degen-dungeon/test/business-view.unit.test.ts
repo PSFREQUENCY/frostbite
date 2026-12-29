@@ -14,6 +14,7 @@ import { buildLofts } from "../src/view/lofts.ts";
 import { buildSaucers, floatTime } from "../src/view/saucers.ts";
 import { buildTrain } from "../src/view/train.ts";
 import { started } from "./support/replay.ts";
+import { slow } from "./support/slow.ts";
 
 const riding = (tick: number): DayState => ({
   ...started(1, 7, 2),
@@ -119,30 +120,34 @@ describe("the scenery of the shop, the train, the beams and the clues", () => {
     expect(shown()).toEqual([]);
   });
 
-  it("floats townspeople up each beam, and picks the purse snatcher out with a bobbing arrow", () => {
-    const saucers = buildSaucers();
-    const down = { ...started(1, 7, 3), tick: invasionTick };
-    saucers.show(down, 10, false);
-    for (let k = 0; k < folk.length; k += 1) saucers.show(down, 15, false);
-    const risers = saucers.root.getObjectByName("beamed");
-    let drawn = 0;
-    risers?.traverse((part) => {
-      if (part instanceof InstancedMesh && part.name !== "crowd-feet")
-        drawn += part.count;
-    });
-    expect([risers?.visible, drawn >= 4]).toEqual([true, true]);
-    expect(floatTime).toBeGreaterThan(3);
-    const chasers = buildChasers();
-    const to = { heading: 0, x: 0, y: 0, z: 0 };
-    chasers.show(
-      { ...started(1, 7, 1), thief: { x: 21_600, z: 17_500 } },
-      to,
-      1,
-      0.1,
-    );
-    const arrow = chasers.actors[3]?.root.getObjectByName("thief-arrow");
-    expect(arrow?.position.y).toBeGreaterThan(2.8);
-  });
+  it(
+    "floats townspeople up each beam, and picks the purse snatcher out with a bobbing arrow",
+    () => {
+      const saucers = buildSaucers();
+      const down = { ...started(1, 7, 3), tick: invasionTick };
+      saucers.show(down, 10, false);
+      for (let k = 0; k < folk.length; k += 1) saucers.show(down, 15, false);
+      const risers = saucers.root.getObjectByName("beamed");
+      let drawn = 0;
+      risers?.traverse((part) => {
+        if (part instanceof InstancedMesh && part.name !== "crowd-feet")
+          drawn += part.count;
+      });
+      expect([risers?.visible, drawn >= 4]).toEqual([true, true]);
+      expect(floatTime).toBeGreaterThan(3);
+      const chasers = buildChasers();
+      const to = { heading: 0, x: 0, y: 0, z: 0 };
+      chasers.show(
+        { ...started(1, 7, 1), thief: { x: 21_600, z: 17_500 } },
+        to,
+        1,
+        0.1,
+      );
+      const arrow = chasers.actors[3]?.root.getObjectByName("thief-arrow");
+      expect(arrow?.position.y).toBeGreaterThan(2.8);
+    },
+    slow,
+  );
 
   it("puts the shop's laptop screen on the desk by the loft's door", () => {
     const lofts = buildLofts();

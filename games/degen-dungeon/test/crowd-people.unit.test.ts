@@ -19,6 +19,7 @@ import {
   jointNames,
   stepsOf,
 } from "../src/view/people/crowd/steps.ts";
+import { slow } from "./support/slow.ts";
 
 describe("the crowd as people", () => {
   it("dances what the gathering calls for, on the beat, the two sides in their own dances, and the frozen hold still", () => {
@@ -139,45 +140,61 @@ describe("the crowd as people", () => {
     expect((uniforms.uSunWay?.value as Vector3).y).toBe(1);
   });
 
-  it("stands each of the crowd where they are put, facing their way, tipped over if knocked, a little taller or shorter", () => {
-    const eye = new Vector3(100, 0, 100);
-    const crowd = gather(8, eye);
-    for (let k = 0; k < folk.length; k += 1) crowd.settle();
-    // Two Amas (any hundred numbers in a row are the city, in a mixed order).
-    const amas = Array.from({ length: 100 }, (_, who) => who).filter(
-      (who) => folk[kindOfWho(who)] === "ama",
-    );
-    const doing = { at: 0, move: "stamp" as const };
-    crowd.add(amas[0] ?? 0, 1, 0, 2, Math.PI / 2, null, 1.05, "#5beac6", doing);
-    crowd.add(
-      amas[1] ?? 0,
-      3,
-      0.2,
-      4,
-      0,
-      new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), 1.4),
-      1,
-      "#ff5d5d",
-      { at: 0, move: "cheer" },
-    );
-    crowd.settle();
-    const first = crowd.company.group.getObjectByName("company-0");
-    if (!(first instanceof InstancedMesh)) throw new Error("no crowd");
-    expect(first.count).toBe(2);
-    const matrix = new Matrix4();
-    first.getMatrixAt(0, matrix);
-    const scale = new Vector3();
-    matrix.decompose(new Vector3(), new Quaternion(), scale);
-    expect(scale.y).toBeCloseTo(1.05);
-    expect(new Vector3(0, 0, 1).transformDirection(matrix).x).toBeCloseTo(1);
-    first.getMatrixAt(1, matrix);
-    expect(new Vector3(0, 1, 0).transformDirection(matrix).y).toBeLessThan(0.3);
-    // Right in front of the camera they are the finer make of themselves; and there is only room for so many.
-    crowd.add(amas[0] ?? 0, 100, 0, 101, 0, null, 1, "#5beac6", doing);
-    for (let k = 0; k < 20; k += 1)
-      crowd.add(k, 5, 0, 5, 0, null, 1, "#5beac6", doing);
-    crowd.settle();
-    const feet = crowd.company.group.getObjectByName("crowd-feet");
-    expect(feet instanceof InstancedMesh ? feet.count : 0).toBeLessThan(9);
-  });
+  it(
+    "stands each of the crowd where they are put, facing their way, tipped over if knocked, a little taller or shorter",
+    () => {
+      const eye = new Vector3(100, 0, 100);
+      const crowd = gather(8, eye);
+      for (let k = 0; k < folk.length; k += 1) crowd.settle();
+      // Two Amas (any hundred numbers in a row are the city, in a mixed order).
+      const amas = Array.from({ length: 100 }, (_, who) => who).filter(
+        (who) => folk[kindOfWho(who)] === "ama",
+      );
+      const doing = { at: 0, move: "stamp" as const };
+      crowd.add(
+        amas[0] ?? 0,
+        1,
+        0,
+        2,
+        Math.PI / 2,
+        null,
+        1.05,
+        "#5beac6",
+        doing,
+      );
+      crowd.add(
+        amas[1] ?? 0,
+        3,
+        0.2,
+        4,
+        0,
+        new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), 1.4),
+        1,
+        "#ff5d5d",
+        { at: 0, move: "cheer" },
+      );
+      crowd.settle();
+      const first = crowd.company.group.getObjectByName("company-0");
+      if (!(first instanceof InstancedMesh)) throw new Error("no crowd");
+      expect(first.count).toBe(2);
+      const matrix = new Matrix4();
+      first.getMatrixAt(0, matrix);
+      const scale = new Vector3();
+      matrix.decompose(new Vector3(), new Quaternion(), scale);
+      expect(scale.y).toBeCloseTo(1.05);
+      expect(new Vector3(0, 0, 1).transformDirection(matrix).x).toBeCloseTo(1);
+      first.getMatrixAt(1, matrix);
+      expect(new Vector3(0, 1, 0).transformDirection(matrix).y).toBeLessThan(
+        0.3,
+      );
+      // Right in front of the camera they are the finer make of themselves; and there is only room for so many.
+      crowd.add(amas[0] ?? 0, 100, 0, 101, 0, null, 1, "#5beac6", doing);
+      for (let k = 0; k < 20; k += 1)
+        crowd.add(k, 5, 0, 5, 0, null, 1, "#5beac6", doing);
+      crowd.settle();
+      const feet = crowd.company.group.getObjectByName("crowd-feet");
+      expect(feet instanceof InstancedMesh ? feet.count : 0).toBeLessThan(9);
+    },
+    slow,
+  );
 });

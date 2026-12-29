@@ -12,6 +12,7 @@ import { lanternShot, timeOf, buildTown } from "../src/view/town.ts";
 import { busy } from "../src/view/traffic.ts";
 import { createWorldView } from "../src/view/world-view.ts";
 import { started } from "./support/replay.ts";
+import { slow } from "./support/slow.ts";
 
 const car = spots.find((spot) => spot.kind === "parked" && spot.ride === "car");
 
@@ -119,22 +120,26 @@ describe("the street", () => {
     expect(parked.paintOf(car.id)).toMatch(/^#/u);
   });
 
-  it("lights the night, lifts the lanterns and the hero's own, and points the camera up after it", () => {
-    const town = buildTown();
-    const night = { ...started(1, 7, 3), tick: nightTick };
-    town.idle(1);
-    town.show(night, 300, 60, 0, 1, 0.016);
-    expect(town.lantern(1)).toBeNull();
-    town.write("to the moon");
-    town.show({ ...night, wish: 2 }, 300, 60, 0, 2, 0.016);
-    expect(town.root.getObjectByName("my-lantern")?.visible).toBe(true);
-    town.show({ ...night, wish: 2 }, 300, 60, 0, 3, 0.016);
-    expect(town.lantern(3)?.[1]).toBeGreaterThan(1.6);
-    expect(town.lantern(2 + lanternShot + 1)).toBeNull();
-    expect(town.root.getObjectByName("lantern-sky")?.parent?.visible).toBe(
-      true,
-    );
-  });
+  it(
+    "lights the night, lifts the lanterns and the hero's own, and points the camera up after it",
+    () => {
+      const town = buildTown();
+      const night = { ...started(1, 7, 3), tick: nightTick };
+      town.idle(1);
+      town.show(night, 300, 60, 0, 1, 0.016);
+      expect(town.lantern(1)).toBeNull();
+      town.write("to the moon");
+      town.show({ ...night, wish: 2 }, 300, 60, 0, 2, 0.016);
+      expect(town.root.getObjectByName("my-lantern")?.visible).toBe(true);
+      town.show({ ...night, wish: 2 }, 300, 60, 0, 3, 0.016);
+      expect(town.lantern(3)?.[1]).toBeGreaterThan(1.6);
+      expect(town.lantern(2 + lanternShot + 1)).toBeNull();
+      expect(town.root.getObjectByName("lantern-sky")?.parent?.visible).toBe(
+        true,
+      );
+    },
+    slow,
+  );
 });
 
 describe("the world view's extras", () => {

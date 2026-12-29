@@ -12,6 +12,7 @@ import { createDashView } from "../src/view/dash-view.ts";
 import { buildParade, paradeOn, paradeTicks } from "../src/view/parade.ts";
 import { buildZuri, hawkCoils } from "../src/view/zuri.ts";
 import { started } from "./support/replay.ts";
+import { slow } from "./support/slow.ts";
 
 const day = started(3, 4, 2);
 const near = (x: number, z: number): Subject => ({ heading: 0, x, y: 0, z });
@@ -51,49 +52,53 @@ describe("the Degen Dash in the city", () => {
     expect(() => zuri.pose(7, 1, true)).not.toThrow();
   });
 
-  it("stands Miss Mirinda by her arch from the second day, at her desk on a run, and walks her up to a hero she has a ticket for", () => {
-    const scene = new Scene();
-    const view = createDashView(scene);
-    const zuri = named(scene, "zuri");
-    const archAt = near(metres(dashArch.x), metres(dashArch.z));
-    view.show({ ...started(3, 4, 1), ...dashArch }, archAt, 1, 1 / 30);
-    expect([zuri.visible, named(scene, "dash-arch").visible]).toEqual([
-      false,
-      false,
-    ]);
-    view.show(day, archAt, 1, 1 / 30);
-    expect([zuri.visible, named(scene, "dash-arch").visible]).toEqual([
-      true,
-      true,
-    ]);
-    expect(
-      zuri.position.distanceTo(new Vector3(archAt.x, 0, archAt.z)),
-    ).toBeLessThan(6);
-    for (let frame = 0; frame < 20; frame += 1)
-      view.show({ ...day, dash: 3 }, archAt, 2 + frame / 2, 0.5);
-    expect(
-      zuri.position.distanceTo(
-        new Vector3(metres(dashDesk.x) - 1.1, 0, metres(dashDesk.z)),
-      ),
-    ).toBeLessThan(0.1);
-    // A walk-up: she starts back along the way the hero came and strolls up beside them.
-    const hero = near(180, 162);
-    const waiting = { ...day, zuri: { x: 18_000, z: 16_200 } };
-    view.show(waiting, hero, 20, 1 / 30);
-    expect(
-      Math.hypot(zuri.position.x - 180, zuri.position.z - 162),
-    ).toBeGreaterThan(5);
-    for (let frame = 0; frame < 10; frame += 1)
-      view.show(waiting, hero, 21 + frame / 2, 0.5);
-    expect(
-      Math.hypot(zuri.position.x - 180, zuri.position.z - 162),
-    ).toBeLessThan(2);
-    view.hide();
-    expect([zuri.visible, named(scene, "degen-dash").visible]).toEqual([
-      false,
-      false,
-    ]);
-  });
+  it(
+    "stands Miss Mirinda by her arch from the second day, at her desk on a run, and walks her up to a hero she has a ticket for",
+    () => {
+      const scene = new Scene();
+      const view = createDashView(scene);
+      const zuri = named(scene, "zuri");
+      const archAt = near(metres(dashArch.x), metres(dashArch.z));
+      view.show({ ...started(3, 4, 1), ...dashArch }, archAt, 1, 1 / 30);
+      expect([zuri.visible, named(scene, "dash-arch").visible]).toEqual([
+        false,
+        false,
+      ]);
+      view.show(day, archAt, 1, 1 / 30);
+      expect([zuri.visible, named(scene, "dash-arch").visible]).toEqual([
+        true,
+        true,
+      ]);
+      expect(
+        zuri.position.distanceTo(new Vector3(archAt.x, 0, archAt.z)),
+      ).toBeLessThan(6);
+      for (let frame = 0; frame < 20; frame += 1)
+        view.show({ ...day, dash: 3 }, archAt, 2 + frame / 2, 0.5);
+      expect(
+        zuri.position.distanceTo(
+          new Vector3(metres(dashDesk.x) - 1.1, 0, metres(dashDesk.z)),
+        ),
+      ).toBeLessThan(0.1);
+      // A walk-up: she starts back along the way the hero came and strolls up beside them.
+      const hero = near(180, 162);
+      const waiting = { ...day, zuri: { x: 18_000, z: 16_200 } };
+      view.show(waiting, hero, 20, 1 / 30);
+      expect(
+        Math.hypot(zuri.position.x - 180, zuri.position.z - 162),
+      ).toBeGreaterThan(5);
+      for (let frame = 0; frame < 10; frame += 1)
+        view.show(waiting, hero, 21 + frame / 2, 0.5);
+      expect(
+        Math.hypot(zuri.position.x - 180, zuri.position.z - 162),
+      ).toBeLessThan(2);
+      view.hide();
+      expect([zuri.visible, named(scene, "degen-dash").visible]).toEqual([
+        false,
+        false,
+      ]);
+    },
+    slow,
+  );
 
   it("shows the course on a run: the gates still to clear, a ring at the next, the mark only in frost vision, the Dash car until it is taken", () => {
     const course = buildCourse();

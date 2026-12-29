@@ -6,6 +6,7 @@ import {
   SRGBColorSpace,
 } from "three";
 
+import { bytesOf } from "../bytes.ts";
 import packed from "./data/cast.json" with { type: "json" };
 
 // The ten heroes and Bit, as they were sculpted (`art/heroes/`, the way Floe Run's are): each one solid worked out from round shapes that melt together,
@@ -21,9 +22,8 @@ export interface EyeSpec {
   readonly white: string;
 }
 
-const bytes = (text: string): Uint8Array =>
-  Uint8Array.from(atob(text), (letter) => letter.charCodeAt(0));
-const words = (text: string): Int16Array => new Int16Array(bytes(text).buffer);
+const words = (text: string): Int16Array =>
+  new Int16Array(bytesOf(text).buffer);
 export const at = (list: ArrayLike<number>, k: number): number => list[k] ?? 0;
 
 // The numbers were kept as how far each is from the one before; `count` of them to a row.
@@ -45,9 +45,9 @@ export function shapeOf(name: CreatureName): BufferGeometry {
   const steps = words(points);
   const many = steps.length / 3;
   const place = summed(steps, many);
-  const paint = bytes(colours);
-  const hold = bytes(weights);
-  const coat = bytes(fur);
+  const paint = bytesOf(colours);
+  const hold = bytesOf(weights);
+  const coat = bytesOf(fur);
   const position = new Float32Array(many * 3);
   const colour = new Float32Array(many * 3);
   const glow = new Float32Array(many);

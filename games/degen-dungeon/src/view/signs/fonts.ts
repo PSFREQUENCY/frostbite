@@ -1,3 +1,4 @@
+import { bytesOf } from "../bytes.ts";
 import data from "./data/fonts.json" with { type: "json" };
 
 // The faces the signs are lettered in, bundled with the game (the page may not fetch any): Bungee for painted signs, Tilt Neon for neon
@@ -7,16 +8,10 @@ export type FaceName = keyof typeof data;
 const waiting = new Set<() => void>();
 let state: "asked" | "none" | "ready" = "none";
 
-const read = (text: string): Uint8Array<ArrayBuffer> => {
-  const letters = atob(text);
-  const bytes = new Uint8Array(new ArrayBuffer(letters.length));
-  for (let k = 0; k < letters.length; k += 1) bytes[k] = letters.charCodeAt(k);
-  return bytes;
-};
 async function load(): Promise<void> {
   const faces = await Promise.all(
     Object.entries(data).map(([name, text]) =>
-      new FontFace(name, read(text).buffer).load(),
+      new FontFace(name, bytesOf(text).buffer).load(),
     ),
   );
   for (const face of faces) document.fonts.add(face);

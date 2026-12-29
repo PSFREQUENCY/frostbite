@@ -1,5 +1,6 @@
 import { unzlibSync } from "three/examples/jsm/libs/fflate.module.js";
 
+import { bytesOf, decimals } from "../../bytes.ts";
 import type { Build } from "./rig.ts";
 
 // Reads a person as `art/people/squeeze.py` packs them. Every part's triangles are walked edge to edge, so each new corner is guessed from
@@ -152,10 +153,7 @@ function partOf(part: SqueezedPart, column: Column): PackedPart {
           at(get(from, k * 3 + 2));
       }
     }
-    return Float32Array.from(
-      whole,
-      (n, k) => get(low, k % wide) + (n / 4_095) * span,
-    );
+    return decimals(whole, (n, k) => get(low, k % wide) + (n / 4_095) * span);
   };
   // Bytes that go on from the first corner they were guessed from.
   const alike = (wide: number): Uint8Array => {
@@ -229,15 +227,8 @@ function partOf(part: SqueezedPart, column: Column): PackedPart {
   return { at, bone, first, index, looks, name, to, tone, uv, weight };
 }
 
-export function bytesOf(base64: string): ArrayBuffer {
-  const letters = atob(base64);
-  return Uint8Array.from(letters, (letter) => letter.charCodeAt(0)).buffer;
-}
-
 export function unpackPerson(squeezed: SqueezedPerson): PackedPerson {
-  const raw = unzlibSync(
-    Uint8Array.from(atob(squeezed.data), (letter) => letter.charCodeAt(0)),
-  );
+  const raw = unzlibSync(bytesOf(squeezed.data));
   let read = 0;
   const column: Column = (long) => raw.subarray(read, (read += long));
   const parts = squeezed.parts.map((part) => partOf(part, column));
