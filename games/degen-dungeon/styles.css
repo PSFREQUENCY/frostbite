@@ -278,6 +278,13 @@ button:focus-visible {
   font-weight: 700;
 }
 
+/* On a computer the days have a row of their own, whatever the width of the letters in the row above. */
+@media (pointer: fine) {
+  .bar .days {
+    flex: 0 0 100%;
+  }
+}
+
 /* The tune picker under the sound panel (`src/page/sound-kit.ts`). */
 .tunes {
   display: flex;
