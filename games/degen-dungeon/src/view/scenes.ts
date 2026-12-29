@@ -52,7 +52,12 @@ export const moves: Readonly<Record<SceneName, readonly Move[]>> = {
     face("hero"),
     shot("hero", [5, 1.4, 2], [15, 8, 6], 1.2, 50),
   ],
-  beat: [face("goal"), face("hero", -1), round("hero")],
+  // Whoever was waiting stands to the left of what it was about, the hero facing them: from beyond them, all of it in the frame.
+  beat: [
+    shot("goal", [1.5, 1.9, -5.2], [1.3, 1.7, -4.3], 1.1, 44, 1.2),
+    face("hero", -1),
+    round("hero"),
+  ],
   "climb-in": [
     shot("hero", [-4.4, 1.9, 2.2], [-3.4, 1.8, 1.4], 1.3, 42),
     shot("hero", [3.4, 1.5, 1.2], [3.1, 1.5, 0.7], 1, 58),
@@ -142,9 +147,9 @@ export function staged(
 ): DayState {
   const { index, part } = shotAt(name, through);
   switch (name) {
-    // What it was about is still there to be looked at.
+    // What it was about is still there to be looked at, and whoever it was for still talking.
     case "beat":
-      return { ...state, beat: Math.max(0, state.beat - 1) };
+      return { ...state, beat: Math.max(0, state.beat - 1), talk: "beat" };
     case "speech-done":
       return index > 1
         ? state
@@ -212,6 +217,7 @@ export function hush(scene: Object3D, name: SceneName | null): void {
     for (const part of one.children)
       if (
         part.name === "bubbles" ||
+        part.name === "beat" ||
         (part.name === "beacon" && name !== "next")
       )
         part.visible = false;
