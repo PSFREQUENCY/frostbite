@@ -14,11 +14,14 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 
 import { heightOf, type Actor } from "../actor.ts";
+import { skins } from "../glass.ts";
 import type { Seat } from "../body.ts";
 import { jumpLength } from "../hop.ts";
 import { legReach, poseFor, type Way } from "../poses.ts";
 import { bendPose, bendSeat, bendStride, bonesOf } from "./bend.ts";
-import { modelNames, packed, type ModelName } from "./packed.ts";
+import { finishHero } from "./fur.ts";
+import { heroModelNames, heroPacked } from "./hero-packed.ts";
+import { modelNames as frostRunNames, packed } from "./packed.ts";
 import { holo, pulse, spirit, standard } from "./shaders.ts";
 
 // Frost Run's heroes as Blender made them, read from the text they were packed into (the frame may load no files), finished with the same
@@ -29,12 +32,32 @@ export interface Model {
   readonly scene: Object3D;
 }
 
-// Which hero wears which model; the rest are built in code.
+// Frost Run's four heroes, and the rest of the cast made in Blender for this game (`art/heroes`): Omen, Chip, Mint, Rally, Dip, Slip
+// and Bit, with fur, cloth and real joints (`fur.ts`).
+export const modelNames = [...frostRunNames, ...heroModelNames] as const;
+export type ModelName = (typeof modelNames)[number];
+const texts = new Map<string, string>([
+  ...Object.entries(packed),
+  ...Object.entries(heroPacked),
+]);
+export type Models = ReadonlyMap<ModelName, Model>;
+// The models as they arrive, kept by name for whoever wears one.
+export const kept = (): Map<ModelName, Model> => new Map();
+const ours = new Set<string>(heroModelNames);
+
+// Which hero wears which model, by number (10 is Bit).
 export const modelOf: readonly (ModelName | null)[] = [
   "hero-volt",
   "hero-nib",
   "hero-lumen",
   "hero-hrimm",
+  "hero-omen",
+  "hero-chip",
+  "hero-mint",
+  "hero-rally",
+  "hero-dip",
+  "hero-slip",
+  "hero-bit",
 ];
 
 // Puts each hero's model on once the models have arrived, and keeps them (by name) for whoever else wears one, such as a newbie self.
@@ -95,8 +118,9 @@ export async function loadModels(): Promise<ReadonlyMap<ModelName, Model>> {
   const loader = new GLTFLoader();
   const entries = await Promise.all(
     modelNames.map(async (name) => {
-      const gltf = await loader.parseAsync(bytesOf(packed[name]), "");
+      const gltf = await loader.parseAsync(bytesOf(texts.get(name) ?? ""), "");
       finish(gltf.scene);
+      if (ours.has(name)) finishHero(gltf.scene, skins().sky);
       return [name, { clips: gltf.animations, scene: gltf.scene }] as const;
     }),
   );

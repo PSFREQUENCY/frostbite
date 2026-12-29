@@ -5,8 +5,7 @@ import type { DayState } from "../rules/types.ts";
 import { buildActor, heightOf, type Actor } from "./actor.ts";
 import type { Subject } from "./camera.ts";
 import { metres } from "./city.ts";
-import { modelOf, rigged, type Model } from "./models/load.ts";
-import type { ModelName } from "./models/packed.ts";
+import { modelOf, rigged, type Model, type ModelName } from "./models/load.ts";
 
 // The hero's newbie self on a trip back through the Time Machine: a second, smaller body of the hero who is travelling, standing where the
 // rules say and turned to face them. While it is being answered, the close-up is on it.

@@ -2,8 +2,19 @@ import { Mesh, MeshStandardMaterial, type Material } from "three";
 import { describe, expect, it } from "vitest";
 
 import { effects, track } from "../src/audio.ts";
-import { loadModels, modelOf, rigged } from "../src/view/models/load.ts";
-import { modelNames } from "../src/view/models/packed.ts";
+import {
+  kept,
+  loadModels,
+  modelNames,
+  modelOf,
+  rigged,
+} from "../src/view/models/load.ts";
+import {
+  cloth,
+  finishHero,
+  furLength,
+  furShell,
+} from "../src/view/models/fur.ts";
 import {
   aurora,
   frostIce,
@@ -31,6 +42,28 @@ describe("Frost Run's heroes", () => {
       "hero-lumen",
       "hero-hrimm",
     ]);
+    // Every hero wears a model now, Bit too; the ones made for this game have fur in shells and cloth with a sheen.
+    expect(modelOf.every((name) => name !== null && models.has(name))).toBe(
+      true,
+    );
+    expect(kept().size).toBe(0);
+    const rally = models.get("hero-rally");
+    if (rally === undefined) throw new Error("no Rally");
+    expect(rally.clips.map(({ name }) => name)).toEqual([
+      "Idle",
+      "Run",
+      "Hop",
+      "Duck",
+      "Hover",
+      "Win",
+      "Select",
+    ]);
+    const names: string[] = [];
+    rally.scene.traverse((part) => names.push(part.name));
+    expect(names.filter((name) => name.includes("-fur-"))).toHaveLength(8);
+    const bull = rigged(rally, 1.9);
+    bull.update(9, 0.1, false, null, "climb");
+    bull.update(0, 0.1, false, "seat");
     const volt = models.get("hero-volt");
     if (volt === undefined) throw new Error("no Volt");
     expect(volt.clips.map(({ name }) => name)).toEqual(
@@ -62,6 +95,32 @@ describe("Frost Run's heroes", () => {
     lamp.onBeforeCompile(fakeShader() as never, undefined as never);
     expect(standard(lamp)).toBe(lamp);
     expect(standard({ type: "MeshBasicMaterial" } as Material)).toBeNull();
+  });
+});
+
+describe("the realistic touch", () => {
+  it("grows fur in shells that ride the skeleton, cut to strands, and makes cloth catch the light", () => {
+    expect([furLength("fur_dip"), furLength("fur_omen")]).toEqual([0.026, 0]);
+    const base = new MeshStandardMaterial({ color: "#336699" });
+    base.name = "fur_chip";
+    const shell = furShell(base, 0.5, 0.01);
+    const shader = {
+      fragmentShader:
+        "#include <common>\n#include <clipping_planes_fragment>\n#include <color_fragment>",
+      uniforms: {} as Record<string, unknown>,
+      vertexShader:
+        "#include <common>\n#include <begin_vertex>\n#include <skinning_vertex>",
+    };
+    shell.onBeforeCompile(shader as never, undefined as never);
+    expect(shader.vertexShader).toContain("uFurLift");
+    expect(shader.fragmentShader).toContain("discard");
+    expect(shell.customProgramCacheKey()).toBe("degen-fur-shell");
+    const fabric = cloth(base);
+    expect([fabric.sheen, fabric.name]).toEqual([1, "fur_chip"]);
+    // A model with nothing to grow is left as it was.
+    const empty = new Mesh();
+    finishHero(empty, null);
+    expect(empty.children).toHaveLength(0);
   });
 });
 

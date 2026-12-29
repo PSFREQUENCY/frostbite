@@ -28,8 +28,7 @@ import { castFor, placeCast } from "./lead.ts";
 import { wayOf } from "./poses.ts";
 import { buildLine } from "./line.ts";
 import { buildMoon } from "./moon.ts";
-import { dress, loadModels, type Model } from "./models/load.ts";
-import type { ModelName } from "./models/packed.ts";
+import { dress, kept, loadModels, type Models } from "./models/load.ts";
 import { shaderTime, visionDepth } from "./models/shaders.ts";
 import { createNewbie } from "./newbie.ts";
 import { createPeople } from "./npcs.ts";
@@ -68,7 +67,7 @@ export interface WorldView {
 
 export function createWorldView(
   stage: Stage,
-  models?: Promise<ReadonlyMap<ModelName, Model>>,
+  models?: Promise<Models>,
 ): WorldView {
   const scene = new Scene();
   const light = buildLight();
@@ -115,7 +114,7 @@ export function createWorldView(
     ...forms.map(({ root }) => root),
     ...chasers.actors.map(({ root }) => root),
   );
-  const loaded = new Map<ModelName, Model>();
+  const loaded = kept();
   const past = createNewbie(scene, loaded);
   const people = createPeople(scene, cast, forms);
   const spinRing = createRing(cast, shadow);
