@@ -13,7 +13,9 @@ import { flightPace, flying, skyOf } from "./flight.ts";
 import { adorGallery, adorGround, gallery } from "./ador.ts";
 import { onFloor } from "./haus.ts";
 import { onDeck } from "./saucer-deck.ts";
+import { onFurniture } from "./furniture.ts";
 import { heroes } from "./heroes.ts";
+import { swims, swimming, swimTenths } from "./swim.ts";
 import { strideTenths } from "./statues.ts";
 import {
   flies,
@@ -81,33 +83,45 @@ export const paceOf = (
     | "boostUntil"
     | "done"
     | "fizz"
+    | "floor"
     | "flyUntil"
     | "form"
     | "gait"
     | "hero"
+    | "level"
     | "ride"
     | "tick"
+    | "x"
+    | "z"
   >,
 ): number =>
   flying(state)
     ? flightPace(state)
-    : state.ride === "foot"
+    : swimming(state)
       ? Math.max(
           1,
           Math.floor(
-            ((ridePace.foot + (heroes[state.hero]?.speed ?? 1)) *
-              ((gaitTenths[state.gait] ?? 10) +
-                (state.form >= 0 ? strideTenths : 0) +
-                (state.fizz > 0 ? fizzTenths : 0))) /
+            ((ridePace.foot + (heroes[state.hero]?.speed ?? 1)) * swimTenths) /
               10,
           ),
-        ) + (state.tick < state.boostUntil ? boostPace : 0)
-      : ridePace[state.ride] +
-        (state.ride === "car" && state.done.includes("tune") ? 8 : 0) +
-        (motors.some((ride) => ride === state.ride) &&
-        state.done.includes("tank")
-          ? tankPace
-          : 0);
+        )
+      : state.ride === "foot"
+        ? Math.max(
+            1,
+            Math.floor(
+              ((ridePace.foot + (heroes[state.hero]?.speed ?? 1)) *
+                ((gaitTenths[state.gait] ?? 10) +
+                  (state.form >= 0 ? strideTenths : 0) +
+                  (state.fizz > 0 ? fizzTenths : 0))) /
+                10,
+            ),
+          ) + (state.tick < state.boostUntil ? boostPace : 0)
+        : ridePace[state.ride] +
+          (state.ride === "car" && state.done.includes("tune") ? 8 : 0) +
+          (motors.some((ride) => ride === state.ride) &&
+          state.done.includes("tank")
+            ? tankPace
+            : 0);
 // Where a body may be: the moon's ground once the shuttle sets down, a boat on the water, a helicopter in the sky, wheels on the streets,
 // and feet on the island and in the shops (and in the oldest tunnel and on SHA Beach once the Genesis Room is open).
 function free(day: Draft): (x: number, z: number) => boolean {
@@ -124,8 +138,12 @@ function free(day: Draft): (x: number, z: number) => boolean {
   if (flies(day.ride)) return inSky;
   if (day.ride !== "foot") return onStreet;
   // Inside ADOR, clear of its walls, counters and escalators' sides (`ador.ts`).
+  // Round what stands on a floor and never through it (`furniture.ts`), unless a story put them in the middle of it; and off the edge
+  // into the sea (`swim.ts`).
+  const stuck = onFurniture(day.x, day.z);
   const ground = (x: number, z: number): boolean =>
-    onLand(x, z) && adorGround(x, z);
+    (onLand(x, z) && adorGround(x, z) && (stuck || !onFurniture(x, z))) ||
+    swims(x, z);
   if (day.gate === 0) return ground;
   return (x, z) => ground(x, z) || inTunnel(x, z) || onBeach(x, z);
 }

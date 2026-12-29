@@ -1,11 +1,9 @@
 import {
-  Color,
   DoubleSide,
   Group,
   InstancedMesh,
   Matrix4,
   MeshBasicMaterial,
-  MeshToonMaterial,
   PlaneGeometry,
   Quaternion,
   Vector3,
@@ -20,8 +18,7 @@ import {
   type Wheels,
 } from "../rules/types.ts";
 import { hash } from "./hash.ts";
-import { kits, mergedKit } from "./kits.ts";
-import { toonSteps } from "./textures.ts";
+import { createFleet, isCar, modelFor, paintOf, saltOf } from "./kits.ts";
 
 // The rides parked along the kerbs (the rules' parked spots), each its own colour, parked along its street. One taken is gone from its
 // kerb; one stepped off stays where the rules say it was left (the last six), its driver's door beside where the hero stood. Breaking into
@@ -47,29 +44,25 @@ export interface Parked {
     | undefined;
 }
 
-const kinds: readonly Wheels[] = [
-  "bike",
-  "car",
-  "moto",
-  "scooter",
-  "semi",
-  "truck",
-  "van",
-];
 // The rides that stand on the pavement's edge rather than in the parking lane.
 export const kerbside = (ride: Wheels): boolean =>
   ride === "bike" || ride === "moto" || ride === "scooter";
 const paints = [
-  "#e63946",
-  "#2f6fb5",
-  "#f4f8ff",
-  "#11131c",
-  "#3fae6b",
-  "#ffd166",
-  "#ff8a5b",
-  "#9aa3b5",
-  "#c9b6ff",
-] as const;
+  "#c8102e",
+  "#0b5bd3",
+  "#e8eaed",
+  "#15171a",
+  "#0f8f5a",
+  "#d98a2b",
+];
+// A parked ride's own colour: a car's as such cars are painted, anything else's as it comes.
+const colourOf = (ride: Wheels, id: string): string => {
+  const model = modelFor(ride, id);
+  const salt = saltOf(id);
+  return isCar(model)
+    ? paintOf(model, salt)
+    : (paints[Math.floor(hash(salt, 5, 5) * paints.length)] ?? "#c8102e");
+};
 const parked = spots.flatMap((spot) => (spot.kind === "parked" ? [spot] : []));
 const leftMost = 6;
 const shards = 48;
@@ -79,29 +72,14 @@ const place = new Vector3();
 const spin = new Quaternion();
 const up = new Vector3(0, 1, 0);
 const scale = new Vector3(1, 1, 1);
-const set = (
-  mesh: InstancedMesh,
-  index: number,
-  x: number,
-  z: number,
-  turn: number,
-  shown = true,
-): void => {
-  scale.setScalar(shown ? 1 : 0);
-  mesh.setMatrixAt(
-    index,
-    pose.compose(place.set(x, 0, z), spin.setFromAxisAngle(up, turn), scale),
-  );
-};
-
-// Where a parked ride is drawn (metres): anything with four wheels in the parking lane just past the kerb, a scooter, bike or motorbike
-// on the pavement, along its street (a north-south street when it stands east or west of the borough's middle).
+// Where a parked ride is drawn (metres): anything with four wheels in the parking bays past the kerb, a scooter, bike or motorbike
+// at the kerb's edge of the pavement, along its street (a north-south street when it stands east or west of the borough's middle).
 export const drawnAt = (
   spot: Readonly<{ ride: Wheels; x: number; z: number }>,
 ): { readonly turn: number; readonly x: number; readonly z: number } => {
   const local = spot.x % block;
   const northSouth = Math.abs(local - block / 2) === 850;
-  const inward = kerbside(spot.ride) ? 0 : spot.ride === "semi" ? 2.2 : 2;
+  const inward = kerbside(spot.ride) ? 0.78 : spot.ride === "semi" ? 2.95 : 2.6;
   const side = northSouth
     ? Math.sign(local - block / 2)
     : Math.sign((spot.z % block) - block / 2);
@@ -115,37 +93,15 @@ export const drawnAt = (
 export function buildParked(): Parked {
   const root = new Group();
   root.name = "parked";
-  const meshes = new Map<Wheels, InstancedMesh>();
-  const slots = new Map<string, number>();
-  const colours = new Map<string, string>();
-  for (const kind of kinds) {
-    const mine = parked.filter((spot) => spot.ride === kind);
-    const mesh = new InstancedMesh(
-      mergedKit(kits[kind]),
-      new MeshToonMaterial({
-        color: "#ffffff",
-        gradientMap: toonSteps,
-        vertexColors: true,
-      }),
-      mine.length + leftMost,
-    );
-    mesh.name = `parked-${kind}`;
-    meshes.set(kind, mesh);
-    root.add(mesh);
-    // Everything at its kerb to begin with; the rest of the instances (rides left on the street) hidden.
-    mine.forEach((spot, index) => {
-      slots.set(spot.id, index);
-      const colour =
-        paints[Math.floor(hash(spot.x, spot.z, 5) * paints.length)] ??
-        "#e63946";
-      colours.set(spot.id, colour);
-      mesh.setColorAt(index, new Color(colour));
-      const { turn, x, z } = drawnAt(spot);
-      set(mesh, index, x, z, turn);
-    });
-    for (let slot = mine.length; slot < mesh.count; slot += 1)
-      set(mesh, slot, 0, 0, 0, false);
-  }
+  const colours = new Map(
+    parked.map(({ id, ride }) => [id, colourOf(ride, id)] as const),
+  );
+  const models = parked.map(({ id, ride }) => modelFor(ride, id));
+  const fleet = createFleet("kerb", models, parked.length + leftMost);
+  parked.forEach(({ id }, index) =>
+    fleet.paint(index, colours.get(id) ?? "#c8102e", models[index]),
+  );
+  root.add(fleet.root);
   const glass = new InstancedMesh(
     new PlaneGeometry(0.12, 0.09),
     new MeshBasicMaterial({ color: "#dff4ff", side: DoubleSide }),
@@ -169,25 +125,19 @@ export function buildParked(): Parked {
     root,
     show(day, x, z, heading, seconds, hidden = "") {
       const taken = new Set(day.done);
-      for (const spot of parked) {
-        const mesh = meshes.get(spot.ride);
-        const index = slots.get(spot.id);
-        if (mesh === undefined || index === undefined) continue;
-        const { turn, x: px, z: pz } = drawnAt(spot);
-        set(mesh, index, px, pz, turn, !taken.has(spot.id));
+      parked.forEach((spot, index) => {
+        const at = drawnAt(spot);
+        fleet.put(index, taken.has(spot.id) ? null : at);
         if (!known.has(spot.id) && taken.has(spot.id) && day.tick > 0)
-          if (motors.includes(spot.ride)) burst = { at: seconds, x: px, z: pz };
-      }
+          if (motors.includes(spot.ride))
+            burst = { at: seconds, x: at.x, z: at.z };
+      });
       known = taken;
       const keys = new Set(day.left.map(keyOf));
       for (const key of placed.keys()) if (!keys.has(key)) placed.delete(key);
-      const used = new Map<Wheels, number>();
-      for (const [kind, mesh] of meshes) {
-        const start = mesh.count - leftMost;
-        for (let slot = 0; slot < leftMost; slot += 1)
-          set(mesh, start + slot, 0, 0, 0, false);
-        used.set(kind, start);
-      }
+      for (let slot = 0; slot < leftMost; slot += 1)
+        fleet.put(parked.length + slot, null);
+      let slot = parked.length;
       for (const ride of day.left) {
         const key = keyOf(ride);
         const away = kerbside(ride.ride) ? 0.7 : 1.35;
@@ -201,17 +151,16 @@ export function buildParked(): Parked {
             Math.cos(heading) * away,
         };
         placed.set(key, at);
-        const mesh = meshes.get(ride.ride);
-        const index = used.get(ride.ride) ?? 0;
-        if (mesh === undefined || ride.id === hidden) continue;
-        set(mesh, index, at.x, at.z, at.turn);
-        mesh.setColorAt(index, new Color(colours.get(ride.id) ?? "#e0b341"));
-        used.set(ride.ride, index + 1);
+        if (ride.id === hidden) continue;
+        fleet.paint(
+          slot,
+          colours.get(ride.id) ?? "#e0b341",
+          modelFor(ride.ride, ride.id),
+        );
+        fleet.put(slot, at);
+        slot += 1;
       }
-      for (const mesh of meshes.values()) {
-        mesh.instanceMatrix.needsUpdate = true;
-        if (mesh.instanceColor !== null) mesh.instanceColor.needsUpdate = true;
-      }
+      fleet.settle(x, z);
       const flying = burst === null ? -1 : seconds - burst.at;
       glass.visible = burst !== null && flying >= 0 && flying < 1.4;
       if (burst === null || !glass.visible) return;

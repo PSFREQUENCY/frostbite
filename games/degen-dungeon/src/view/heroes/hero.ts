@@ -1,3 +1,4 @@
+import { swimOn } from "./swim.ts";
 import { Group, Quaternion, Vector3 } from "three";
 
 import { legReach, poseFor, type Way } from "../poses.ts";
@@ -43,7 +44,7 @@ export const actFor = (
     ? "win"
     : way === "fly"
       ? "hover"
-      : way === "climb" || way === "hang" || way === "sit"
+      : way === "climb" || way === "hang" || way === "sit" || way === "swim"
         ? null
         : air >= 0
           ? "hop"
@@ -52,7 +53,10 @@ export const actFor = (
             : null;
 // The ways in which the limbs are held as told, and the feet are not on the ground to walk on.
 const held = (way: Way, quad: boolean): boolean =>
-  way === "climb" || way === "hang" || (way === "crawl" && !quad);
+  way === "climb" ||
+  way === "hang" ||
+  way === "swim" ||
+  (way === "crawl" && !quad);
 
 const sides = ["L", "R"] as const;
 // A pace is centimetres a tick, thirty ticks a second.
@@ -123,10 +127,16 @@ function holdOn(
   }
 }
 
-export function rigged(name: CreatureName, height: number): Rigged {
+export function rigged(
+  name: CreatureName,
+  height: number,
+  // Changes the figure as it is made: the stone it is in, a mask on its head.
+  dress: (figure: Figure) => void = () => undefined,
+): Rigged {
   const character: Character = characters[name];
   const { quad } = character;
   const figure = new Figure(name, character.look, character.lid);
+  dress(figure);
   const size = height / character.tall;
   const root = new Group();
   root.name = `model-${name}`;
@@ -154,6 +164,7 @@ export function rigged(name: CreatureName, height: number): Rigged {
   const velocity = new Vector3();
   const level = new Quaternion();
   const facing = new Vector3();
+  let swum = 0;
   let [time, yaw, off, begun, crank] = [
     name.length * 1.7 + name.charCodeAt(0) * 0.13,
     0,
@@ -246,6 +257,10 @@ export function rigged(name: CreatureName, height: number): Rigged {
       tilt.scale.set(1 - pressed * 0.5, 1 + pressed, 1 - pressed * 0.5);
       crank += dt * (pace > 0 ? 3 + pace * 0.25 : 0.4);
       if (seat !== null) return sitDown(figure, quad, seat, crank);
+      // In the water they stretch out as they get going and tread it when they stop.
+      swum += ((pace > 0 ? 1 : 0) - swum) * settle(4, dt);
+      if (way === "swim")
+        return swimOn(figure, quad, swum, time, character.hip, character.tall);
       if (held(way, quad))
         return holdOn(figure, quad, way, pace, time, character.hip);
       const tuck = way === "fly" ? 0.25 : 0.42;

@@ -56,9 +56,9 @@ export function buildShopMotion(): ShopMotion {
   const drums: (Drum & { readonly x: number; readonly z: number })[] = [];
   const flickers: (Flicker & { readonly x: number; readonly z: number })[] = [];
   const puffs: (Puff & { readonly x: number; readonly z: number })[] = [];
-  const drumGeometry = new CylinderGeometry(0.22, 0.22, 0.05, 20);
-  const sock = new SphereGeometry(0.08, 8, 6);
-  const steam = new SphereGeometry(0.12, 8, 6);
+  const drumGeometry = new CylinderGeometry(0.165, 0.165, 0.02, 24);
+  const sock = new SphereGeometry(0.08, 20, 14);
+  const steam = new SphereGeometry(0.12, 20, 14);
   const glass = new MeshBasicMaterial({ color: "#2c4f7a" });
   const wash = new MeshBasicMaterial({ color: "#ff9ecf" });
   for (const room of rooms) {
@@ -70,7 +70,7 @@ export function buildShopMotion(): ShopMotion {
     if (room.kind === "laundry")
       for (let index = 0; index < machines; index += 1) {
         const drum = new Group();
-        drum.position.set(...at(1.09, 4 + index * 1.1, 0.55));
+        drum.position.set(...at(0.84, 4 + index * 1.1, 0.5));
         const face = new Mesh(drumGeometry, glass);
         face.rotation.z = Math.PI / 2;
         const clothes = new Mesh(sock, wash);
@@ -87,13 +87,15 @@ export function buildShopMotion(): ShopMotion {
       colours: readonly string[],
       rate: number,
       front: boolean,
+      // How far it leans back.
+      lean = 0,
     ): void => {
       const mesh = new Mesh(
         new PlaneGeometry(size[0], size[1]),
         new MeshBasicMaterial({ color: colours[0] ?? "#ffffff" }),
       );
       mesh.position.set(...at(u, w, y));
-      mesh.rotation.y = facing(front);
+      mesh.rotation.set(lean, facing(front), 0, "YXZ");
       root.add(mesh);
       flickers.push({ colours, mesh, rate, x, z });
     };
@@ -101,16 +103,17 @@ export function buildShopMotion(): ShopMotion {
     if (room.kind === "arcade")
       for (let k = 0; k < 4; k += 1)
         screen(
-          [1.2 + k * 2.6, 5.67, 1.3],
-          [0.7, 0.5],
+          [1.2 + k * 2.6, 5.722, 1.3],
+          [0.66, 0.48],
           [...cycle.slice(k), ...cycle.slice(0, k)],
           3,
-          false,
+          true,
+          -0.25,
         );
     if (room.kind === "pizza")
       screen(
-        [2, 1.75, 0.7],
-        [0.8, 0.42],
+        [1.7, 1.75, 1.05],
+        [0.6, 0.28],
         ["#ff9a3c", "#ffd166", "#ff5d2a"],
         9,
         true,

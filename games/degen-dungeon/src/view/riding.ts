@@ -33,6 +33,7 @@ export function createRiding(rides: Rides, town: Town): Riding {
           state.rideId === "" ? undefined : town.paintOf(state.rideId),
           state.ride === "car" && state.rideId !== "",
           doored(state.ride) ? door : 0,
+          state.rideId,
         );
         return;
       }
@@ -51,6 +52,7 @@ export function createRiding(rides: Rides, town: Town): Riding {
           town.paintOf(out.id),
           out.ride === "car",
           door,
+          out.id,
         );
     },
     track(state, seconds) {

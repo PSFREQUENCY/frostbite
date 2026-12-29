@@ -4,6 +4,9 @@ import { block, lots } from "../rules/constants.ts";
 import { createBumps, type Mover } from "./bumps.ts";
 import { gather, walks, type Gathered } from "./crowd-people.ts";
 import { hash } from "./hash.ts";
+import { hillAt } from "./hill.ts";
+import { lanes, stepRound, type Solid } from "./pavement.ts";
+import { dexLot, stairs } from "./podium.ts";
 
 // The people of Nakasato going about their day: walkers strolling round the pavements of every block, each in their own clothes and
 // walking as their kind walks, and pairs stopped on the corner talking, one waving their hands about while the other listens. They are
@@ -18,6 +21,8 @@ export interface Walkers {
     busy: number,
     hero?: Mover | null,
     near?: { readonly x: number; readonly z: number },
+    // What stands on the pavements today and not every day (a hero's patio, their things put out).
+    standing?: readonly Solid[],
   ): void;
 }
 
@@ -47,19 +52,25 @@ const pairs: Pair[] = [];
 for (let borough = 0; borough < 9; borough += 1)
   lots.forEach(([north, south], lane) =>
     lots.forEach(([west, east], column) => {
-      const left = (block * (borough % 3) + west) / 100 - 0.8;
-      const top = (block * Math.floor(borough / 3) + north) / 100 - 0.8;
-      const right = (block * (borough % 3) + east) / 100 + 0.8;
-      const bottom = (block * Math.floor(borough / 3) + south) / 100 + 0.8;
       const lot = borough * 4 + lane * 2 + column;
-      for (let k = 0; k < 4; k += 1)
+      const edge = [
+        (block * (borough % 3) + west) / 100,
+        (block * Math.floor(borough / 3) + north) / 100,
+        (block * (borough % 3) + east) / 100,
+        (block * Math.floor(borough / 3) + south) / 100,
+      ] as const;
+      // Those going one way keep to the walls, those going the other to the kerb, so nobody walks through anybody.
+      for (let k = 0; k < 4; k += 1) {
+        const out = lanes[k % 2] ?? 0.8;
         walkers.push({
-          box: [left, top, right, bottom],
+          box: [edge[0] - out, edge[1] - out, edge[2] + out, edge[3] + out],
           phase: hash(lot, k, 1) * 200,
           speed: (0.7 + hash(lot, k, 2) * 0.5) * (k % 2 === 0 ? 1 : -1),
         });
+      }
+      // Two stopped to talk stand out of the way, by the kerb.
       const along = 6 + hash(lot, 9, 3) * 30;
-      pairs.push({ turn: 0, x: left + along, z: bottom });
+      pairs.push({ turn: 0, x: edge[0] + along, z: edge[3] + 2.3 });
     }),
   );
 const people = walkers.length + pairs.length * 2;
@@ -80,6 +91,27 @@ function round(
   return [x0, z1 - (at - 2 * w - h), -Math.PI / 2];
 }
 
+// Where somebody is on their way round: beside whatever stands on their line, and out in front of the Global DEX's steps, not along them.
+export function wayRound(
+  box: Walker["box"],
+  distance: number,
+  more: readonly Solid[] = [],
+): readonly [number, number, number] {
+  const [x, z, heading] = round(box, distance);
+  const steps =
+    Math.abs(z - dexLot.z0 / 100) < 2 &&
+    x > stairs.x0 - 3 &&
+    x < stairs.x1 + 3 &&
+    heading === 0;
+  if (steps) {
+    const inside = Math.min(x - stairs.x0 + 3, stairs.x1 + 3 - x) / 2.4;
+    const line = stairs.z0 - 0.35 - (dexLot.z0 / 100 - z) * 0.5;
+    return [x, z + (line - z) * Math.min(1, inside), heading];
+  }
+  const [px, pz] = stepRound(x, z, Math.cos(heading), Math.sin(heading), more);
+  return [x + px, z + pz, heading];
+}
+
 // How many of each of the four kinds are drawn at most, nearest first.
 const each = 16;
 const tipAxis = new Vector3();
@@ -94,7 +126,7 @@ export function buildWalkers(): Walkers {
   const spots = Array.from({ length: people }, () => ({ gap: 0, x: 0, z: 0 }));
   return {
     root,
-    show(seconds, busy, hero = null, near) {
+    show(seconds, busy, hero = null, near, standing = []) {
       root.visible = busy > 0;
       if (!root.visible) return;
       if (made === null) {
@@ -110,7 +142,11 @@ export function buildWalkers(): Walkers {
           : [near.x, near.z];
       // Where everybody is now, before any is drawn, so the nearest of each kind can be found.
       walkers.forEach((walker, index) => {
-        const [x, z] = round(walker.box, walker.phase + walker.speed * seconds);
+        const [x, z] = wayRound(
+          walker.box,
+          walker.phase + walker.speed * seconds,
+          standing,
+        );
         const spot = spots[index];
         if (spot !== undefined)
           Object.assign(spot, { gap: Math.hypot(x - cx, z - cz), x, z });
@@ -163,7 +199,7 @@ export function buildWalkers(): Walkers {
             crowd.put(
               slot * 4 + kind,
               at.x,
-              at.lift,
+              at.lift + hillAt(at.x, at.z),
               at.z,
               turn,
               tip,
@@ -183,7 +219,7 @@ export function buildWalkers(): Walkers {
           crowd.put(
             slot * 4 + kind,
             at.x,
-            at.lift,
+            at.lift + hillAt(at.x, at.z),
             at.z,
             talker ? Math.PI / 2 : -Math.PI / 2,
             tip,

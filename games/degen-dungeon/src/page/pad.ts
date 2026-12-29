@@ -1,5 +1,5 @@
 // A controller in hand plays the game as the keys do, and reaches every button: the left stick or the cross walks (arrows), A acts or
-// starts (Enter), B is no (Escape), X jumps (Space), Y opens the backpack, the shoulders run and use the power, and Start pauses. While a
+// starts (Enter), B is no (Escape), X jumps (Space), Y opens the backpack, the shoulders run and use the power, the triggers climb down and up, the sticks pressed crawl and duck, Select is frost vision, and Start pauses. While a
 // badge's card or the badge book is up, the cross and stick carry a highlight from button to button and A presses the one lit. Buttons are
 // named as a standard controller prints them; nothing here is part of the rules.
 interface PadLike {
@@ -19,7 +19,12 @@ const buttonKeys: Readonly<Record<number, readonly [string, string]>> = {
   3: ["b", "KeyB"],
   4: ["Shift", "ShiftLeft"],
   5: ["q", "KeyQ"],
+  6: ["f", "KeyF"],
+  7: ["r", "KeyR"],
+  8: ["v", "KeyV"],
   9: ["p", "KeyP"],
+  10: ["z", "KeyZ"],
+  11: ["c", "KeyC"],
   12: ["ArrowUp", "ArrowUp"],
   13: ["ArrowDown", "ArrowDown"],
   14: ["ArrowLeft", "ArrowLeft"],

@@ -1,4 +1,4 @@
-import { Matrix4, PerspectiveCamera, type Scene } from "three";
+import { InstancedMesh, Matrix4, PerspectiveCamera, type Scene } from "three";
 import { describe, expect, it, vi } from "vitest";
 
 import { questAt } from "../src/quest.ts";
@@ -73,7 +73,6 @@ describe("the street", () => {
     if (car === undefined) throw new Error("no parked car");
     const parked = buildParked();
     const day = started(1, 7, 3);
-    const mesh = parked.root.getObjectByName("parked-car");
     const glass = parked.root.getObjectByName("glass-burst");
     parked.show(day, 10, 10, 0, 0);
     const taken = { ...day, done: [car.id], ride: "car" as const, tick: 30 };
@@ -95,15 +94,22 @@ describe("the street", () => {
     parked.show({ ...stepped, left: [] }, 25, 25, 1, 3.2);
     expect(parked.leftAt(car.id)).toBeUndefined();
     parked.show(stepped, 20, 20, 0, 3.3);
+    // Some car stands just where it was left.
     const matrix = new Matrix4();
-    if (mesh === undefined || !("getMatrixAt" in mesh) || !("count" in mesh))
-      throw new Error("no cars");
-    const left = mesh as unknown as {
-      count: number;
-      getMatrixAt(index: number, into: Matrix4): void;
-    };
-    left.getMatrixAt(left.count - 6, matrix);
-    expect(matrix.elements[12]).toBeCloseTo(20);
+    const places: number[] = [];
+    parked.root.traverse((part) => {
+      if (!(part instanceof InstancedMesh)) return;
+      for (let k = 0; k < part.count; k += 1) {
+        part.getMatrixAt(k, matrix);
+        places.push(
+          Math.hypot(
+            (matrix.elements[12] ?? 0) - 20,
+            (matrix.elements[14] ?? 0) - 21.35,
+          ),
+        );
+      }
+    });
+    expect(Math.min(...places)).toBeLessThan(0.1);
     expect(parked.paintOf(car.id)).toMatch(/^#/u);
   });
 

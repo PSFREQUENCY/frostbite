@@ -12,21 +12,28 @@
   font-size: 0.78rem;
   max-inline-size: 60%;
 }
+/* Over the picture and never larger than it: the card takes whatever height the words and the buttons leave. */
+.stage {
+  position: relative;
+}
 .deal {
-  grid-area: 1 / 1;
+  position: absolute;
+  inset: 0;
   z-index: 12;
-  place-self: stretch;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr);
   justify-items: center;
-  gap: 0.5rem;
-  padding: 0.75rem;
+  align-items: center;
+  gap: 0.4rem;
+  box-sizing: border-box;
+  padding: 0.6rem;
+  overflow: hidden;
   background: radial-gradient(
     circle at 50% 40%,
-    rgb(40 20 90 / 0.82),
-    rgb(5 4 18 / 0.92)
+    rgb(46 24 104 / 0.86),
+    rgb(5 4 18 / 0.95)
   );
-  animation: deal-in 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  animation: deal-dim 0.3s ease-out both;
 }
 .deal.dealt {
   animation: deal-out 0.45s ease-in both;
@@ -38,13 +45,49 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-.deal-card {
-  max-block-size: 100%;
-  max-inline-size: 100%;
+/* The card stands in its row and is as tall as that, its light running over it as it turns to the pointer. */
+.deal-hold {
+  display: grid;
+  place-items: center;
+  block-size: 100%;
+  inline-size: 100%;
+  min-block-size: 0;
+  perspective: 60rem;
+  container-type: size;
+}
+.deal-turn {
+  position: relative;
   aspect-ratio: 5 / 7;
+  block-size: min(98cqb, 137cqi, 36rem);
+  transform: rotateY(var(--turn, 0deg)) rotateX(var(--tip, 0deg));
+  transition: transform 0.15s ease-out;
+  animation: deal-in 0.8s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+}
+.deal-card {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
   object-fit: contain;
-  border-radius: 0.6rem;
-  box-shadow: 0 0 2.2rem rgb(255 209 102 / 0.55);
+  filter: drop-shadow(0 0.8rem 1.4rem rgb(0 0 0 / 0.6))
+    drop-shadow(0 0 1.1rem rgb(255 209 102 / 0.4));
+}
+.deal-shine {
+  position: absolute;
+  inset: 0;
+  border-radius: 4.2% / 3%;
+  pointer-events: none;
+  background: linear-gradient(
+      115deg,
+      transparent 34%,
+      rgb(255 255 255 / 0.5) 47%,
+      rgb(140 240 255 / 0.34) 50%,
+      rgb(255 150 230 / 0.32) 54%,
+      transparent 66%
+    )
+    no-repeat;
+  background-size: 260% 100%;
+  mix-blend-mode: screen;
+  animation: deal-shine 4.5s ease-in-out 0.9s infinite;
 }
 .deal-actions {
   display: flex;
@@ -79,10 +122,50 @@
   font-size: 0.85rem;
   text-align: center;
 }
+@keyframes deal-dim {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes deal-shine {
+  from {
+    background-position: 130% 0;
+  }
+  45%,
+  to {
+    background-position: -40% 0;
+  }
+}
+/* A stage wider than it is tall (a phone on its side): the card on the left at its full height, all else beside it. */
+@container (min-aspect-ratio: 5 / 4) {
+  .deal {
+    grid-template:
+      minmax(0, 1fr) auto auto minmax(0, 1fr) / minmax(0, 1.3fr)
+      minmax(0, 1fr);
+    justify-items: start;
+    column-gap: 1.6rem;
+  }
+  .deal-hold {
+    grid-area: 1 / 1 / -1 / 2;
+    place-items: center end;
+  }
+  .deal-kicker {
+    grid-area: 1 / 2;
+    align-self: end;
+  }
+  .deal-actions {
+    grid-area: 2 / 2;
+    justify-content: start;
+    max-inline-size: 19rem;
+  }
+  .deal-said {
+    grid-area: 3 / 2;
+  }
+}
 @keyframes deal-in {
   from {
     opacity: 0;
-    transform: perspective(60rem) rotateY(-540deg) scale(0.3);
+    transform: rotateY(-540deg) scale(0.3);
   }
 }
 @keyframes deal-out {
@@ -93,7 +176,12 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .deal,
-  .deal.dealt {
+  .deal.dealt,
+  .deal-turn,
+  .deal-shine {
     animation: none;
+  }
+  .deal-shine {
+    display: none;
   }
 }

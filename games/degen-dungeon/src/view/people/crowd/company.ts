@@ -43,13 +43,21 @@ const vertexShader = /* glsl */ `
   varying vec3 vTint;
   varying vec3 vView;
   varying float vShown;
+  varying vec3 vAt;
+  varying vec2 vOwn;
   void main() {
     mat4 now = bodyAt(rows.x);
     if (rows.z > 0.001) now = now * (1.0 - rows.z) + bodyAt(rows.y) * rows.z;
     mat4 body = instanceMatrix * now;
     vec4 seen = modelViewMatrix * body * vec4(position, 1.0);
     vNormal = normalize(normalMatrix * mat3(body) * normal);
-    vTint = mix(tint.rgb, own, tint.a);
+    // Each their own top; and trousers in one of five colours, going by who they are.
+    float who = fract(sin(dot(own, vec3(12.9, 78.2, 37.7)) + float(gl_InstanceID) * 1.7) * 437.5);
+    vec3 legs = who < 0.3 ? vec3(0.045, 0.075, 0.17) : who < 0.5 ? vec3(0.012, 0.012, 0.016)
+      : who < 0.68 ? vec3(0.27, 0.19, 0.095) : who < 0.84 ? vec3(0.06, 0.075, 0.04) : vec3(0.18, 0.18, 0.2);
+    vTint = tint.a > 0.75 ? own : tint.a > 0.25 ? legs : tint.rgb;
+    vAt = position;
+    vOwn = vec2(tint.a, fract(who * 7.3));
     vView = -seen.xyz;
     vShown = shown;
     gl_Position = projectionMatrix * seen;
@@ -58,6 +66,19 @@ const vertexShader = /* glsl */ `
 const fragmentShader = /* glsl */ `
   uniform vec3 uSun; uniform vec3 uSunWay; uniform vec3 uSky; uniform vec3 uGround;
   varying vec3 vNormal; varying vec3 vTint; varying vec3 vView; varying float vShown;
+  varying vec3 vAt; varying vec2 vOwn;
+  // What a top is like: plain, striped, two colours, or with a band across the chest; all of them creased a little.
+  vec3 worn(vec3 colour) {
+    if (vOwn.x < 0.25) return colour;
+    float crease = sin(vAt.y * 41.0 + sin(vAt.x * 23.0 + vAt.y * 9.0) * 2.4 + vAt.z * 17.0);
+    colour *= 0.94 + 0.07 * crease;
+    if (vOwn.x < 0.75) return colour;
+    vec3 pale = mix(colour, vec3(0.86, 0.83, 0.76), 0.85);
+    if (vOwn.y < 0.22) return mix(colour, pale, smoothstep(0.42, 0.5, abs(fract(vAt.y * 9.0) - 0.5) + 0.12));
+    if (vOwn.y < 0.42) return mix(colour, colour * 0.3, smoothstep(-0.006, 0.006, vAt.y - 1.28));
+    if (vOwn.y < 0.58) return mix(colour, pale, step(abs(vAt.y - 1.24), 0.045));
+    return colour;
+  }
   void main() {
     // Coming and going, they are drawn through a screen, so they need no sorting.
     if (vShown < 0.99 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > vShown) discard;
@@ -66,7 +87,7 @@ const fragmentShader = /* glsl */ `
     vec3 sun = normalize((viewMatrix * vec4(uSunWay, 0.0)).xyz);
     float rim = pow(1.0 - max(0.0, dot(n, normalize(vView))), 3.0);
     vec3 light = uSun * max(0.0, dot(n, sun) * 0.85 + 0.15) + mix(uGround, uSky, dot(n, up) * 0.5 + 0.5) * 0.8;
-    gl_FragColor = vec4(vTint * light + uSky * rim * 0.18, 1.0);
+    gl_FragColor = vec4(worn(vTint) * light + uSky * rim * 0.18, 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }

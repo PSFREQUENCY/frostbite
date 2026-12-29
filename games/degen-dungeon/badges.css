@@ -1,7 +1,7 @@
 /* Badges (`src/page/badges.ts`): the tray in the picture's top corner, and the reveal when one is earned. Sizes follow the picture's
    width (cqi), so the medallion is as big on a phone's picture as on a desktop's. */
 .stage {
-  container-type: inline-size;
+  container-type: size;
 }
 .badges {
   grid-area: 1 / 1;

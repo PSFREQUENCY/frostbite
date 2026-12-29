@@ -89,7 +89,7 @@ export function buildPowerFx(): PowerFx {
   );
   gem.name = "power-gem";
   const mound = new Mesh(
-    new SphereGeometry(0.7, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2),
+    new SphereGeometry(0.7, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2),
     new MeshBasicMaterial({ color: "#6b4a2f" }),
   );
   mound.name = "power-mound";

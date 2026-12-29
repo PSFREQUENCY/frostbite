@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import { clipFor } from "../src/page/clips.ts";
 import { afterDay, freshProgress } from "../src/progress.ts";
+import { goalFor, talkOf } from "../src/page/words.ts";
+import { createRig } from "../src/view/camera.ts";
+import { roomFor } from "../src/view/shot.ts";
 import { questAt } from "../src/quest.ts";
-import { moonPad, visionTicks } from "../src/rules/constants.ts";
+import { aboardFloor, moonPad, visionTicks } from "../src/rules/constants.ts";
 import { advance } from "../src/rules/day.ts";
 import {
   beams,
@@ -49,6 +52,62 @@ const intoBeam = (gifts: readonly ("hardware" | "pizza")[], bag = false) => {
   return bot;
 };
 
+describe("aboard a saucer", () => {
+  it("lets the hero walk off every way from where the beam left them, talk, look round and walk on, round what stands there", () => {
+    const bot = createBot(3, 7, 3);
+    bot.skipTo(invasionTick);
+    bot.go(beam.x, beam.z);
+    bot.wait(beamWait + 2);
+    const up = bot.here();
+    expect([up.floor, up.talk, up.x, up.z]).toEqual([
+      aboardFloor,
+      null,
+      beam.x,
+      beam.z,
+    ]);
+    for (let dir = 0; dir < 16; dir += 1) {
+      const gone = advance({ ...up, dir }, up.tick + 120);
+      expect(
+        Math.hypot(gone.x - beam.x, gone.z - beam.z),
+        String(dir),
+      ).toBeGreaterThan(480);
+      // Never onto the podium.
+      expect(
+        Math.hypot(gone.x - beam.x, gone.z - beam.z + 700),
+      ).toBeGreaterThan(140);
+    }
+    // The way shown is on the deck: the pad down for empty hands, the envoy for full ones.
+    expect(questAt(up)).toEqual({ x: beam.x - 700, z: beam.z + 300 });
+    expect(questAt({ ...up, bag: 5 })).toEqual({ x: beam.x, z: beam.z - 700 });
+    expect(goalFor(up)).toContain("aboard");
+    expect(goalFor({ ...up, bag: 5 })).toContain("envoy");
+    meet(bot);
+    expect(talkOf(bot.here())?.answers).toHaveLength(4);
+    bot.pick(3);
+    expect([bot.here().talk, bot.here().ended, bot.here().floor]).toEqual([
+      null,
+      false,
+      aboardFloor,
+    ]);
+  });
+  it("cuts the camera onto the deck, and keeps it under the dome", () => {
+    const rig = createRig();
+    const day = started(3, 7, 3);
+    const at = { heading: 0, x: beam.x / 100, y: 0, z: beam.z / 100 };
+    rig.aim("follow", at, 0.03, false, roomFor(day, 1));
+    const deck = { ...day, floor: aboardFloor, x: beam.x, z: beam.z };
+    rig.aim("follow", { ...at, y: 25 }, 0.03, false, roomFor(deck, 1));
+    expect(rig.pose().from[1]).toBeGreaterThan(26);
+    // At the rim, the camera does not go out through the glass.
+    const rim = { ...deck, z: beam.z + 1_100 };
+    const edge = { ...at, y: 25, z: rim.z / 100 };
+    for (let k = 0; k < 90; k += 1)
+      rig.aim("follow", edge, 0.03, false, roomFor(rim, 1));
+    const [x, , z] = rig.pose().from;
+    expect(Math.hypot(x - at.x, z - at.z)).toBeLessThan(11.6);
+  });
+});
+
 describe("the saucers", () => {
   it("come down on the second story day a quarter of the way in, and point the way to the gifts and then a beam", () => {
     const morning = started(3, 7, 3);
@@ -67,8 +126,26 @@ describe("the saucers", () => {
     expect(clipFor(morning, down, new Set())?.title).toBe("THEY ARE HERE");
   });
 
-  it("take a hero with nothing to offer to the moon, asleep, and the story starts again from the first morning", () => {
+  it("take a hero up whatever they bring, to walk the deck; going quietly ends the day on the moon, and the story starts again", () => {
     const bot = intoBeam([]);
+    const up = bot.here();
+    expect([up.ended, up.floor, up.talk]).toEqual([
+      false,
+      aboardFloor,
+      "abduction",
+    ]);
+    // About the deck, stopped by its rim and by the stall's counter.
+    const free = { ...up, talk: null, x: beam.x, z: beam.z };
+    const west = advance({ ...free, dir: 8 }, free.tick + 60);
+    expect(west.x).toBeLessThan(beam.x - 400);
+    const rim = advance({ ...free, dir: 8 }, free.tick + 400);
+    expect(rim.x).toBeGreaterThan(beam.x - 1_300);
+    const stall = advance(
+      { ...free, dir: 0, z: beam.z + 300 },
+      free.tick + 400,
+    );
+    expect(stall.x).toBeLessThan(beam.x + 700);
+    bot.pick(2);
     const day = bot.here();
     expect([day.ended, day.cause, day.x, day.z, day.gait]).toEqual([
       true,

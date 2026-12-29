@@ -85,7 +85,7 @@ describe("the moon commercial", () => {
     const loft = lofts[4];
     tvs.show(started(1, 4, 3), 1);
     const set = tvs.root.getObjectByName("tv-loft");
-    expect(set?.position.x).toBeCloseTo((loft?.room.x0 ?? 0) / 100 + 0.12);
+    expect(set?.position.x).toBeCloseTo((loft?.room.x0 ?? 0) / 100 + 11.02);
     for (const borough of loop)
       expect(
         tvs.root.getObjectByName(`tv-station-${String(borough)}`),

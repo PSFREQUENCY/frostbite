@@ -25,12 +25,12 @@ import { danceJoint } from "./steps.ts";
 type Hung = (x: number, y: number) => readonly (readonly [string, number])[];
 const onHead: Hung = () => [["head", 1]];
 
-// Only where it is, which way it faces, what it hangs on and its colour (and whether that is each one's own to change), so shapes of every
-// make can be joined.
+// Only where it is, which way it faces, what it hangs on and its colour (and whose that is: 0 as it comes, 1 each one's own top, a half
+// each one's own trousers), so shapes of every make can be joined.
 function plainOf(
   shape: BufferGeometry,
   colour: string,
-  dyed: boolean,
+  dyed: number,
   hung?: Hung,
 ): BufferGeometry {
   const plain = new BufferGeometry();
@@ -56,8 +56,7 @@ function plainOf(
   }
   const { b, g, r } = new Color(colour);
   const tint = new Float32Array(at.count * 4);
-  for (let i = 0; i < at.count; i += 1)
-    tint.set([r, g, b, dyed ? 1 : 0], i * 4);
+  for (let i = 0; i < at.count; i += 1) tint.set([r, g, b, dyed], i * 4);
   plain.setAttribute("tint", new Float32BufferAttribute(tint, 4));
   plain.setAttribute("position", at);
   plain.setAttribute("normal", shape.getAttribute("normal"));
@@ -111,7 +110,7 @@ export function tufts(
       at.y + way.y * spread[1],
       at.z + way.z * spread[2],
     );
-    return plainOf(one, colour, false, onHead);
+    return plainOf(one, colour, 0, onHead);
   });
 }
 
@@ -136,8 +135,20 @@ export function close(
       );
       one.translate(at.x, at.y, at.z);
       if (home !== null) one.applyMatrix4(home);
-      return plainOf(one, colour, false, onHead);
+      return plainOf(one, colour, 0, onHead);
     });
+}
+
+function puffed(shape: BufferGeometry, by: number): void {
+  const at = shape.getAttribute("position");
+  const out = shape.getAttribute("normal");
+  for (let i = 0; i < at.count; i += 1)
+    at.setXYZ(
+      i,
+      at.getX(i) + out.getX(i) * by,
+      at.getY(i) + out.getY(i) * by,
+      at.getZ(i) + out.getZ(i) * by,
+    );
 }
 
 export interface Colours {
@@ -174,15 +185,19 @@ export function figureOf(
   };
   const parts = packed.parts
     .filter(({ name }) => name in tones)
-    .map((part) =>
-      plainOf(
-        coarser(
-          shapeOf(part, (joint) => joints[joint] ?? 0),
-          part.name === "face" ? Math.min(cell * 0.6, face) : cell,
-        ),
+    .map((part) => {
+      const shape = coarser(
+        shapeOf(part, (joint) => joints[joint] ?? 0),
+        part.name === "face" ? Math.min(cell * 0.6, face) : cell,
+      );
+      // So coarse a body would come through its own clothes: they stand off it, the shirt over the trousers.
+      if (part.name === "top") puffed(shape, 0.004 + cell * 0.32);
+      if (part.name === "bottom") puffed(shape, cell * 0.12);
+      return plainOf(
+        shape,
         tones[part.name] ?? skin,
-        part.name === "top",
-      ),
-    );
+        part.name === "top" ? 1 : part.name === "bottom" ? 0.5 : 0,
+      );
+    });
   return mergeGeometries([...parts, ...add]);
 }

@@ -1,7 +1,8 @@
 import { nightTick, ticksPerSecond, waterline } from "./rules/constants.ts";
 import { dashCar } from "./rules/course.ts";
 import { stageOf } from "./rules/dash.ts";
-import { beams, invading, peaceable } from "./rules/invasion.ts";
+import { beams, deckIndexAt, invading, peaceable } from "./rules/invasion.ts";
+import { envoyAt, padAt } from "./rules/saucer-deck.ts";
 import { tillOf } from "./rules/business.ts";
 import { eraOf, invasionEra } from "./rules/calendar.ts";
 import { evicted, lateFee, rentDue, rentOf } from "./rules/lofts.ts";
@@ -107,6 +108,12 @@ export function questAt(day: DayState): Point | null {
   if (day.ended) return null;
   // The purse snatcher, while he runs.
   if (day.thief !== null) return day.thief;
+  // Aboard a saucer the way is about its deck: whoever asks, with something to offer them, or else the pad back down.
+  const ship = beams[deckIndexAt(day)];
+  if (ship !== undefined) {
+    const to = peaceable(day) || day.bag > 0 ? envoyAt : padAt;
+    return { x: ship.x + to.x, z: ship.z + to.z };
+  }
   // Home is the bed, or the landlord first while the hero is locked out or owes the rent (the shop's till first, if the pocket is short
   // and the shop has sold something).
   const landlord = spotNamed(`landlord-${String(day.hero)}`) ?? null;

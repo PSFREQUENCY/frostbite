@@ -1,5 +1,4 @@
 import {
-  BoxGeometry,
   DoubleSide,
   Group,
   Mesh,
@@ -16,13 +15,14 @@ import {
   storeFront,
 } from "../rules/ador.ts";
 import { adorStores } from "../rules/ador-stores.ts";
-import { painted } from "./boards.ts";
+import { painted } from "./signs/neon-board.ts";
 import { storeyHeight } from "./haus-floors.ts";
 import { buildAtrium } from "./mall-atrium.ts";
 import { sectorPoint, sectorTurn } from "./mall-points.ts";
 import { furnishStores } from "./mall-stores.ts";
 import { settle } from "./settle.ts";
 import { tint } from "./venue-kits.ts";
+import { softBox } from "./kit/matte.ts";
 
 // ADOR as a real mall (`rules/ador.ts` has its numbers): two floors of stores round an open atrium, each behind a glass front with a
 // doorway in its middle and its name lit over it, frosted glass between neighbours, and inside each the displays, the counter and the
@@ -97,7 +97,7 @@ export function buildMall(): Mall {
   const box = (
     size: readonly [number, number, number],
     material: MeshStandardMaterial | MeshBasicMaterial,
-  ): Mesh => new Mesh(new BoxGeometry(...size), material);
+  ): Mesh => new Mesh(softBox(...size), material);
   for (const floor of [0, 1]) {
     const base = floor * gallery;
     // Frosted glass between the stores, from their fronts to the hall's wall, with a steel post at the front.
@@ -152,7 +152,7 @@ export function buildMall(): Mall {
       );
       const [nx, nz] = sectorPoint(store.sector, front - 0.2, 0);
       put(
-        box([3.4, 0.6, 0.06], painted(store.label, colour)),
+        box([3.4, 0.6, 0.06], painted(store.label, colour, 5.6)),
         nx,
         base + 3.45,
         nz,

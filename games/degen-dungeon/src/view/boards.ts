@@ -1,18 +1,23 @@
 import {
-  BoxGeometry,
-  CanvasTexture,
   Group,
+  Matrix4,
   Mesh,
   MeshStandardMaterial,
   PlaneGeometry,
-  SRGBColorSpace,
+  Quaternion,
+  Vector3,
+  type CanvasTexture,
 } from "three";
 
 import { eraOf } from "../rules/calendar.ts";
+import { many, type Placed } from "./kit/kit.ts";
+import { matte, softBox } from "./kit/matte.ts";
+import { ringOf } from "./lots.ts";
+import { adOf } from "./signs/ads.ts";
+import { neonOf } from "./signs/inks.ts";
 
 // The billboards on the rooftops. They change with the era, so the skyline tells the mood of the market: the riot morning, the mania,
-// the winter, Launch Day and Moon Night (the WAGMI letters on Mount WAGMI are `wagmi.ts`). Words are painted on a canvas where the page has one; elsewhere a board
-// is plain colour. Every line is an original gag, and none names a real person, project or brand.
+// the winter, Launch Day and Moon Night (the WAGMI letters on Mount WAGMI are `wagmi.ts`). Each is an advertisement painted for its line (`signs/ads.ts`). Every line is an original gag, and none names a real person, project or brand.
 export const boardLines: readonly (readonly string[])[] = [
   [
     "FREE FROST",
@@ -55,64 +60,26 @@ export const boardLines: readonly (readonly string[])[] = [
     "LOOK AFTER EACH OTHER",
   ],
 ];
-const inks = [
-  "#ff3df2",
-  "#5beac6",
-  "#ffd166",
-  "#ff9ecf",
-  "#6aa8ff",
-  "#ffffff",
-] as const;
-
-// Where each board stands (metres), facing south so the camera that follows from the south reads it.
-const spots: readonly (readonly [number, number, number])[] = [
-  [35, 30, 95],
-  [205, 36, 30],
-  [325, 22, 95],
-  [35, 70, 215],
-  [155, 112, 150],
-  [325, 26, 155],
-  [85, 30, 335],
-  [155, 34, 275],
-  [325, 40, 335],
-  [205, 96, 215],
-  [85, 64, 155],
-  [275, 36, 275],
-];
-
-export function painted(text: string, ink: string): MeshStandardMaterial {
-  const material = new MeshStandardMaterial({
-    color: "#11131c",
-    emissive: ink,
-    emissiveIntensity: 0.25,
-    roughness: 0.6,
-  });
-  if (typeof document === "undefined") return material;
-  const canvas = document.createElement("canvas");
-  canvas.width = 512;
-  canvas.height = 192;
-  const context = canvas.getContext("2d");
-  if (context === null) return material;
-  context.fillStyle = "#0b0d18";
-  context.fillRect(0, 0, 512, 192);
-  context.strokeStyle = ink;
-  context.lineWidth = 8;
-  context.strokeRect(6, 6, 500, 180);
-  context.fillStyle = ink;
-  const size = Math.min(64, Math.floor(900 / Math.max(6, text.length)));
-  context.font = `bold ${String(size)}px sans-serif`;
-  context.textAlign = "center";
-  context.textBaseline = "middle";
-  context.fillText(text, 256, 96, 480);
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
-  material.map = texture;
-  material.emissiveMap = texture;
-  material.color.set("#ffffff");
-  material.emissive.set("#ffffff");
-  material.emissiveIntensity = 0.7;
-  return material;
-}
+// Where the boards stand (metres): on the widest roof of the south side of every other lot, on short legs, facing south so the camera that
+// follows from the south reads them.
+const size = 1.1;
+const spots: readonly (readonly [number, number, number])[] = Array.from(
+  { length: 36 },
+  (_, lot) => {
+    const row = ringOf(Math.floor(lot / 4), lot % 4).filter(
+      ({ box: [x0, x1], face }) => face === 2 && x1 - x0 > 7,
+    );
+    return [...row].sort(
+      (a, b) => b.box[1] - b.box[0] - (a.box[1] - a.box[0]),
+    )[0];
+  },
+)
+  .filter((piece) => piece !== undefined)
+  .filter((_, index) => index % 2 === 0)
+  .map(
+    ({ box: [x0, x1, , z1], height }) =>
+      [(x0 + x1) / 2, height + 4.4, z1 - 1.4] as const,
+  );
 
 export interface Boards {
   readonly root: Group;
@@ -120,26 +87,55 @@ export interface Boards {
   era(day: number): void;
 }
 
+const blank = matte({ color: "#1a1c24" });
+// A picture lit by its own lamps, day and night.
+export const lit = (picture: CanvasTexture | null): MeshStandardMaterial =>
+  picture === null
+    ? blank
+    : new MeshStandardMaterial({
+        emissive: "#ffffff",
+        emissiveIntensity: 0.55,
+        emissiveMap: picture,
+        map: picture,
+        roughness: 0.5,
+      });
+
 export function buildBoards(): Boards {
   const root = new Group();
   root.name = "boards";
-  const frames = new MeshStandardMaterial({ color: "#2a2f45", roughness: 0.9 });
+  // Each a modelled frame with a walkway and lamps (`kit/`), its picture lit from below.
+  root.add(
+    many(
+      "billboard",
+      spots.map(([x, y, z], index): Placed => [
+        new Matrix4().compose(
+          new Vector3(x, y, z),
+          new Quaternion(),
+          new Vector3(size, size, size),
+        ),
+        neonOf[index % neonOf.length] ?? "#ffc94d",
+      ]),
+      false,
+      900,
+    ),
+  );
+  const post = matte({ color: "#2b2f36", metalness: 0.5 });
   const faces = spots.map(([x, y, z], index) => {
-    const face = new Mesh(new PlaneGeometry(18, 6.5), frames);
+    const face = new Mesh(new PlaneGeometry(10 * size, 4 * size), blank);
     face.name = `board-${String(index)}`;
-    face.position.set(x, y, z);
-    const back = new Mesh(new BoxGeometry(18.6, 7.1, 0.4), frames);
-    back.position.set(x, y, z - 0.3);
-    const post = new Mesh(new BoxGeometry(0.6, y, 0.6), frames);
-    post.position.set(x, y / 2, z - 0.6);
-    root.add(face, back, post);
+    face.position.set(x, y, z + 0.1);
+    root.add(face);
+    for (const side of [-3.2, 3.2]) {
+      const leg = new Mesh(softBox(0.22, 2.4, 0.22), post);
+      leg.position.set(x + side * size, y - 3.3, z - 0.35);
+      root.add(leg);
+    }
     return face;
   });
   const cache = new Map<string, MeshStandardMaterial>();
-  const paint = (text: string, ink: string): MeshStandardMaterial => {
-    const key = `${text}|${ink}`;
-    const known = cache.get(key) ?? painted(text, ink);
-    cache.set(key, known);
+  const picture = (text: string, salt: number): MeshStandardMaterial => {
+    const known = cache.get(text) ?? lit(adOf(text, salt));
+    cache.set(text, known);
     return known;
   };
   return {
@@ -147,10 +143,7 @@ export function buildBoards(): Boards {
       const era = eraOf(day);
       const lines = boardLines[era - 1] ?? boardLines[0] ?? [];
       faces.forEach((face, index) => {
-        face.material = paint(
-          lines[index % lines.length] ?? "",
-          inks[index % inks.length] ?? "#ffffff",
-        );
+        face.material = picture(lines[index % lines.length] ?? "", index + era);
       });
     },
     root,

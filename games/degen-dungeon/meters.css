@@ -109,7 +109,7 @@ body[data-vista="yes"] .meters {
 @media (pointer: coarse) {
   :root body main .meters {
     inline-size: min(13rem, 52%);
-    margin: calc(max(0.25rem, env(safe-area-inset-top)) + 11.2rem) 0 0
+    margin: calc(max(0.25rem, env(safe-area-inset-top)) + 11.7rem) 0 0
       max(0.75rem, env(safe-area-inset-left));
     font-size: 0.62rem;
   }
@@ -118,7 +118,7 @@ body[data-vista="yes"] .meters {
   }
   @media (orientation: landscape) {
     :root body main .meters {
-      margin-block-start: calc(max(0.25rem, env(safe-area-inset-top)) + 4.6rem);
+      margin-block-start: calc(max(0.25rem, env(safe-area-inset-top)) + 5.8rem);
     }
   }
 }

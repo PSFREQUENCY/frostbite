@@ -1,5 +1,5 @@
 import { venues, type Venue } from "../rules/venues.ts";
-import { podium } from "./dex.ts";
+import { podium } from "./podium.ts";
 import { hash } from "./hash.ts";
 import { adorStores } from "../rules/ador-stores.ts";
 import { escalators, gallery } from "./mall.ts";

@@ -1,7 +1,7 @@
 import { paceOf } from "../rules/move.ts";
 import type { DayState } from "../rules/types.ts";
 import type { Actor } from "./actor.ts";
-import type { Seat } from "./body.ts";
+import type { Seat } from "./seat-pose.ts";
 import type { Subject } from "./camera.ts";
 import type { Way } from "./poses.ts";
 import { seatsOf } from "./seats.ts";
@@ -69,7 +69,7 @@ export function placeCast(
       dt,
       state.talk !== null,
       state.ended && state.cause === "beach",
-      lead && seat === null ? way : "upright",
+      (lead || way === "swim") && seat === null ? way : "upright",
       lead && seat === null ? air : -1,
     );
     if (lead && seat === null) actor.root.position.y += hop;

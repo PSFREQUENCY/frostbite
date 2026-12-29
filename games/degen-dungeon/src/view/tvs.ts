@@ -1,11 +1,9 @@
 import {
-  BoxGeometry,
   CanvasTexture,
   CylinderGeometry,
   Group,
   Mesh,
   MeshBasicMaterial,
-  MeshToonMaterial,
   PlaneGeometry,
   SRGBColorSpace,
 } from "three";
@@ -17,9 +15,9 @@ import type { DayState } from "../rules/types.ts";
 import { venues } from "../rules/venues.ts";
 import { loop } from "../rules/world.ts";
 import { storeyHeight } from "./haus-floors.ts";
-import { frameOf } from "./shops.ts";
-import { toonSteps } from "./textures.ts";
+import { frameOf } from "./shop-frame.ts";
 import { paintAd, paintBand } from "./tv-ad.ts";
+import { matte, softBox } from "./kit/matte.ts";
 
 // The island's TVs, every one looping the same commercial (`tv-ad.ts`): on the wall of the hero's loft, a big one in the sky penthouse
 // facing the sofa, one on a post at every Green Line station, and over ADOR's doorway a great curved screen wrapping its drum, with a
@@ -69,16 +67,15 @@ export function buildTvs(): Tvs {
   root.name = "tvs";
   const ad = screenOf(192, 108, paintAd);
   const band = screenOf(512, 48, paintBand);
-  const shell = new MeshToonMaterial({
+  const shell = matte({
     color: "#11131c",
-    gradientMap: toonSteps,
   });
   // A TV: a dark case with the picture on its front, facing +z.
   const tv = (wide: number, name: string): Group => {
     const set = new Group();
     set.name = name;
     const box = new Mesh(
-      new BoxGeometry(wide + 0.12, wide * 0.5625 + 0.12, 0.1),
+      softBox(wide + 0.12, wide * 0.5625 + 0.12, 0.1),
       shell,
     );
     const picture = new Mesh(
@@ -106,7 +103,7 @@ export function buildTvs(): Tvs {
     const [sx, sz] = across ? [0.9, 2.6] : [2.6, 0.9];
     set.position.set(at.x / 100 + sx, 2.3, at.z / 100 + sz);
     set.rotation.y = across ? Math.PI / 2 : 0;
-    const post = new Mesh(new CylinderGeometry(0.06, 0.06, 1.5, 6), shell);
+    const post = new Mesh(new CylinderGeometry(0.06, 0.06, 1.5, 16), shell);
     post.position.set(at.x / 100 + sx, 0.75, at.z / 100 + sz);
     root.add(post);
   }
@@ -150,13 +147,14 @@ export function buildTvs(): Tvs {
     show(day, seconds) {
       root.visible = day !== null;
       if (day === null) return;
-      // In the hero's own loft, on the wall across from the desk.
+      // In the hero's own loft, on the wall across from the sofa.
       const loft = lofts[day.hero];
       loftTv.visible = loft !== undefined;
       if (loft !== undefined) {
         const { toX, toZ } = frameOf(loft);
-        loftTv.position.set(toX(0.12), 1.7, toZ(5.2));
-        loftTv.rotation.y = Math.PI / 2;
+        loftTv.position.set(toX(11.02), 1.555, toZ(6.4));
+        loftTv.scale.setScalar(0.85);
+        loftTv.rotation.y = -Math.PI / 2;
       }
       // Up in the tower, the penthouse's TV only shows on its own floor (the floors above the hero are cut away).
       const inside =

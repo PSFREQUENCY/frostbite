@@ -1,4 +1,4 @@
-import { Group, Mesh } from "three";
+import { Box3, Object3D } from "three";
 import { describe, expect, it } from "vitest";
 
 import { advance } from "../src/rules/day.ts";
@@ -17,7 +17,7 @@ import {
 import { onLand, onStreet } from "../src/rules/world.ts";
 import { buildForm } from "../src/view/actor.ts";
 import { castFor } from "../src/view/lead.ts";
-import { maskParts, masks, wearMask } from "../src/view/masks.ts";
+import { maskFor, masks } from "../src/view/masks.ts";
 import { athlete } from "../src/view/statues.ts";
 import { started } from "./support/replay.ts";
 
@@ -49,22 +49,14 @@ describe("the statues", () => {
   });
 
   it("are carved as athletes in sprint, standing on their toes, each in its own mask", () => {
-    const body = athlete("#bfe9ff", 2);
-    body.computeBoundingBox();
-    expect(body.boundingBox?.min.y).toBeCloseTo(0);
-    expect(body.boundingBox?.max.y ?? 0).toBeGreaterThan(1.5);
-    expect(body.getAttribute("color").count).toBe(
-      body.getAttribute("position").count,
-    );
-    const kinds = new Set(masks.map(({ kind }) => kind));
-    expect(kinds.size).toBe(9);
-    const sizes = masks.map((_, index) => maskParts(index).length);
-    expect(new Set(sizes).size).toBeGreaterThan(4);
-    expect(maskParts(99)).toEqual(maskParts(2));
-    const head = new Group();
-    wearMask(head, 8, 0.15);
-    expect(head.children.every((part) => part instanceof Mesh)).toBe(true);
-    expect(head.children).toHaveLength(maskParts(8).length);
+    const body = athlete(2);
+    const box = new Box3().setFromObject(body);
+    expect(box.max.y - box.min.y).toBeGreaterThan(1.2);
+    expect(new Set(masks.map(({ kind }) => kind)).size).toBe(9);
+    // A mask for every statue, and the third's for a number past the end.
+    for (const [index] of masks.entries())
+      expect(maskFor(index, 0.15)).toBeInstanceOf(Object3D);
+    expect(maskFor(99, 0.15)).toBeInstanceOf(Object3D);
   });
 
   it("come to life as the hero who wears their mask", () => {

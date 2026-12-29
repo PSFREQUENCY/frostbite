@@ -88,9 +88,9 @@ export const nodes: Readonly<Record<string, readonly Answer[]>> = {
     leave,
   ],
   colony: [{ does: "colony" }, leave],
-  // Aboard a saucer there is no walking away: the page's "no" is going quietly.
-  abduction: [{ does: "peace" }, { does: "trade" }, { does: "quietly" }],
-  visit: [{ does: "peace" }, { does: "trade" }, { does: "saucer-down" }],
+  // Aboard a saucer: what they are offered, the way off it, or a walk about the deck first.
+  abduction: [{ does: "peace" }, { does: "trade" }, { does: "quietly" }, leave],
+  visit: [{ does: "peace" }, { does: "trade" }, { does: "saucer-down" }, leave],
   ...deckNodes,
   // What a washing machine turned up (`laundry.ts`, run from the laundromat's counter): read it and walk on.
   "wash-change": [leave],

@@ -9,3 +9,10 @@ The data used in this project was obtained from mocap.cs.cmu.edu. The database w
 
 The code that draws and moves them is adapted from the 3D people kit and from Peaceful Savage's port of it in this repository.
 three.js is MIT licensed.
+
+The ground's surfaces (src/view/ground/data) are cut from scans by Poly Haven (polyhaven.com), which are CC0. Thank you.
+
+The signs' lettering (src/view/signs/data) is taken from five typefaces, cut down to the letters used: Bungee, Tilt Neon, Pacifico and
+Bebas Neue, under the SIL Open Font License 1.1 (openfontlicense.org), and Permanent Marker, under the Apache License 2.0.
+
+The city's models (src/view/kit/data/kit.json) and the heroes are this project's own, made in Blender by the scripts in art/kit.

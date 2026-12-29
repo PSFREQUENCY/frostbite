@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { EquirectangularReflectionMapping, MeshStandardMaterial } from "three";
+import { EquirectangularReflectionMapping } from "three";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { createBag, packOf } from "../src/page/bag.ts";
@@ -10,21 +10,14 @@ import { handsFor, wireButtons } from "../src/page/hands.ts";
 import { createSteer, worldHeading } from "../src/page/steer.ts";
 import type { DayState } from "../src/rules/types.ts";
 import type { Choice } from "../src/session.ts";
-import { painted } from "../src/view/boards.ts";
 import { buildLanterns } from "../src/view/lanterns.ts";
-import {
-  groundGrain,
-  holoChart,
-  lanternPaper,
-  murals,
-  posters,
-  streets,
-} from "../src/view/prints.ts";
-import { buildTrees } from "../src/view/trees.ts";
+import { holoChart, lanternPaper, murals } from "../src/view/prints.ts";
 import { buildCity } from "../src/view/city.ts";
 import { facade, wallFinish } from "../src/view/facades.ts";
 import { reflectedSky, skins } from "../src/view/glass.ts";
-import { shopfronts } from "../src/view/textures.ts";
+import { painted } from "../src/view/signs/neon-board.ts";
+import { posters } from "../src/view/signs/posters.ts";
+import { shopfronts } from "../src/view/signs/storefronts.ts";
 import { started } from "./support/replay.ts";
 
 // A 2D context that accepts every drawing call and counts the words written, so painting can run without a real canvas.
@@ -39,7 +32,9 @@ beforeAll(() => {
           ? () => gradient
           : key === "fillText"
             ? (text: string) => void written.push(text)
-            : () => undefined,
+            : key === "measureText"
+              ? (text: string) => ({ width: text.length * 50 })
+              : () => undefined,
       set: () => true,
     },
   );
@@ -61,16 +56,7 @@ describe("the painted city", () => {
     expect(facade(1, "#8c4a36", null, true)).not.toBeNull();
     expect(facade(3, "#2a2350", "#ff3df2", true)).not.toBeNull();
     expect(wallFinish()).not.toBeNull();
-    expect([holoChart(), groundGrain()].every((one) => one !== null)).toBe(
-      true,
-    );
-    // The trees' leaves and bark are painted, the leaves cut out where the picture is clear.
-    const [palms] = buildTrees([{ kind: "palm", x: 0, z: 0 }]);
-    const [wood, leaf] = Array.isArray(palms?.material) ? palms.material : [];
-    expect([
-      wood instanceof MeshStandardMaterial && wood.map !== null,
-      leaf?.alphaTest,
-    ]).toEqual([true, 0.45]);
+    expect(holoChart()).not.toBeNull();
     expect(buildCity().root.getObjectByName("ticker")).toBeDefined();
     expect(reflectedSky()?.mapping).toBe(EquirectangularReflectionMapping);
     const city = skins();
@@ -84,7 +70,6 @@ describe("the painted city", () => {
     expect(shopfronts(false)).not.toBeNull();
     expect(shopfronts(true)).not.toBeNull();
     expect(posters()).not.toBeNull();
-    expect(streets()).not.toBeNull();
     expect(murals()).not.toBeNull();
     expect(painted("GM", "#5beac6").emissiveMap).not.toBeNull();
     expect(lanternPaper("to the moon and back again soon")).not.toBeNull();

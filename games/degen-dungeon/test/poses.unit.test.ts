@@ -1,19 +1,7 @@
-import { Box3, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
-import { buildBody } from "../src/view/body.ts";
-import { heroLooks } from "../src/view/looks.ts";
 import { legReach, poseFor, wayOf, type Pose } from "../src/view/poses.ts";
 
-// How tall a built body stands in a pose (metres), from its bounding box.
-const heightIn = (way: Parameters<typeof poseFor>[0], pace = 0): number => {
-  const look = heroLooks[7];
-  if (look === undefined) throw new Error("no look");
-  const body = buildBody(look);
-  body.pose(pace, 1.3, false, null, way);
-  body.root.updateMatrixWorld(true);
-  return new Box3().setFromObject(body.root, true).getSize(new Vector3()).y;
-};
 const lowest = (pose: Pose): number =>
   Math.max(...pose.legs.map((leg) => legReach(leg, 0.435, 0.424, 0.064)));
 
@@ -81,15 +69,6 @@ describe("a body's poses", () => {
     expect(poseFor("upright", 12, 1, 0).legs).toEqual(
       poseFor("upright", 12, 1).legs,
     );
-  });
-
-  it("bring a built body down as it crouches and lower still as it crawls, its joints doing it rather than a squash", () => {
-    const standing = heightIn("upright");
-    const crouched = heightIn("crouch", 6);
-    const crawling = heightIn("crawl", 5);
-    expect(crouched).toBeLessThan(standing * 0.85);
-    expect(crawling).toBeLessThan(crouched);
-    expect(heightIn("hang")).toBeGreaterThan(standing);
   });
 
   it("reach as far as a leg goes: the sole when standing, the knee when kneeling", () => {

@@ -34,11 +34,11 @@ export function buildBeam(): Beam {
       transparent: true,
     });
   const core = new Mesh(
-    new CylinderGeometry(0.05, 0.05, 1, 8, 1, true),
+    new CylinderGeometry(0.05, 0.05, 1, 16, 1, true),
     glowing("#f4ffff", 0.95),
   );
   const halo = new Mesh(
-    new CylinderGeometry(0.17, 0.17, 1, 12, 1, true),
+    new CylinderGeometry(0.17, 0.17, 1, 16, 1, true),
     glowing("#5fd8ff", 0.35),
   );
   const lens = new MeshPhysicalMaterial({

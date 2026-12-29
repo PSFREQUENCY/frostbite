@@ -2,6 +2,7 @@ import { registered } from "../card/fine-print.ts";
 import { issue } from "../card/issue.ts";
 import { paintCard, type CardFacts } from "../card/paint.ts";
 import { cardWords } from "../script/cards.ts";
+import { lettered } from "../view/signs/fonts.ts";
 import { saveCard, shareCard, type Passed } from "./card-pass.ts";
 
 // A badge's share card, held up the moment the badge is won, every time and in every run: it whirls in over the picture with Share and
@@ -77,6 +78,25 @@ export function createDealer(stage: HTMLElement): Dealer {
       shell.setAttribute("aria-label", won.title);
       const image = page.createElement("img");
       image.className = "deal-card";
+      // It turns a little toward the pointer, or the finger on it.
+      const turn = make("div", "deal-turn");
+      turn.append(image, make("span", "deal-shine"));
+      const hold = make("div", "deal-hold");
+      hold.append(turn);
+      hold.addEventListener("pointermove", ({ clientX, clientY }) => {
+        const box = turn.getBoundingClientRect();
+        if (box.width === 0 || box.height === 0) return;
+        const part = (at: number, from: number, size: number): number =>
+          Math.max(-1, Math.min(1, ((at - from) / size - 0.5) * 2));
+        const across = part(clientX, box.left, box.width);
+        const down = part(clientY, box.top, box.height);
+        turn.style.setProperty("--turn", `${(across * 11).toFixed(1)}deg`);
+        turn.style.setProperty("--tip", `${(down * -8).toFixed(1)}deg`);
+      });
+      hold.addEventListener("pointerleave", () => {
+        turn.style.removeProperty("--turn");
+        turn.style.removeProperty("--tip");
+      });
       const said = make("p", "deal-said");
       const show = (): string => {
         const number = issue({
@@ -86,8 +106,10 @@ export function createDealer(stage: HTMLElement): Dealer {
           score: won.pocket,
           times: won.times,
         });
-        const shown = registered(copy, front, number, won.metal);
-        image.src = shown.toDataURL("image/png");
+        lettered(() => {
+          const shown = registered(copy, front, number, won.metal);
+          image.src = shown.toDataURL("image/png");
+        });
         image.alt = `${won.title}. ${cardWords.number} ${number}`;
         return number;
       };
@@ -126,7 +148,7 @@ export function createDealer(stage: HTMLElement): Dealer {
       const again = button("deal-again", cardWords.again, () => close(true));
       const actions = make("div", "deal-actions");
       actions.append(share, save, keep, again);
-      shell.append(make("p", "deal-kicker", won.kicker), image, actions, said);
+      shell.append(make("p", "deal-kicker", won.kicker), hold, actions, said);
       stage.append(shell);
       up = { done, shell };
       since = Date.now();

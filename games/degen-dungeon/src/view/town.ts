@@ -206,7 +206,7 @@ export function buildTown(): Town {
       });
       traffic.show(seconds, along, dark, x, z);
       venues.show(seconds, dark, x, z);
-      lanterns.show(dark, seconds, sent);
+      lanterns.show(dark, seconds, sent, { x, z });
       const goal = questAt(day);
       beacon.show(goal, x, z, seconds);
       things.show(day, goal, seconds);

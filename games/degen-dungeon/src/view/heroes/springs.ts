@@ -109,3 +109,6 @@ export class Dangle {
     return [x, 0, z];
   }
 }
+
+export const mix = (from: number, to: number, part: number): number =>
+  from + (to - from) * part;

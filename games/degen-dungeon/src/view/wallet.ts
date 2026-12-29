@@ -1,15 +1,10 @@
-import {
-  BoxGeometry,
-  Group,
-  Mesh,
-  MeshStandardMaterial,
-  SphereGeometry,
-} from "three";
+import { Group, Mesh, MeshStandardMaterial, SphereGeometry } from "three";
 
 import { openTo, spotNamed } from "../rules/places.ts";
 import type { DayState } from "../rules/types.ts";
 import { metres } from "./city.ts";
 import { addNeon } from "./neon.ts";
+import { softBox } from "./kit/matte.ts";
 
 // The wallet dropped in the riot's crowd (`rules/errands.ts`), lying on the street until it is picked up: brown leather folded over a
 // peek of green notes and a gold clasp, its edges lit lime green, in a halo of the same light with gold sparkles circling it.
@@ -32,7 +27,7 @@ export function buildWallet(): Wallet {
     at: readonly [number, number, number],
     material: MeshStandardMaterial,
   ): Mesh => {
-    const mesh = new Mesh(new BoxGeometry(...size), material);
+    const mesh = new Mesh(softBox(...size), material);
     mesh.position.set(...at);
     return mesh;
   };
@@ -55,7 +50,7 @@ export function buildWallet(): Wallet {
     ),
   );
   const clasp = new Mesh(
-    new SphereGeometry(0.018, 10, 8),
+    new SphereGeometry(0.018, 20, 14),
     new MeshStandardMaterial({
       color: "#ffd166",
       emissive: "#ffd166",

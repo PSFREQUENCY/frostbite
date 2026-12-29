@@ -1,12 +1,11 @@
 import {
-  BoxGeometry,
   BufferAttribute,
+  Matrix4,
   Color,
   DataTexture,
   Group,
   Mesh,
   MeshBasicMaterial,
-  MeshToonMaterial,
   NearestFilter,
   PlaneGeometry,
   RGBAFormat,
@@ -20,8 +19,8 @@ import type { DayState } from "../rules/types.ts";
 import { venues } from "../rules/venues.ts";
 import { paint } from "./pixel-art.ts";
 import { addNeon, glowMap, lightOf } from "./neon.ts";
-import { toonSteps } from "./textures.ts";
 import { tint } from "./venue-kits.ts";
+import { matte, placedBox, softBox } from "./kit/matte.ts";
 
 // The Pixel Vault Gallery's art (the hall is `venues.ts`'s, its walls vault-dark so the light shows): round the wall, twelve original
 // pieces of pixel art (`pixel-art.ts`), each in a frame of neon tube pulsing its own colour, its light spread on the wall round it, a gold
@@ -86,7 +85,7 @@ const frameOf = (size: number): BufferGeometry[] =>
     [tube, size, -size / 2 - tube / 2, 0],
     [tube, size, size / 2 + tube / 2, 0],
   ].map(([w = 0, h = 0, x = 0, y = 0]) =>
-    new BoxGeometry(w, h, tube).translate(x, y, 0.04),
+    placedBox(softBox(w, h, tube), new Matrix4().makeTranslation(x, y, 0.04)),
   );
 const coloured = (geometry: BufferGeometry): BufferGeometry => {
   const count = geometry.getAttribute("position").count;
@@ -97,7 +96,7 @@ const coloured = (geometry: BufferGeometry): BufferGeometry => {
   return geometry;
 };
 const merged = (parts: BufferGeometry[]): BufferGeometry =>
-  mergeGeometries(parts) ?? new BoxGeometry(0, 0, 0);
+  mergeGeometries(parts) ?? softBox(0, 0, 0);
 
 export function buildGalleryArt(): GalleryArt {
   const root = new Group();
@@ -125,18 +124,15 @@ export function buildGalleryArt(): GalleryArt {
     halos.push(
       hung(coloured(new PlaneGeometry(5.6, 5.6).translate(0, 0, -0.06))),
     );
-    plates.push(
-      hung(new BoxGeometry(0.6, 0.14, 0.05).translate(0, -1.75, 0.03)),
-    );
+    plates.push(hung(softBox(0.6, 0.14, 0.05).translate(0, -1.75, 0.03)));
     colours.push(new Color(tint(index * 5 + 1)));
   }
   const art = new MeshBasicMaterial({ map, toneMapped: false });
   const lit = new MeshBasicMaterial({ toneMapped: false, vertexColors: true });
   const glow = lightOf("#ffffff", false, glowMap);
   glow.vertexColors = true;
-  const gold = new MeshToonMaterial({
+  const gold = matte({
     color: "#e0b341",
-    gradientMap: toonSteps,
   });
   const tubes = new Mesh(merged(frames), lit);
   tubes.name = "gallery-frames";
@@ -153,23 +149,22 @@ export function buildGalleryArt(): GalleryArt {
   easel.name = "gallery-easel";
   easel.position.set(cx, 0, cz + easelB * out);
   easel.rotation.y = out === 1 ? 0 : Math.PI;
-  const wood = new MeshToonMaterial({
+  const wood = matte({
     color: "#8a5a3a",
-    gradientMap: toonSteps,
   });
   // Two legs behind the canvas leaning back, and a third behind them leaning in.
   const leg = (x: number, z: number, lean: number): Mesh => {
-    const mesh = new Mesh(new BoxGeometry(0.07, 3, 0.07), wood);
+    const mesh = new Mesh(softBox(0.07, 3, 0.07), wood);
     mesh.position.set(x, 1.45, z);
     mesh.rotation.set(lean, 0, -x * 0.12);
     return mesh;
   };
-  const ledge = new Mesh(new BoxGeometry(1.8, 0.08, 0.24), wood);
+  const ledge = new Mesh(softBox(1.8, 0.08, 0.24), wood);
   ledge.position.set(0, 1.05, 0.12);
-  const plate = new Mesh(new BoxGeometry(0.6, 0.14, 0.04), gold);
+  const plate = new Mesh(softBox(0.6, 0.14, 0.04), gold);
   plate.position.set(0, 0.98, 0.25);
   const dot = new Mesh(
-    new SphereGeometry(0.06, 10, 8),
+    new SphereGeometry(0.06, 20, 14),
     new MeshBasicMaterial({ color: "#ff2d3d", toneMapped: false }),
   );
   dot.name = "gallery-sold";

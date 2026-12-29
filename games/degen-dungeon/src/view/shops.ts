@@ -1,11 +1,8 @@
 import {
-  BoxGeometry,
   Color,
   Group,
   InstancedMesh,
-  Mesh,
   MeshBasicMaterial,
-  MeshToonMaterial,
   PointLight,
   type Material,
   type Matrix4,
@@ -13,56 +10,100 @@ import {
 
 import { rooms, type Room } from "../rules/rooms.ts";
 import { rayStore } from "../rules/sites.ts";
-import { painted } from "./boards.ts";
+import { scanned, type Surface } from "./ground/scan.ts";
 import { box } from "./hash.ts";
-import { props, walls } from "./shop-props.ts";
-import { toonSteps } from "./textures.ts";
+import { many, sharedKit, type KitName, type Placed } from "./kit/kit.ts";
+import { matte, softBox } from "./kit/matte.ts";
+import { depth, frameOf, front, standIn, turnOf } from "./shop-frame.ts";
+import { flatsOver } from "./shop-flats.ts";
+import { finishes, furniture } from "./shop-furniture.ts";
+import { inkOf } from "./signs/inks.ts";
+import { createLetters } from "./signs/letters.ts";
 
-// The mom-and-pop shops you can walk into, one per room in the rules: a front of brick or stucco with the shop's name over the door, an
-// awning, two display windows you can see in through, and glass doors that slide apart as you come near. Inside there is a floor, walls,
-// a ceiling with a lamp, the counter (the clerk stands behind it, `npcs.ts`), and what that kind of shop has: an espresso machine and a
-// menu board, shelves of snacks and a glowing fridge, arcade cabinets, barber chairs and a mirror, washing machines, a pizza oven, weight
-// racks, rods and bait tanks, glass cases of pawned things, a wall of tools. Two floors of flats sit on top. One lamp lights the shop the
-// hero is nearest.
+// The mom-and-pop shops you can walk into, one per room in the rules: a front with the shop's name over the door in lit channel letters, a
+// neon sign out over the pavement, a striped awning, two display windows you can see in through, and glass doors that slide apart as you
+// come near. Inside are a scanned floor, plastered walls with a skirting and a picture rail, lights, and what that kind of shop has
+// (`shop-furniture.ts`). Two floors of flats sit on top. One lamp lights the shop the hero is nearest.
 export interface Shops {
   readonly root: Group;
   // Opens the doors near the hero (metres) and lights the shop they are in or near.
   show(x: number, z: number, dt: number): void;
 }
 
-// Where a point of a shop's own frame is in the city (metres), and which way is out of its door.
-export const frameOf = (room: Room) => {
-  const out = room.north ? -1 : 1;
-  const back = (room.north ? room.room.z1 : room.room.z0) / 100;
-  return {
-    out,
-    toX: (u: number) => room.room.x0 / 100 + u,
-    toZ: (w: number) => back + out * w,
-  };
+type Piece = readonly [Matrix4, string];
+const middle = 5.6;
+const blades: Readonly<Record<string, KitName>> = {
+  arcade: "blade-arcade",
+  bait: "blade-bait",
+  barber: "blade-barber",
+  bodega: "blade-bodega",
+  coffee: "blade-coffee",
+  gas: "blade-gas",
+  gym: "blade-gym",
+  hardware: "blade-hardware",
+  laundry: "blade-laundry",
+  noodles: "blade-noodles",
+  pawn: "blade-pawn",
+  pizza: "blade-pizza",
+  restaurant: "blade-restaurant",
 };
-const depth = 11.2;
-export const front = 12.6;
+
+// What stands out on the street is seen from farther than what is inside.
+const reachOf = (model: KitName): number =>
+  model === "awning" || model.startsWith("blade-") ? 110 : 38;
+
+function boxes(
+  name: string,
+  material: Material,
+  pieces: readonly Piece[],
+): InstancedMesh {
+  const made = new InstancedMesh(
+    softBox(1, 1, 1),
+    material,
+    Math.max(1, pieces.length),
+  );
+  made.name = name;
+  made.castShadow = true;
+  made.receiveShadow = true;
+  pieces.forEach(([matrix, colour], index) => {
+    made.setMatrixAt(index, matrix);
+    made.setColorAt(index, new Color(colour));
+  });
+  return made;
+}
 
 export function buildShops(): Shops {
   const root = new Group();
   root.name = "shops";
-  const solid: (readonly [Matrix4, string])[] = [];
-  const glow: (readonly [Matrix4, string])[] = [];
+  const walls: Piece[] = [];
+  const trim: Piece[] = [];
+  const glow: Piece[] = [];
   const glass: Matrix4[] = [];
+  const floors = new Map<Surface, Piece[]>();
+  const things = new Map<KitName, Placed[]>();
+  const letters = createLetters();
   const doors: {
     readonly room: Room;
     readonly x: number;
     readonly z: number;
     open: number;
   }[] = [];
+  const thing = (model: KitName, at: Matrix4, paint = "#ffffff"): void => {
+    const list = things.get(model) ?? [];
+    things.set(model, list);
+    list.push([at, paint]);
+  };
   for (const room of rooms) {
     const { toX, toZ } = frameOf(room);
-    const [floor, wall, face] = walls[room.kind] ?? [
-      "#888888",
+    const [surface, floor, wall, face] = finishes[room.kind] ?? [
+      "concrete",
       "#aaaaaa",
+      "#dddddd",
       "#666666",
     ];
+    const ink = inkOf(room.label);
     const put = (
+      into: Piece[],
       u: number,
       w: number,
       y: number,
@@ -70,144 +111,118 @@ export function buildShops(): Shops {
       height: number,
       deep: number,
       colour: string,
-      lit = false,
-    ): void => {
-      (lit ? glow : solid).push([
-        box(toX(u), y, toZ(w), width, height, deep),
-        colour,
-      ]);
-    };
-    put(depth / 2, front / 2, -0.02, depth + 0.6, 0.06, front + 0.3, floor);
-    put(depth / 2, front / 2, 3.65, depth + 0.6, 0.1, front + 0.3, "#2a2f45");
-    put(depth / 2, -0.15, 1.8, depth + 0.6, 3.6, 0.3, wall);
-    put(-0.15, depth / 2, 1.8, 0.3, 3.6, depth, wall);
-    put(depth + 0.15, depth / 2, 1.8, 0.3, 3.6, depth, wall);
-    // The front: wall, two display windows (a sill, a header and glass), and the doorway with its two sliding doors.
-    const wallAt = (from: number, to: number): void =>
-      put(
-        (from + to) / 2,
-        (depth + front) / 2,
-        1.8,
-        to - from,
-        3.6,
-        front - depth,
-        face,
-      );
-    wallAt(-0.3, 1);
-    wallAt(4, 4.5);
-    wallAt(6.7, 7.2);
-    wallAt(10.2, depth + 0.3);
+    ): void =>
+      void into.push([box(toX(u), y, toZ(w), width, height, deep), colour]);
+    const ground = floors.get(surface) ?? [];
+    floors.set(surface, ground);
+    const long = depth + 0.6;
+    const thick = front - depth;
+    const line = (depth + front) / 2;
+    put(ground, middle, front / 2, -0.02, long, 0.07, front + 0.3, floor);
+    put(trim, middle, front / 2, 3.65, long, 0.1, front + 0.3, "#e8e4da");
+    put(walls, middle, -0.15, 1.8, long, 3.6, 0.3, wall);
+    for (const side of [-0.15, depth + 0.15])
+      put(walls, side, middle, 1.8, 0.3, 3.6, depth, wall);
+    // A skirting and a rail round the room.
+    for (const [y, tall] of [
+      [0.08, 0.16],
+      [3.42, 0.08],
+    ] as const) {
+      put(trim, middle, 0.02, y, depth, tall, 0.05, "#f0ece2");
+      put(trim, 0.02, middle, y, 0.05, tall, depth, "#f0ece2");
+      put(trim, depth - 0.02, middle, y, 0.05, tall, depth, "#f0ece2");
+    }
+    // The front: wall, two display windows in dark frames, and the doorway with its two sliding doors.
+    for (const [from, to] of [
+      [-0.3, 1],
+      [4, 4.5],
+      [6.7, 7.2],
+      [10.2, depth + 0.3],
+    ] as const)
+      put(walls, (from + to) / 2, line, 1.8, to - from, 3.6, thick, face);
     for (const [from, to] of [
       [1, 4],
       [7.2, 10.2],
     ] as const) {
-      put(
-        (from + to) / 2,
-        (depth + front) / 2,
-        0.45,
-        to - from,
-        0.9,
-        front - depth,
-        face,
-      );
-      put(
-        (from + to) / 2,
-        (depth + front) / 2,
-        3.15,
-        to - from,
-        0.9,
-        front - depth,
-        face,
-      );
-      glass.push(
-        box(toX((from + to) / 2), 1.8, toZ(front - 0.2), to - from, 1.8, 0.05),
-      );
+      const at = (from + to) / 2;
+      const wide = to - from;
+      put(walls, at, line, 0.35, wide, 0.7, thick, face);
+      put(walls, at, line, 3.15, wide, 0.9, thick, face);
+      put(trim, at, front + 0.03, 0.73, wide + 0.16, 0.08, 0.26, "#3a3f47");
+      for (const y of [0.8, 2.68])
+        put(trim, at, front - 0.12, y, wide, 0.07, 0.1, "#23262c");
+      for (const u of [from + 0.035, at, to - 0.035])
+        put(trim, u, front - 0.12, 1.74, 0.07, 1.9, 0.1, "#23262c");
+      glass.push(box(toX(at), 1.74, toZ(front - 0.12), wide, 1.86, 0.02));
     }
-    put(5.6, (depth + front) / 2, 3.1, 2.2, 1, front - depth, face);
-    put(
-      5.6,
-      front + 0.9,
-      3.3,
-      depth,
-      0.12,
-      1.8,
-      ["#ff5d5d", "#5beac6", "#ffd166"][room.counter.x % 3] ?? "#ff5d5d",
+    put(walls, middle, line, 3.1, 2.2, 1, thick, face);
+    for (const u of [4.55, 6.65])
+      put(trim, u, front - 0.05, 1.3, 0.1, 2.6, 0.14, "#23262c");
+    // The signboard with the name in lit letters, lamps over it, and a neon sign out over the pavement.
+    put(trim, middle, front + 0.09, 4.42, depth - 0.4, 1.02, 0.18, "#1b1e25");
+    for (const y of [3.93, 4.91])
+      put(glow, middle, front + 0.19, y, depth - 0.5, 0.025, 0.03, ink);
+    const out = turnOf(room, "f");
+    letters.add(
+      room.label,
+      [toX(middle), 4.42, toZ(front + 0.28)],
+      out,
+      0.6,
+      depth - 1.6,
+      ink,
     );
-    // A shop's counter (a loft has none).
-    if (room.kind !== "loft") {
-      put(5.6, 1.6, 0.52, 4, 1.05, 0.8, "#5a3a2f");
-      put(5.6, 2.02, 1.07, 4.1, 0.06, 0.95, "#c9b38a");
+    const blade = blades[room.kind];
+    if (blade !== undefined)
+      thing(blade, standIn(room, 0.1, front + 0.78, "l", 3.05), ink);
+    // Striped awnings over the windows.
+    if (room.kind !== "loft" && room.kind !== "gas")
+      for (const u of [1.5, 2.5, 3.5, 7.7, 8.7, 9.7])
+        thing("awning", standIn(room, u, front + 0.02, "f", 2.85), face);
+    // Lights in the ceiling.
+    if (room.kind !== "loft")
+      for (const u of [3, 8.2])
+        put(glow, u, middle, 3.58, 0.16, 0.03, 6.4, "#fff3d6");
+    for (const [model, u, w, facing, paint, y] of furniture[room.kind] ?? []) {
+      // Cold Harbor Deli's freezer by the window keeps a case of frost for the freeze ray (`ray-view.ts`), so there is one bay fewer.
+      if (room.id === rayStore && model === "freezer" && w > 9) continue;
+      thing(model, standIn(room, u, w, facing, y), paint);
     }
-    put(5.6, depth / 2, 3.58, 1.2, 0.04, 1.2, "#fff1b8", true);
-    for (const prop of props[room.kind] ?? []) {
-      const [u, w, y, width, height, thick, colour, lit = false] = prop;
-      // Cold Harbor Deli's freezer keeps a case of frost there for the freeze ray (`ray-view.ts`), and nothing else.
-      if (
-        room.id === rayStore &&
-        u < 0.9 &&
-        Math.abs(w - 9) < 0.8 &&
-        height < 0.5
-      )
-        continue;
-      if (lit === "glass")
-        glass.push(box(toX(u), y, toZ(w), width, height, thick));
-      else put(u, w, y, width, height, thick, colour, lit);
-    }
-    // The flats above, and the name over the door.
-    put(depth / 2, front / 2, 3.7 + 3.4, depth + 0.6, 6.8, front, wall);
-    const sign = new Mesh(
-      new BoxGeometry(5.2, 0.9, 0.2),
-      painted(room.label.toUpperCase(), "#ffd166"),
+    flatsOver(
+      face,
+      (part, ...rest) => put(part === "wall" ? walls : trim, ...rest),
+      (u, w, y, ...size) => void glass.push(box(toX(u), y, toZ(w), ...size)),
     );
-    sign.name = `sign-${room.id}`;
-    sign.position.set(toX(5.6), 4.4, toZ(front + 0.12));
-    sign.rotation.y = room.north ? Math.PI : 0;
-    root.add(sign);
-    doors.push({ open: 0, room, x: toX(5.6), z: toZ(front - 0.1) });
+    doors.push({ open: 0, room, x: toX(middle), z: toZ(front - 0.1) });
   }
-  const mesh = (
-    name: string,
-    material: Material,
-    pieces: readonly (readonly [Matrix4, string])[],
-  ): InstancedMesh => {
-    const made = new InstancedMesh(
-      new BoxGeometry(1, 1, 1),
-      material,
-      Math.max(1, pieces.length),
-    );
-    made.name = name;
-    pieces.forEach(([matrix, colour], index) => {
-      made.setMatrixAt(index, matrix);
-      made.setColorAt(index, new Color(colour));
-    });
-    return made;
-  };
-  const panes = new MeshBasicMaterial({
-    color: "#9fd8ff",
-    depthWrite: false,
-    opacity: 0.28,
-    transparent: true,
-  });
+  const panes = sharedPane();
   const sliding = new InstancedMesh(
-    new BoxGeometry(1.1, 2.5, 0.05),
+    softBox(1.1, 2.5, 0.05),
     panes,
     doors.length * 2,
   );
   sliding.name = "sliding-doors";
   root.add(
-    mesh(
-      "shop-parts",
-      new MeshToonMaterial({ color: "#ffffff", gradientMap: toonSteps }),
-      solid,
-    ),
-    mesh("shop-glow", new MeshBasicMaterial({ color: "#ffffff" }), glow),
-    mesh(
+    boxes("shop-walls", scanned("plaster", { across: 3, deep: 0.8 }), walls),
+    boxes("shop-trim", matte(), trim),
+    boxes("shop-glow", new MeshBasicMaterial({ toneMapped: false }), glow),
+    boxes(
       "shop-glass",
       panes,
       glass.map((matrix) => [matrix, "#ffffff"] as const),
     ),
     sliding,
+    letters.build("shop-names"),
   );
+  for (const [surface, pieces] of floors)
+    root.add(
+      boxes(
+        `shop-floor-${surface}`,
+        scanned(surface, { across: surface === "boards" ? 2 : 2.4 }),
+        pieces,
+      ),
+    );
+  for (const [model, places] of things)
+    root.add(many(model, places, true, reachOf(model)));
   const lamp = new PointLight("#ffe2b0", 0, 16, 1.4);
   lamp.name = "shop-lamp";
   root.add(lamp);
@@ -225,21 +240,32 @@ export function buildShops(): Shops {
         const want = away < 4.5 ? 1 : 0;
         door.open += (want - door.open) * Math.min(1, dt * 6);
         const slide = 0.55 + door.open * 1.05;
-        sliding.setMatrixAt(
-          index * 2,
-          box(door.x - slide, 1.25, door.z, 1, 1, 1),
-        );
-        sliding.setMatrixAt(
-          index * 2 + 1,
-          box(door.x + slide, 1.25, door.z, 1, 1, 1),
-        );
+        for (const [side, way] of [-1, 1].entries())
+          sliding.setMatrixAt(
+            index * 2 + side,
+            box(door.x + way * slide, 1.25, door.z, 1, 1, 1),
+          );
       });
       sliding.instanceMatrix.needsUpdate = true;
       const lit = doors[nearest];
-      lamp.intensity = lit === undefined ? 0 : 9;
+      lamp.intensity = lit === undefined ? 0 : 11;
       if (lit === undefined) return;
       const { toX, toZ } = frameOf(lit.room);
-      lamp.position.set(toX(5.6), 3.2, toZ(depth / 2));
+      lamp.position.set(toX(middle), 3.2, toZ(depth / 2));
     },
   };
+}
+// The shops' window glass is as clear as the modelled things' own.
+function sharedPane(): MeshBasicMaterial | ReturnType<typeof matte> {
+  const { envMap } = sharedKit().glass;
+  return matte({
+    color: "#cfe6ee",
+    depthWrite: false,
+    envMap,
+    envMapIntensity: 1.2,
+    metalness: 0.4,
+    opacity: 0.22,
+    roughness: 0.05,
+    transparent: true,
+  });
 }

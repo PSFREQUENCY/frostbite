@@ -499,6 +499,70 @@ def bit():
     return c
 
 
+def runner():
+    """An athlete carved in stone, for the nine statues and for whoever wears one's mask: painted by the page in the stone's own colour."""
+    c = standing([((0.045, 0.925, 0.083), 0.012, 14, "#d8d8d8", "#8a8a8a")], 9500, h=0.5, s=0.765, w=0.155, l=0.07, head=0.82)
+    s = c.solid
+    h, y, w, l = c.h, c.s, c.w, c.l
+    stone, cloth = "#ffffff", "#cfcfcf"
+    # Trunk: a narrow waist, a broad chest, six squares, blades and a spine.
+    s.egg((0, h + 0.01, 0), (0.108, 0.07, 0.085), stone, "root", 0.03)
+    s.egg((0.045, h - 0.015, -0.045), (0.058, 0.06, 0.055), stone, "root", 0.02, both=True)
+    s.egg((0, h + 0.09, 0), (0.088, 0.09, 0.066), stone, "body", 0.04)
+    s.egg((0, y - 0.075, -0.004), (0.13, 0.1, 0.082), stone, "body", 0.045)
+    s.egg((0.055, y - 0.05, 0.058), (0.06, 0.042, 0.03), stone, "body", 0.012, rot=(0, 0, 12), both=True)
+    for k in range(3):
+        s.egg((0.026, h + 0.07 + 0.042 * k, 0.058 + 0.004 * k), (0.026, 0.02, 0.016), stone, "body", 0.007, both=True)
+    s.egg((0.098, y - 0.1, -0.02), (0.034, 0.085, 0.05), stone, "body", 0.02, both=True)
+    s.egg((0.058, y - 0.02, -0.062), (0.05, 0.06, 0.028), stone, "body", 0.016, both=True)
+    s.cone((0.02, y + 0.03, -0.02), (0.13, y + 0.005, -0.008), 0.03, 0.032, stone, "body", 0.025, both=True)
+    # Arms: a round shoulder, both sides of the upper arm, a forearm that narrows to the wrist.
+    e, r = (w + 0.045, y - 0.155, -0.005), (w + 0.065, y - 0.3, 0.045)
+    s.egg((w, y - 0.012, 0), (0.05, 0.052, 0.052), stone, "arm.L", 0.022, both=True)
+    s.cone((w, y - 0.02, 0), e, 0.038, 0.031, stone, "arm.L", 0.02, both=True)
+    s.egg((w + 0.022, y - 0.08, 0.018), (0.031, 0.052, 0.027), stone, "arm.L", 0.014, both=True)
+    s.egg((w + 0.022, y - 0.085, -0.02), (0.032, 0.056, 0.026), stone, "arm.L", 0.014, both=True)
+    s.cone(e, r, 0.031, 0.021, stone, "fore.L", 0.014, both=True)
+    s.egg((w + 0.054, y - 0.195, 0.008), (0.033, 0.045, 0.032), stone, "fore.L", 0.014, both=True)
+    hand(c, r, stone, size=0.72, fur=0)
+    # Legs: thighs in three, a knee, a calf in two, an ankle, bare feet with toes.
+    k, a = (l + 0.008, h * 0.56, 0.018), (l + 0.01, 0.075, -0.004)
+    s.cone((l, h - 0.01, 0), k, 0.07, 0.042, stone, "leg.L", 0.03, both=True)
+    s.egg((l + 0.018, h - 0.11, 0.03), (0.04, 0.09, 0.036), stone, "leg.L", 0.018, both=True)
+    s.egg((l - 0.02, h - 0.155, 0.032), (0.026, 0.05, 0.026), stone, "leg.L", 0.012, both=True)
+    s.egg((l, h - 0.11, -0.036), (0.045, 0.09, 0.034), stone, "leg.L", 0.018, both=True)
+    s.egg((k[0], k[1], k[2] + 0.024), (0.026, 0.028, 0.018), stone, "shin.L", 0.01, both=True)
+    s.cone(k, a, 0.04, 0.023, stone, "shin.L", 0.016, both=True)
+    s.egg((l + 0.022, h * 0.42, -0.012), (0.026, 0.06, 0.034), stone, "shin.L", 0.012, both=True)
+    s.egg((l - 0.008, h * 0.41, -0.012), (0.026, 0.066, 0.034), stone, "shin.L", 0.012, both=True)
+    s.egg((a[0], 0.04, -0.018), (0.027, 0.034, 0.032), stone, "foot.L", 0.014, both=True)
+    s.egg((a[0] + 0.002, 0.03, 0.045), (0.034, 0.026, 0.066), stone, "foot.L", 0.018, both=True)
+    for t in range(5):
+        s.egg((a[0] - 0.024 + 0.0125 * t, 0.015, 0.108 - 0.004 * t * (t > 1)), (0.0085 - 0.0006 * t, 0.012, 0.017), stone, "foot.L", 0.004, both=True)
+    # Shorts, cut in the same stone, with a hem and folds.
+    s.cone((l + 0.004, h - 0.0, 0), (l + 0.012, h - 0.12, 0.006), 0.078, 0.076, cloth, "leg.L", 0.02, both=True)
+    s.egg((0, h + 0.035, 0), (0.114, 0.036, 0.089), cloth, "root", 0.012)
+    s.egg((l + 0.012, h - 0.125, 0.006), (0.08, 0.009, 0.08), cloth, "leg.L", 0.004, rot=(0, 0, 4), both=True)
+    s.egg((0, h + 0.066, 0), (0.106, 0.01, 0.083), cloth, "body", 0.003)
+    # Neck and head: a jaw, ears, brows, a nose, a mouth, and hair cropped close in small curls.
+    s.cone((0, 0.775, -0.012), (0, 0.86, 0.002), 0.047, 0.042, stone, "body", 0.022)
+    s.egg((0, 0.935, 0.004), (0.074, 0.086, 0.086), stone, "head", 0.02)
+    s.egg((0, 0.892, 0.032), (0.05, 0.04, 0.05), stone, "head", 0.022)
+    s.egg((0.075, 0.92, -0.004), (0.01, 0.022, 0.016), stone, "head", 0.006, both=True)
+    s.cone((0.016, 0.945, 0.088), (0.052, 0.944, 0.076), 0.0085, 0.006, stone, "head", 0.007, both=True)
+    s.cone((0, 0.94, 0.088), (0, 0.912, 0.103), 0.009, 0.0135, stone, "head", 0.008)
+    s.cone((-0.019, 0.884, 0.083), (0.019, 0.884, 0.083), 0.0075, 0.0075, stone, "head", 0.005)
+    for t in range(70):
+        v = 1 - (t + 0.5) / 70 * 0.92
+        turn = t * 2.399963
+        out = math.sqrt(max(0.0, 1 - v * v))
+        x, z = math.cos(turn) * out, math.sin(turn) * out
+        if z > 0.55 and v < 0.55:
+            continue
+        s.egg((x * 0.076, 0.938 + v * 0.088, 0.002 + z * 0.088), 0.0135, cloth, "head", 0.004)
+    return c
+
+
 def coated(make, coats):
     """A hero of Floe Run's with a coat on whatever is painted in one of these colours."""
     def made():
@@ -513,6 +577,6 @@ cast = {
     "bit": bit, "chip": chip, "dip": dip,
     "hrimm": coated(floe.hrimm, {"#f4faff": 1.0}),
     "lumen": coated(floe.lumen, {"#d9f6ff": 0.5}),
-    "mint": mint, "nib": floe.nib, "omen": omen, "rally": rally, "slip": slip,
+    "mint": mint, "nib": floe.nib, "omen": omen, "rally": rally, "runner": runner, "slip": slip,
     "volt": coated(floe.volt, {"#6a2ff0": 0.8, "#9a4bff": 0.8}),
 }

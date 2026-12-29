@@ -29,7 +29,8 @@ describe("the people at the places, further off", () => {
     );
     const meshes: InstancedMesh[] = [];
     scene.traverse((part) => {
-      if (part instanceof InstancedMesh) meshes.push(part);
+      if (part instanceof InstancedMesh && part.name !== "crowd-feet")
+        meshes.push(part);
     });
     expect(meshes.reduce((sum, mesh) => sum + mesh.count, 0)).toBe(3);
     // Rosa's place is Rosa's: both of hers are the fourth kind.

@@ -1,80 +1,98 @@
 import {
   AdditiveBlending,
-  BoxGeometry,
   CircleGeometry,
   Color,
-  CylinderGeometry,
   Group,
   InstancedMesh,
   Matrix4,
   MeshBasicMaterial,
-  MeshToonMaterial,
+  Quaternion,
   SphereGeometry,
-  type BufferGeometry,
-  type Material,
+  Vector3,
 } from "three";
 
-import { block } from "../rules/constants.ts";
-import { box } from "./hash.ts";
-import { kerbs, turnedBox } from "./kerbs.ts";
+import { hash } from "./hash.ts";
+import type { Kerb } from "./kerbs.ts";
+import { many, type KitName, type Placed } from "./kit/kit.ts";
 import { buildNotices } from "./notices.ts";
-import { toonSteps } from "./textures.ts";
-import { pavement } from "./prints.ts";
+import {
+  benches,
+  bins,
+  bollards,
+  hydrants,
+  lamps,
+  mailboxes,
+  meters,
+  newsboxes,
+  planters,
+  signals,
+  streetTrees,
+} from "./pavement.ts";
+import { neonOf } from "./signs/inks.ts";
 
-// The street furniture of every block, on the pavements round each lot: lamps (lit at night, with a pool of light under each), fire
-// hydrants, benches and bins, newspaper boxes, traffic lights at the crossroads cycling red, amber and green, posters pasted on the walls,
-// flyers on the lamp posts, and a billboard on a pole at every crossroads, low enough to read from the street.
+// The street furniture of every block, modelled (`kit/`) and set out along the kerbs (`pavement.ts` says where): lamps with a banner and a
+// blade of light, benches, bins, hydrants, planters, news and letter boxes, parking meters, bollards at the corners, gratings round the
+// trees, and traffic lights at the crossroads going from green to amber to red; and what is posted there (`notices.ts`).
 export interface Street {
   // The clock (seconds) and how dark it is (0 day, 1 night).
   run(seconds: number, night: number): void;
   readonly root: Group;
 }
 
-type Piece = readonly [Matrix4, string];
-function many(
-  name: string,
-  geometry: BufferGeometry,
-  material: Material,
-  pieces: readonly Piece[],
-): InstancedMesh {
-  const mesh = new InstancedMesh(
-    geometry,
-    material,
-    Math.max(1, pieces.length),
+const up = new Vector3(0, 1, 0);
+const one = new Vector3(1, 1, 1);
+const standing = ({ turn, x, z }: Kerb, turned = 0): Matrix4 =>
+  new Matrix4().compose(
+    new Vector3(x, 0, z),
+    new Quaternion().setFromAxisAngle(up, turn + turned),
+    one,
   );
-  mesh.name = name;
-  mesh.count = pieces.length;
-  pieces.forEach(([matrix, colour], index) => {
-    mesh.setMatrixAt(index, matrix);
-    mesh.setColorAt(index, new Color(colour));
-  });
-  return mesh;
-}
+const pick = (list: readonly string[], index: number, salt: number): string =>
+  list[Math.floor(hash(index, salt, 11) * list.length)] ?? "#ffffff";
+const furniture: readonly (readonly [
+  KitName,
+  readonly Kerb[],
+  readonly string[],
+  number,
+])[] = [
+  ["lamp", lamps, neonOf, 0],
+  // A bench looks at the people going by, its back to the road.
+  ["bench", benches, ["#ffffff"], Math.PI],
+  ["bin", bins, ["#2f4a43", "#33404f"], 0],
+  ["hydrant", hydrants, ["#c8231b", "#d8a21a"], 0],
+  ["planter", planters, ["#ff6f91", "#ffd166", "#f4f1ea", "#b48cff"], 0],
+  ["newsbox", newsboxes, ["#1f5fa8", "#b3282d", "#1c7a55"], Math.PI],
+  ["mailbox", mailboxes, ["#1d4f91"], Math.PI],
+  ["meter", meters, ["#3c4650"], Math.PI],
+  ["bollard", bollards, ["#ffffff"], 0],
+  ["grate", streetTrees, ["#ffffff"], 0],
+  ["signal", signals, ["#ffffff"], 0],
+];
 
 export function buildStreet(): Street {
   const root = new Group();
   root.name = "street";
-  const toon = new MeshToonMaterial({
-    color: "#ffffff",
-    gradientMap: toonSteps,
-  });
-  // Lamps and hydrants stand by the kerb, benches and papers by the walls.
-  const lamps = kerbs(18, pavement - 0.4, 1);
-  const lampPosts = lamps.map(({ x, z }): Piece => [
-    box(x, 2.6, z, 0.16, 5.2, 0.16),
-    "#2a2f45",
-  ]);
+  for (const [name, list, paints, turned] of furniture)
+    root.add(
+      many(
+        name,
+        list.map((kerb, index): Placed => [
+          standing(kerb, turned),
+          pick(paints, index, name.length),
+        ]),
+        false,
+        name === "lamp" || name === "signal" ? 130 : 75,
+      ),
+    );
+  // At night each lamp's blade is lit and throws a pool of light under it, out toward the road.
   const heads = new InstancedMesh(
-    new SphereGeometry(0.32, 10, 8),
-    new MeshBasicMaterial({ color: "#fff1b8" }),
+    new SphereGeometry(0.5, 12, 8).scale(0.16, 0.04, 0.84),
+    new MeshBasicMaterial({ color: "#fff1b8", toneMapped: false }),
     Math.max(1, lamps.length),
   );
   heads.name = "lamp-heads";
-  lamps.forEach(({ x, z }, index) =>
-    heads.setMatrixAt(index, box(x, 5.3, z, 1, 1, 1)),
-  );
   const pools = new InstancedMesh(
-    new CircleGeometry(3.4, 20),
+    new CircleGeometry(4.2, 28).rotateX(-Math.PI / 2),
     new MeshBasicMaterial({
       blending: AdditiveBlending,
       color: "#ffcf8a",
@@ -85,104 +103,59 @@ export function buildStreet(): Street {
     Math.max(1, lamps.length),
   );
   pools.name = "lamp-light";
-  lamps.forEach(({ x, z }, index) =>
+  lamps.forEach((lamp, index) => {
+    const at = standing(lamp);
+    heads.setMatrixAt(
+      index,
+      at.clone().multiply(new Matrix4().makeTranslation(0, 5.42, 1.36)),
+    );
     pools.setMatrixAt(
       index,
-      new Matrix4().makeRotationX(-Math.PI / 2).setPosition(x, 0.05, z),
-    ),
+      at.clone().multiply(new Matrix4().makeTranslation(0, 0.05, 1.2)),
+    );
+  });
+  // The lit lens of each set of lights, one facing each way.
+  const lenses = new InstancedMesh(
+    new CircleGeometry(0.105, 20),
+    new MeshBasicMaterial({ color: "#ffffff", toneMapped: false }),
+    signals.length * 2,
   );
-  const hydrants = kerbs(31, pavement - 0.6, 2).map(({ x, z }): Piece => [
-    box(x + 2.2, 0.4, z, 0.36, 0.8, 0.36),
-    "#e63946",
-  ]);
-  const benches = kerbs(23, 0.9, 3).filter((_, index) => index % 2 === 0);
-  const seats = benches.map(({ turn, x, z }): Piece => [
-    turnedBox(x + 4, 0.45, z, 1.8, 0.12, 0.55, turn),
-    "#8a5a3a",
-  ]);
-  const backs = benches.map(({ turn, x, z }): Piece => [
-    turnedBox(x + 4, 0.8, z, 1.8, 0.5, 0.1, turn),
-    "#8a5a3a",
-  ]);
-  const bins = benches.map(({ x, z }): Piece => [
-    box(x + 5.6, 0.45, z, 0.5, 0.9, 0.5),
-    "#3b7d4f",
-  ]);
-  const papers = kerbs(41, 1, 4).map(({ turn, x, z }, index): Piece => [
-    turnedBox(x - 2.4, 0.55, z, 0.6, 1.1, 0.5, turn),
-    index % 2 === 0 ? "#2f6fb5" : "#d64545",
-  ]);
-  // Traffic lights at the four corners of every borough's middle crossroads.
-  const corners: [number, number][] = [];
-  for (let borough = 0; borough < 9; borough += 1) {
-    const cx = (block * (borough % 3)) / 100 + 60;
-    const cz = (block * Math.floor(borough / 3)) / 100 + 60;
-    for (const [dx, dz] of [
-      [-1, -1],
-      [1, -1],
-      [-1, 1],
-      [1, 1],
-    ] as const)
-      corners.push([cx + dx * 9.6, cz + dz * 9.6]);
-  }
-  const signalPosts = corners.map(([x, z]): Piece => [
-    box(x, 2.2, z, 0.18, 4.4, 0.18),
-    "#1b1e2a",
-  ]);
-  const signalBoxes = corners.map(([x, z]): Piece => [
-    box(x, 4.2, z, 0.5, 1.3, 0.5),
-    "#1b1e2a",
-  ]);
-  const signals = new InstancedMesh(
-    new SphereGeometry(0.16, 8, 6),
-    new MeshBasicMaterial({ color: "#ffffff" }),
-    Math.max(1, corners.length),
-  );
-  signals.name = "signals";
-  corners.forEach(([x, z], index) =>
-    signals.setMatrixAt(
-      index,
-      box(x, 4.2, z + (index % 2 === 0 ? 0.27 : -0.27), 1, 1, 1),
-    ),
-  );
-  root.add(
-    many("lamp-posts", new CylinderGeometry(0.5, 0.6, 1, 6), toon, lampPosts),
-    heads,
-    pools,
-    many("hydrants", new CylinderGeometry(0.5, 0.6, 1, 8), toon, hydrants),
-    many("benches", new BoxGeometry(1, 1, 1), toon, [...seats, ...backs]),
-    many("bins", new CylinderGeometry(0.5, 0.45, 1, 8), toon, bins),
-    many("news-boxes", new BoxGeometry(1, 1, 1), toon, papers),
-    many(
-      "signal-posts",
-      new CylinderGeometry(0.5, 0.5, 1, 6),
-      toon,
-      signalPosts,
-    ),
-    many("signal-boxes", new BoxGeometry(1, 1, 1), toon, signalBoxes),
-    signals,
-  );
-  root.add(buildNotices(lamps));
-  const green = new Color("#22c55e");
-  const amber = new Color("#ffb000");
-  const red = new Color("#ff3b3b");
+  lenses.name = "signals";
+  root.add(heads, pools, lenses, buildNotices());
+  const lights = [
+    new Color("#ff3b3b"),
+    new Color("#ffb000"),
+    new Color("#22e06a"),
+  ];
   const poolMaterial = pools.material;
+  let shown = -1;
   return {
     root,
     run(seconds, night) {
-      heads.visible = true;
+      heads.visible = night > 0.05;
       if (!Array.isArray(poolMaterial)) poolMaterial.opacity = night * 0.32;
       pools.visible = night > 0.05;
       const phase = (seconds % 12) / 12;
-      corners.forEach((_, index) => {
-        const mine = (phase + (index % 2) * 0.5) % 1;
-        signals.setColorAt(
-          index,
-          mine < 0.45 ? green : mine < 0.55 ? amber : red,
-        );
+      const now = Math.floor(phase * 60);
+      if (now === shown) return;
+      shown = now;
+      signals.forEach((signal, index) => {
+        const mine = (phase + signal.pair * 0.5) % 1;
+        const lit = mine < 0.45 ? 2 : mine < 0.55 ? 1 : 0;
+        for (const side of [0, 1]) {
+          const slot = index * 2 + side;
+          lenses.setMatrixAt(
+            slot,
+            standing(signal, side * Math.PI).multiply(
+              new Matrix4().makeTranslation(0, 4.32 - lit * 0.32, 0.295),
+            ),
+          );
+          lenses.setColorAt(slot, lights[lit] ?? new Color("#ffffff"));
+        }
       });
-      if (signals.instanceColor !== null)
-        signals.instanceColor.needsUpdate = true;
+      lenses.instanceMatrix.needsUpdate = true;
+      if (lenses.instanceColor !== null)
+        lenses.instanceColor.needsUpdate = true;
     },
   };
 }

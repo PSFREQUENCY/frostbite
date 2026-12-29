@@ -4,7 +4,7 @@
 // positive and an elbow negative, the spine leans forward positive, and the neck looks down positive. The heroes bend their bones by the
 // same numbers (`heroes/hero.ts`).
 export type Way =
-  "climb" | "crawl" | "crouch" | "fly" | "hang" | "sit" | "upright";
+  "climb" | "crawl" | "crouch" | "fly" | "hang" | "sit" | "swim" | "upright";
 
 export interface Leg {
   readonly hip: number;
@@ -210,7 +210,7 @@ export function poseFor(
   const ground =
     way === "crouch"
       ? crouch(pace, seconds)
-      : way === "crawl"
+      : way === "crawl" || way === "swim"
         ? crawl(pace, seconds)
         : way === "climb"
           ? climb(seconds)

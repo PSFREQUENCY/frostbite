@@ -1,5 +1,6 @@
 // What the mom-and-pop shops say over the counter, by kind (the rules' `counters`, whose prices the first answer names), the lantern
 // ground after dark, and the trip to the moon. Each line is written once. A draft for the owner.
+const lookRound = "Look around the ship first";
 export const shopTalks: Readonly<
   Record<string, { readonly answers: readonly string[]; readonly say: string }>
 > = {
@@ -92,6 +93,7 @@ export const shopTalks: Readonly<
       "Offer the glow sticks and pizza",
       "Show them your meme coins",
       "Go quietly",
+      lookRound,
     ],
     say: "The envoy, tall and silver with eyes like moons, bows. They point at your hands, very politely, and wait.",
   },
@@ -100,6 +102,7 @@ export const shopTalks: Readonly<
       "Share the glow sticks and pizza",
       "Trade them your meme coins",
       "Ask to be set down",
+      lookRound,
     ],
     say: "A visitor waves all six fingers. The visitors know you now, and they blink hello in three colours.",
   },

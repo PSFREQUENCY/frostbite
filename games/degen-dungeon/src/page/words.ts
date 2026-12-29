@@ -4,7 +4,7 @@ import { invading, peaceable } from "../rules/invasion.ts";
 import { heroes } from "../rules/heroes.ts";
 import { echoAt, recklessOn } from "../rules/machine.ts";
 import { evicted, lateFee, rentDue, rentOf } from "../rules/lofts.ts";
-import { nightTick, ticksPerSecond } from "../rules/constants.ts";
+import { aboardFloor, nightTick, ticksPerSecond } from "../rules/constants.ts";
 import { priceAt } from "../rules/market.ts";
 import { spotNamed } from "../rules/places.ts";
 import { lastDay, moonNight } from "../rules/calendar.ts";
@@ -89,6 +89,10 @@ export function dashLine(day: DayState): string | null {
 // saucers, the open tunnel, a Degen Dash on, a trip back.
 function urgentLine(day: DayState): string | null {
   if (day.line !== null) return lineLine(boroughs[day.line.to] ?? "");
+  if (day.floor === aboardFloor)
+    return peaceable(day) || day.bag > 0
+      ? "You are aboard! Walk the deck, and offer the envoy what you brought."
+      : "You are aboard! Walk the deck, try the star stall, and step on the green pad to beam down.";
   if (day.elevator !== null) return liftLine(day.elevator.to);
   if (day.done.includes("repossessed") && day.tick < 30 * ticksPerSecond)
     return repoLine;

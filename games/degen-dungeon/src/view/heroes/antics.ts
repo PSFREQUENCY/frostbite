@@ -1,15 +1,14 @@
-import type { CreatureName } from "./shape.ts";
 import type { Doing } from "./acts.ts";
 import { hump, smooth } from "./springs.ts";
 
-// What each of them gets up to when nobody is asking anything of it. Two seconds after it stops, the hero begins one of its own small
-// habits, and drops it the moment it is wanted.
+// What each of them gets up to when nobody is asking anything of it: nine things each, in turn. Two seconds after it stops, the hero
+// begins the first, and drops it the moment it is wanted.
 export interface Antic {
   readonly long: number;
   readonly play: (doing: Doing, t: number) => void;
 }
 
-const lookRound: Antic = {
+export const lookRound: Antic = {
   long: 2.6,
   play({ figure }, t) {
     const way = hump(t, 0, 1.3) - hump(t, 1.3, 2.6);
@@ -19,7 +18,7 @@ const lookRound: Antic = {
     figure.gaze(way, 0);
   },
 };
-const hopping: Antic = {
+export const hopping: Antic = {
   long: 1.5,
   play({ figure }, t) {
     const jump = Math.abs(Math.sin((t / 1.5) * Math.PI * 3));
@@ -28,7 +27,7 @@ const hopping: Antic = {
     figure.both("ear", 0, 0, 0.4 * jump);
   },
 };
-const stretching: Antic = {
+export const stretching: Antic = {
   long: 2.4,
   play({ figure }, t) {
     const k = hump(t, 0, 2.4);
@@ -41,7 +40,7 @@ const stretching: Antic = {
     figure.lids(hump(t, 0.3, 2.1), 0);
   },
 };
-const chaseTail: Antic = {
+export const chaseTail: Antic = {
   long: 2.2,
   play({ figure }, t) {
     const k = smooth(t / 0.3) * smooth((2.2 - t) / 0.3);
@@ -52,7 +51,7 @@ const chaseTail: Antic = {
     figure.turn("tail.3", 0.2 * k, -0.6 * k);
   },
 };
-const liftLamp: Antic = {
+export const liftLamp: Antic = {
   long: 2.6,
   play({ figure }, t) {
     const k = smooth(t / 0.5) * smooth((2.6 - t) / 0.5);
@@ -62,7 +61,7 @@ const liftLamp: Antic = {
     figure.gaze(0.6 * k, 0.2 * k);
   },
 };
-const tapHat: Antic = {
+export const tapHat: Antic = {
   long: 1.8,
   play({ figure }, t) {
     const k = smooth(t / 0.4) * smooth((1.8 - t) / 0.4);
@@ -71,7 +70,7 @@ const tapHat: Antic = {
     figure.turn("head", 0.08 * k, 0, 0.12 * k);
   },
 };
-const flex: Antic = {
+export const flex: Antic = {
   long: 2.8,
   play({ figure }, t) {
     const k = smooth(t / 0.5) * smooth((2.8 - t) / 0.5);
@@ -82,7 +81,7 @@ const flex: Antic = {
     figure.stretch("body", 1 + 0.05 * k, 1);
   },
 };
-const scratch: Antic = {
+export const scratch: Antic = {
   long: 2,
   play({ figure }, t) {
     const k = smooth(t / 0.4) * smooth((2 - t) / 0.4);
@@ -91,7 +90,7 @@ const scratch: Antic = {
     figure.turn("head", 0.15 * k, 0, -0.2 * k);
   },
 };
-const shakeWool: Antic = {
+export const shakeWool: Antic = {
   long: 1.3,
   play({ figure }, t) {
     const k = hump(t, 0, 1.3);
@@ -101,7 +100,7 @@ const shakeWool: Antic = {
     figure.lids(k, 0);
   },
 };
-const butt: Antic = {
+export const butt: Antic = {
   long: 1.7,
   play({ figure }, t) {
     const back = hump(t, 0, 1);
@@ -112,7 +111,7 @@ const butt: Antic = {
   },
 };
 
-const wag: Antic = {
+export const wag: Antic = {
   long: 2,
   play({ figure }, t) {
     const k = hump(t, 0, 2);
@@ -123,7 +122,7 @@ const wag: Antic = {
     figure.turn("head", 0, 0, 0.18 * Math.sin(t * 3) * k);
   },
 };
-const snort: Antic = {
+export const snort: Antic = {
   long: 1.8,
   play({ figure }, t) {
     const back = hump(t, 0, 0.9);
@@ -135,7 +134,7 @@ const snort: Antic = {
     figure.both("arm", -0.25 * back, 0, 0.35 * back);
   },
 };
-const groom: Antic = {
+export const groom: Antic = {
   long: 2.6,
   play({ figure }, t) {
     const k = smooth(t / 0.4) * smooth((2.6 - t) / 0.4);
@@ -145,14 +144,14 @@ const groom: Antic = {
     figure.lids(0.8 * k, 0);
   },
 };
-const toss: Antic = {
+export const toss: Antic = {
   long: 1.6,
   play({ figure }, t) {
     const k = hump(t, 0, 1.6);
     figure.turn("head", -0.3 * k, Math.sin(t * 7) * 0.45 * k, 0.2 * k);
   },
 };
-const ponder: Antic = {
+export const ponder: Antic = {
   long: 3,
   play({ figure }, t) {
     const k = smooth(t / 0.5) * smooth((3 - t) / 0.5);
@@ -162,7 +161,7 @@ const ponder: Antic = {
     figure.lids(0.35 * k, 0);
   },
 };
-const scan: Antic = {
+export const scan: Antic = {
   long: 2.4,
   play({ figure }, t) {
     const k = hump(t, 0, 2.4);
@@ -170,18 +169,4 @@ const scan: Antic = {
     figure.both("ear", Math.sin(t * 14) * 0.4 * k);
     figure.gaze(Math.sin(t * 6.4), 0);
   },
-};
-
-export const antics: Readonly<Record<CreatureName, readonly Antic[]>> = {
-  bit: [scan, hopping, lookRound],
-  chip: [wag, scratch, lookRound],
-  dip: [scratch, stretching, lookRound],
-  hrimm: [flex, lookRound, scratch],
-  lumen: [liftLamp, tapHat, lookRound],
-  mint: [groom, stretching, lookRound],
-  nib: [chaseTail, stretching, lookRound],
-  omen: [ponder, tapHat, lookRound],
-  rally: [snort, flex, lookRound],
-  slip: [toss, hopping, lookRound],
-  volt: [shakeWool, butt, lookRound],
 };

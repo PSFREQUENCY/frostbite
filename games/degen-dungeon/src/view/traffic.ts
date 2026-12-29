@@ -1,16 +1,7 @@
-import {
-  Color,
-  Group,
-  InstancedMesh,
-  Matrix4,
-  MeshToonMaterial,
-  Quaternion,
-  Vector3,
-} from "three";
+import type { Group } from "three";
 
 import { hash } from "./hash.ts";
-import { kits, mergedKit } from "./kits.ts";
-import { toonSteps } from "./textures.ts";
+import { carInTraffic, createFleet, paintOf } from "./kits.ts";
 
 // Traffic on the middle streets, driving on the right and wrapping round the island: heavy in the morning and the evening rush, lighter at
 // midday, and only a few cars late at night, headlights on after dark. A car slows behind the hero rather than drive through them. It is
@@ -39,15 +30,6 @@ for (const middle of [60, 180, 300])
   }
 const perLane = 7;
 const loop = 360;
-const paints = [
-  "#e63946",
-  "#2f6fb5",
-  "#f4f8ff",
-  "#11131c",
-  "#ffd166",
-  "#9aa3b5",
-  "#3fae6b",
-] as const;
 
 // How busy the streets are at a time of day (0 to 1): two rush hours, a quieter midday, and a late night that empties them.
 export const busy = (along: number, dark: number): number =>
@@ -56,37 +38,17 @@ export const busy = (along: number, dark: number): number =>
     (0.55 + 0.45 * Math.cos(along * Math.PI * 4)) * (1 - dark * 0.75),
   );
 
-const pose = new Matrix4();
-const place = new Vector3();
-const spin = new Quaternion();
-const up = new Vector3(0, 1, 0);
-const size = new Vector3();
-
 export function buildTraffic(): Traffic {
-  const root = new Group();
-  root.name = "traffic";
-  const cars = new InstancedMesh(
-    mergedKit(kits.car),
-    new MeshToonMaterial({
-      color: "#ffffff",
-      gradientMap: toonSteps,
-      vertexColors: true,
-    }),
-    lanes.length * perLane,
+  const total = lanes.length * perLane;
+  const kinds = Array.from({ length: total }, (_, index) =>
+    carInTraffic(index),
   );
-  cars.name = "traffic-cars";
-  for (let index = 0; index < cars.count; index += 1)
-    cars.setColorAt(
-      index,
-      new Color(
-        paints[Math.floor(hash(index, 9, 2) * paints.length)] ?? "#e63946",
-      ),
-    );
-  root.add(cars);
-  const offsets = new Float32Array(cars.count);
+  const cars = createFleet("traffic", kinds, total);
+  kinds.forEach((kind, index) => cars.paint(index, paintOf(kind, index), kind));
+  const offsets = new Float32Array(total);
   const last = { seconds: 0 };
   return {
-    root,
+    root: cars.root,
     show(seconds, along, dark, x, z) {
       const step = Math.min(0.1, Math.max(0, seconds - last.seconds));
       last.seconds = seconds;
@@ -122,18 +84,10 @@ export function buildTraffic(): Traffic {
             : lane.way === 1
               ? Math.PI / 2
               : -Math.PI / 2;
-          size.setScalar(shown ? 1 : 0);
-          cars.setMatrixAt(
-            index,
-            pose.compose(
-              place.set(px, 0, pz),
-              spin.setFromAxisAngle(up, turn),
-              size,
-            ),
-          );
+          cars.put(index, shown ? { turn, x: px, z: pz } : null);
         }
       });
-      cars.instanceMatrix.needsUpdate = true;
+      cars.settle(x, z);
     },
   };
 }

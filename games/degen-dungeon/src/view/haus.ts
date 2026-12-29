@@ -5,7 +5,7 @@ import {
   Group,
   Mesh,
   MeshBasicMaterial,
-  MeshToonMaterial,
+  MeshStandardMaterial,
   Plane,
   TorusGeometry,
   TubeGeometry,
@@ -25,7 +25,8 @@ import type { DayState } from "../rules/types.ts";
 import { buildFancyLot } from "./fancy-lot.ts";
 import { buildFloors, storeyHeight } from "./haus-floors.ts";
 import { settle } from "./settle.ts";
-import { toonSteps } from "./textures.ts";
+import { kitMaterial } from "./kit/material.ts";
+import { matte } from "./kit/matte.ts";
 
 // Haus De Savage (`rules/haus.ts`) as a living tree: a trunk braided from eight ribs of dark bronze bark twisting up from roots that grip
 // the islet, gold veins of light running up it, the lobby's glass drum at its foot, and three glass elevators climbing its south face (the
@@ -57,8 +58,8 @@ export function buildHaus(): Haus {
     material.clippingPlanes = [cut];
     return material;
   };
-  const toon = (color: string): MeshToonMaterial =>
-    clipped(new MeshToonMaterial({ color, gradientMap: toonSteps }));
+  const toon = (color: string): MeshStandardMaterial =>
+    clipped(matte({ color }));
   const lit = (color: string): MeshBasicMaterial =>
     clipped(new MeshBasicMaterial({ color, toneMapped: false }));
   const glass = (color: string, opacity: number): MeshBasicMaterial =>
@@ -137,7 +138,7 @@ export function buildHaus(): Haus {
   const rail = toon("#c9ced6");
   const cars = [-2.6, 0, 2.6].map((east, index) => {
     for (const side of [-1.15, 1.15]) {
-      const post = new Mesh(new CylinderGeometry(0.08, 0.08, height, 6), rail);
+      const post = new Mesh(new CylinderGeometry(0.08, 0.08, height, 16), rail);
       post.position.set(
         east + side,
         height / 2,
@@ -164,7 +165,7 @@ export function buildHaus(): Haus {
     tower.add(car);
     return car;
   });
-  const floors = buildFloors({ glass, lit, toon });
+  const floors = buildFloors({ glass, kit: clipped(kitMaterial()), lit, toon });
   const lot = buildFancyLot();
   tower.add(floors.root);
   root.add(tower, lot.root);

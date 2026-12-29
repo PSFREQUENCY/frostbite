@@ -2,7 +2,7 @@ import { rooms, type Room } from "../rules/rooms.ts";
 import { centreOf, onStreet } from "../rules/world.ts";
 import { hash } from "./hash.ts";
 import { coats, skins, type Doing, type Plan } from "./insider-plans.ts";
-import { frameOf, front } from "./shops.ts";
+import { frameOf, front } from "./shop-frame.ts";
 
 // More of Nakasato's people (`insiders.ts` draws them, `insider-plans.ts` the halls'): shoppers in every walk-in shop (browsing the
 // aisles, walking them, waiting at the counter; eating at the noodle bars, the coffee shops and Diamond Hands; at the machines in the
@@ -48,7 +48,11 @@ const browse = (u: number, w: number, side: number): Spec => [
 const counter = (u: number): Spec => ["stand", u, 3.1, 0, -1];
 const sit = (u: number, w: number): Spec => ["sit", u, w, 0, -1];
 const people: Readonly<Record<string, readonly Spec[]>> = {
-  arcade: [browse(2.4, 6, -1), browse(8.8, 6, 1), browse(2.4, 8.2, -1)],
+  arcade: [
+    ["stand", 1.2, 6.45, 0, -1],
+    ["stand", 6.4, 6.45, 0, -1],
+    browse(1.4, 8.75, -1),
+  ],
   bait: [browse(2.2, 6.5, -1), counter(5.6)],
   barber: [sit(3, 5), browse(4, 5.3, -1), sit(8.5, 8.5)],
   bodega: [
@@ -60,14 +64,14 @@ const people: Readonly<Record<string, readonly Spec[]>> = {
   coffee: [counter(5), sit(2.4, 7), sit(3.4, 7.4), sit(8.6, 8.2)],
   gas: [browse(5.2, 6, -1), counter(5.4), ["line", 7, 9.6, 0, 0]],
   gym: [
-    ["trade", 3, 6, 0, -1],
+    ["trade", 3.2, 6.75, 0, -1],
     ["dance", 6, 7, 0, -1],
     ["trade", 8.6, 6.5, 0, -1],
   ],
-  hardware: [browse(2.2, 6.2, -1), browse(8.8, 7, 1), counter(5.8)],
+  hardware: [browse(2.2, 5.6, -1), browse(8.8, 7.1, 1), counter(5.8)],
   laundry: [browse(1.6, 5.5, -1), browse(1.6, 8, -1), sit(8.8, 7.5)],
   noodles: [counter(5.6), sit(2.6, 6.8), sit(4.2, 6.8), sit(8.2, 7.6)],
-  pawn: [browse(2.2, 6.4, -1), counter(5.4)],
+  pawn: [browse(2.2, 6.75, -1), counter(5.4)],
   pizza: [counter(5.2), sit(2.6, 7.2), sit(8.4, 7.2)],
   restaurant: [
     sit(2.6, 6),

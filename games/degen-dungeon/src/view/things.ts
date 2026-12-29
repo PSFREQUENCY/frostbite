@@ -1,10 +1,4 @@
-import {
-  Group,
-  Mesh,
-  MeshBasicMaterial,
-  MeshToonMaterial,
-  OctahedronGeometry,
-} from "three";
+import { Group, Mesh, MeshBasicMaterial, OctahedronGeometry } from "three";
 
 import { openTo, spots, type Spot } from "../rules/places.ts";
 import type { DayState, Point } from "../rules/types.ts";
@@ -12,11 +6,13 @@ import { clueShape } from "./clues.ts";
 import { hash } from "./hash.ts";
 import { floorHeight } from "./floors.ts";
 import { hillAt } from "./hill.ts";
-import { buildKit, kits } from "./kits.ts";
+import { single } from "./kit/kit.ts";
+import { kitMaterial } from "./kit/material.ts";
+import type { Ride } from "../rules/types.ts";
+import { modelFor } from "./kits.ts";
 import { addNeon, type Neon, type NeonLook } from "./neon.ts";
 import { build, pieces, piecesById } from "./pieces.ts";
 import { kerbFacing } from "../rules/kerbs.ts";
-import { toonSteps } from "./textures.ts";
 
 export { pieces } from "./pieces.ts";
 
@@ -31,7 +27,7 @@ export interface Things {
 }
 
 // What stands at each ride stand: the ride itself (the saucer and the Dash car are drawn by their own views), each lit its own colour.
-const stands: Readonly<Record<string, keyof typeof kits>> = {
+const stands: Readonly<Record<string, Exclude<Ride, "foot">>> = {
   "haus-heli": "heli",
   "haus-pad": "hover",
   "ride-boat": "boat",
@@ -118,11 +114,9 @@ const glows: Readonly<Partial<Record<Spot["kind"], NeonLook>>> = {
 function lookOf(spot: Spot): { look: Group; neon: Neon | null } | null {
   const kind = stands[spot.id];
   if (kind !== undefined) {
-    const paint = new MeshToonMaterial({
-      color: "#5aa9ff",
-      gradientMap: toonSteps,
-    });
-    const look = buildKit(kits[kind], paint);
+    const paint = kitMaterial();
+    paint.color.set("#1c6fe0");
+    const look = single(modelFor(kind), paint);
     const light = standLight[spot.id];
     const edged = (mesh: Mesh): boolean => mesh.material === paint;
     return {

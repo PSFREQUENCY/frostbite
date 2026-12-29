@@ -58,6 +58,8 @@ export function createPanel(hands: {
   );
 
   return {
+    // Whether the hero could go up, or down, from here.
+    lifts: () => ({ down: !down.disabled, up: !up.disabled }),
     // How many answers the waiting talk has (two for a yes or no).
     answers: (day: DayState): number => talkOf(day)?.answers.length ?? 2,
     render(day: DayState | null, best: number, opened = 1): void {

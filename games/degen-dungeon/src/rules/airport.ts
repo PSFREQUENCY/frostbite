@@ -14,6 +14,8 @@ export const causeway: Box = { x0: 35_900, x1: 37_100, z0: 17_500, z1: 18_500 };
 export const runway: Box = { x0: 38_700, x1: 39_800, z0: 14_400, z1: 31_600 };
 export const heliport: Point = { x: 38_000, z: 20_500 };
 
+// How far in from the causeway's edges its stone rails stand.
+const parapet = 90;
 const within = (box: Box, x: number, z: number, margin = 0): boolean =>
   x >= box.x0 + margin &&
   x <= box.x1 - margin &&
@@ -24,8 +26,8 @@ export const onAirport = (x: number, z: number): boolean =>
   within(airport, x, z, bodyRadius) ||
   (x >= causeway.x0 &&
     x <= causeway.x1 &&
-    z >= causeway.z0 + bodyRadius &&
-    z <= causeway.z1 - bodyRadius);
+    z >= causeway.z0 + parapet &&
+    z <= causeway.z1 - parapet);
 // All of it, which boats keep off.
 export const airportLand = (x: number, z: number): boolean =>
   within(airport, x, z) || within(causeway, x, z);

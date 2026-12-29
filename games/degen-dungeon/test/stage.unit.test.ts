@@ -14,6 +14,12 @@ vi.mock("three", async (original) => {
   const three = await original<typeof import("three")>();
   class WebGLRenderer {
     outputColorSpace = "";
+    shadowMap = {
+      autoUpdate: true,
+      enabled: false,
+      needsUpdate: false,
+      type: 0,
+    };
     toneMapping = 0;
     constructor() {
       if (made.fail) throw new Error("no context");

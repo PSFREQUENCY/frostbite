@@ -1,11 +1,10 @@
 import {
-  BoxGeometry,
   CylinderGeometry,
   DoubleSide,
   Group,
   Mesh,
   MeshBasicMaterial,
-  MeshToonMaterial,
+  MeshStandardMaterial,
   PlaneGeometry,
   TorusGeometry,
 } from "three";
@@ -13,9 +12,11 @@ import {
 import { drops, hoverStand, valetBay } from "../rules/deal.ts";
 import { bridge, haus } from "../rules/haus.ts";
 import type { DayState } from "../rules/types.ts";
-import { buildKit, kits } from "./kits.ts";
+import { single } from "./kit/kit.ts";
+import { kitMaterial } from "./kit/material.ts";
 import { addNeon } from "./neon.ts";
-import { canvasOf, toonSteps } from "./textures.ts";
+import { painted } from "./signs/neon-board.ts";
+import { matte, softBox } from "./kit/matte.ts";
 
 // Round Haus De Savage's plaza (`rules/deal.ts`): the Fancy Lot's glass showroom with its sign and a turntable where the hover car turns
 // in its own light until the deal is made (then it waits on the turntable as the hero's, `things.ts`); the valet's lift, a platform in a
@@ -25,33 +26,14 @@ export interface FancyLot {
   show(day: DayState | null, seconds: number): void;
 }
 
-const toon = (color: string): MeshToonMaterial =>
-  new MeshToonMaterial({ color, gradientMap: toonSteps });
+const toon = (color: string): MeshStandardMaterial => matte({ color });
 const lit = (color: string): MeshBasicMaterial =>
   new MeshBasicMaterial({ color, toneMapped: false });
-// A word in neon on a dark board, or the board alone where there is no canvas.
+// A word in neon on a dark board.
 function sign(words: string, color: string, wide: number): Mesh {
-  const art = canvasOf(512, 96, (pen) => {
-    pen.fillStyle = "#0b0a1a";
-    pen.fillRect(0, 0, 512, 96);
-    pen.font = "bold 56px sans-serif";
-    pen.textAlign = "center";
-    pen.textBaseline = "middle";
-    pen.shadowColor = color;
-    pen.shadowBlur = 18;
-    pen.fillStyle = color;
-    pen.fillText(words, 256, 50);
-  });
-  return new Mesh(
-    new PlaneGeometry(wide, wide * 0.19),
-    art === null
-      ? lit(color)
-      : new MeshBasicMaterial({
-          map: art,
-          side: DoubleSide,
-          toneMapped: false,
-        }),
-  );
+  const board = painted(words, color, 5.26);
+  board.side = DoubleSide;
+  return new Mesh(new PlaneGeometry(wide, wide * 0.19), board);
 }
 const at = (point: {
   readonly x: number;
@@ -100,8 +82,9 @@ export function buildFancyLot(): FancyLot {
   const edge = new Mesh(new TorusGeometry(3.25, 0.06, 6, 48), lit("#38e8ff"));
   edge.rotation.x = Math.PI / 2;
   edge.position.y = 0.19;
-  const paint = toon("#e6e9f2");
-  const car = buildKit(kits.hover, paint);
+  const paint = kitMaterial();
+  paint.color.set("#e6e9f2");
+  const car = single("hover", paint);
   car.name = "fancy-display";
   car.position.y = 0.55;
   const neon = addNeon(car, {
@@ -131,15 +114,11 @@ export function buildFancyLot(): FancyLot {
   valet.add(deck, glow);
   // The doorman's canopy by the lobby's doorway, where the first job ends.
   const [dx, dz] = at(drops[0] ?? haus);
-  const awning = new Mesh(new BoxGeometry(2.4, 0.15, 2.4), toon("#2a2350"));
+  const awning = new Mesh(softBox(2.4, 0.15, 2.4), toon("#2a2350"));
   awning.position.set(dx, 2.6, dz);
   // The bridge, and the arch over its island end.
   const bridgeDeck = new Mesh(
-    new BoxGeometry(
-      (bridge.x1 - bridge.x0) / 100,
-      0.6,
-      (bridge.z1 - bridge.z0) / 100,
-    ),
+    softBox((bridge.x1 - bridge.x0) / 100, 0.6, (bridge.z1 - bridge.z0) / 100),
     toon("#cfc6b8"),
   );
   bridgeDeck.position.set(
@@ -151,7 +130,7 @@ export function buildFancyLot(): FancyLot {
   arch.position.set(haus.x / 100, 0, bridge.z0 / 100 + 3);
   for (const side of [-4.4, 4.4]) {
     const pillar = new Mesh(
-      new CylinderGeometry(0.35, 0.45, 6, 10),
+      new CylinderGeometry(0.35, 0.45, 6, 16),
       toon("#4a2f22"),
     );
     pillar.position.set(side, 3, 0);
@@ -167,23 +146,7 @@ export function buildFancyLot(): FancyLot {
   const yacht = new Group();
   yacht.name = "opal-yacht";
   yacht.position.set(yx - 2, -0.6, yz);
-  const hull = new Mesh(new CylinderGeometry(1.6, 1.1, 9, 12), toon("#f4f8ff"));
-  hull.rotation.x = Math.PI / 2;
-  hull.scale.set(1, 1, 0.5);
-  hull.position.y = 0.5;
-  const cabin = new Mesh(new BoxGeometry(2, 1.2, 3.6), toon("#2a2350"));
-  cabin.position.set(0, 1.6, -0.6);
-  const trim = new Mesh(new TorusGeometry(1.6, 0.05, 6, 32), lit("#38e8ff"));
-  trim.rotation.x = Math.PI / 2;
-  trim.scale.set(1, 2.9, 1);
-  trim.position.y = 1;
-  const bridgeDeck2 = new Mesh(new BoxGeometry(1.6, 0.8, 2), toon("#f4f8ff"));
-  bridgeDeck2.position.set(0, 2.6, -0.4);
-  const lights = new Mesh(new TorusGeometry(1.1, 0.05, 6, 24), lit("#ff3df2"));
-  lights.rotation.x = Math.PI / 2;
-  lights.scale.set(1, 1.6, 1);
-  lights.position.y = 2.2;
-  yacht.add(hull, cabin, trim, bridgeDeck2, lights);
+  yacht.add(single("boat"));
   yacht.scale.setScalar(1.6);
   root.add(showroom, valet, awning, bridgeDeck, arch, yacht);
   return {

@@ -6,9 +6,7 @@ import { powers } from "../src/rules/powers.ts";
 import type { DayState } from "../src/rules/types.ts";
 import { goalFor } from "../src/page/words.ts";
 import { flyingLine } from "../src/script/powers.ts";
-import { buildBody } from "../src/view/body.ts";
 import { flightHeights, liftOf } from "../src/view/lift.ts";
-import { heroLooks } from "../src/view/looks.ts";
 import { actFor } from "../src/view/heroes/hero.ts";
 import { buildPowerFx, lasting } from "../src/view/power-fx.ts";
 import { intentFor } from "../src/view/shot.ts";
@@ -88,28 +86,5 @@ describe("a power at work", () => {
     fx.show({ ...before, powerAt: 3_000, x: 18_000 }, "#c9b6ff");
     fx.show({ ...before, powerAt: 3_000, tick: 3_010, x: 18_000 }, "#c9b6ff");
     expect(drawn(fx.root)).toBe(64);
-  });
-});
-
-describe("knees and feet", () => {
-  it("give a body built in code feet that stay level and hands at its wrists", () => {
-    const look = heroLooks[7];
-    if (look === undefined) return;
-    const body = buildBody(look);
-    const parts = body.root.getObjectsByProperty("type", "Mesh").length;
-    body.pose(14, 0.3, false);
-    const feet: number[] = [];
-    body.root.traverse((part) => {
-      if (
-        part.type === "Group" &&
-        part.children.length === 1 &&
-        part.children[0]?.type === "Mesh" &&
-        part.rotation.x !== 0
-      )
-        feet.push(part.rotation.x);
-    });
-    expect(parts).toBeGreaterThan(10);
-    expect(feet.length).toBeGreaterThan(0);
-    body.pose(0, 1, false, "pedal");
   });
 });

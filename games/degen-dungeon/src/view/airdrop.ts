@@ -22,7 +22,7 @@ export function buildAirdrop(): Airdrop {
   const root = new Group();
   root.name = "airdrop";
   const mesh = new InstancedMesh(
-    new CylinderGeometry(0.28, 0.28, 0.06, 10),
+    new CylinderGeometry(0.28, 0.28, 0.06, 16),
     new MeshStandardMaterial({
       color: "#ffd166",
       emissive: "#b8860b",

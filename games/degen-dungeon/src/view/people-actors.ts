@@ -10,8 +10,7 @@ import type { Look } from "./looks.ts";
 // Everyone on the island who is a person (the beat cop, the man in the tux, the Vests, the purse snatcher, the band and its singer, the
 // gang, the bazaar's sellers, the clerks in a story's scene) as a real person (`people/`) in their own colours: a top and trousers over
 // one of the four townspeople's builds (the cop is Kojo's, the tux and the thief Dayo's, the Vests Ama's, anyone else by their name).
-// Each starts as the simple figure built in code and becomes a person the first time it moves, one person every fifth of a second at
-// most, so a crowd of them arriving never stalls the picture. They run as people run, by how fast they go, and stand breathing.
+// Each is made the first time it moves, one person every fifth of a second at most, so a crowd of them arriving never stalls the picture. They run as people run, by how fast they go, and stand breathing.
 const builds: Readonly<Record<string, PersonId>> = {
   cop: "kojo",
   thief: "dayo",

@@ -1,5 +1,5 @@
 import type { Ride } from "../rules/types.ts";
-import type { Seat } from "./body.ts";
+import type { Seat } from "./seat-pose.ts";
 
 // Where people ride on each ride, in the ride's own frame (metres: x across, with the driver's door on +x; y the height of the hips, or
 // of the feet on a deck; z forward), and how they sit. A ride with fewer seats than people leaves the rest running alongside; a boat,

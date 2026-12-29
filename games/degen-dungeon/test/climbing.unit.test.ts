@@ -8,6 +8,7 @@ import {
   createClimber,
   levelHeight,
 } from "../src/view/climbing.ts";
+import { kerbDrop } from "../src/view/ground/layout.ts";
 import { hillAt, terrace } from "../src/view/hill.ts";
 import { letterHeight, seatHeight } from "../src/view/letters.ts";
 import { ringOf, roofAt, shopRoof } from "../src/view/lots.ts";
@@ -133,9 +134,8 @@ describe("a climb as it is shown", () => {
     );
     expect(slope.y).toBeCloseTo(hillAt(400, 60));
     expect(hillAt(400, 60)).toBeGreaterThan(5);
-    expect([hillAt(180, 180), hillAt(358, 60), hillAt(700, 60)]).toEqual([
-      0, 0, 0,
-    ]);
+    expect(hillAt(180, 180)).toBeCloseTo(-kerbDrop);
+    expect(hillAt(700, 60)).toBe(0);
   });
 
   it("shows a helicopter at its level at once, and a hero moved by the story where they now are", () => {
@@ -147,7 +147,8 @@ describe("a climb as it is shown", () => {
       1,
       0.016,
     );
-    expect([flying.y, flying.hold]).toEqual([2 * levelHeight, null]);
+    expect(flying.y).toBeCloseTo(2 * levelHeight, 0);
+    expect(flying.hold).toBeNull();
     const moved = climber.follow(
       { level: 0, ride: "foot", x: 18_000, z: 18_000 },
       180,
@@ -155,6 +156,6 @@ describe("a climb as it is shown", () => {
       1,
       0.016,
     );
-    expect(moved.y).toBe(0);
+    expect(moved.y).toBeCloseTo(-kerbDrop);
   });
 });

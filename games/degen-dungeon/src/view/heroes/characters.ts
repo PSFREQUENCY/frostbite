@@ -141,6 +141,18 @@ export const characters: Readonly<Record<CreatureName, Character>> = {
       ...pair({ bone: "hem", hang: "down", loose: 0.07, stiff: 85 }),
     ],
   },
+  // Not a hero but any of them behind a statue's mask: an athlete in stone.
+  runner: {
+    ...person,
+    bounce: 0.075,
+    dangles: [],
+    hip: 0.5,
+    lean: 0.32,
+    lid: "#b8b8b8",
+    look: { edge: "#000000", fuzz: 0, rough: 0.42 },
+    roll: 0.04,
+    tall: 1.03,
+  },
   rally: {
     ...person,
     bounce: 0.045,

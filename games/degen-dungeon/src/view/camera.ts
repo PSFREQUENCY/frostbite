@@ -1,5 +1,7 @@
 import type { PerspectiveCamera } from "three";
 
+import { keepInCave } from "./cave-shell.ts";
+
 // The camera, as poses to cut or glide between. While walking it rides behind the hero's shoulder and swings round behind them as they turn
 // (a turn of more than a right angle, toward the camera, leaves it where it is), so what is in front of the hero is in front of the
 // player. It comes in close in a narrow street or a shop and pulls back over a square, on a ride or at a run, and drops low with a crouch.
@@ -25,6 +27,13 @@ export interface Room {
   readonly indoors: boolean;
   readonly low: boolean;
   readonly open: number;
+  // Shut in high up, aboard a saucer: how far from its middle (x, z in metres) the camera may stand, and the floor it stands on.
+  readonly sealed?: {
+    readonly floor: number;
+    readonly reach: number;
+    readonly x: number;
+    readonly z: number;
+  } | null;
   readonly speed: number;
 }
 
@@ -56,6 +65,7 @@ export function poseFor(
   };
   switch (intent) {
     case "follow": {
+      if (room.sealed) return back(5.4, 2.5, 2.5, 60);
       if (room.indoors) return back(3.2, 1.9, 2, 58);
       const far = mix(4.4, 7.2, room.open) + room.speed * 1.4;
       const high = mix(2.2, 3.4, room.open) - (room.low ? 0.8 : 0);
@@ -147,6 +157,13 @@ export function pulledIn(
   return pose;
 }
 
+// Brought in under a saucer's dome.
+function within([x, y, z]: Vec, at: NonNullable<Room["sealed"]>): Vec {
+  const [dx, dz] = [x - at.x, z - at.z];
+  const part = Math.min(1, at.reach / Math.max(0.01, Math.hypot(dx, dz)));
+  return [at.x + dx * part, Math.max(at.floor + 1, y), at.z + dz * part];
+}
+
 export function createRig(
   inside: (x: number, z: number) => boolean = () => false,
   // The ground under a point (metres), which the camera keeps above.
@@ -155,23 +172,35 @@ export function createRig(
   let now: Pose = { fov: 50, from: [0, 10, 10], look: [0, 0, 0] };
   let last: Intent | null = null;
   let yaw = northward;
+  let shut = false;
   return {
     aim(intent, subject, dt, moving = false, room = anyRoom) {
       const step = Math.max(0, dt);
+      // Let into a saucer or out of one, it is there at once, and never comes in through the hull.
+      const through = shut !== Boolean(room.sealed);
+      shut = Boolean(room.sealed);
+      if (through) yaw = shut ? northward : yaw;
       // The camera swings behind the hero while they go, unless they turned to face it.
       const turn = turnTo(yaw, subject.heading);
       if (moving && !closeUps.includes(intent) && Math.abs(turn) < 1.75)
         yaw += turn * (1 - Math.exp(-(intent === "follow" ? 1.8 : 2.6) * step));
+      const on = room.sealed
+        ? { ...subject, y: Math.max(subject.y, room.sealed.floor) }
+        : subject;
       const pose =
         closeUps.includes(intent) || room.indoors
-          ? poseFor(intent, subject, yaw, room)
-          : pulledIn(poseFor(intent, subject, yaw, room), inside);
+          ? poseFor(intent, on, yaw, room)
+          : pulledIn(poseFor(intent, on, yaw, room), inside);
       const [fx, fy, fz] = pose.from;
       const floor = ground(fx, fz) + 0.9;
-      const want: Pose =
-        fy >= floor ? pose : { ...pose, from: [fx, floor, fz] };
+      const want: Pose = room.sealed
+        ? { ...pose, from: within(pose.from, room.sealed) }
+        : fy >= floor
+          ? pose
+          : { ...pose, from: [fx, floor, fz] };
       const cuts =
         last === null ||
+        through ||
         (intent !== last &&
           (closeUps.includes(intent) || closeUps.includes(last)));
       last = intent;
@@ -188,6 +217,7 @@ export function createRig(
     },
     apply(camera) {
       camera.position.set(...now.from);
+      keepInCave(camera.position);
       camera.fov = now.fov;
       camera.lookAt(...now.look);
       camera.updateProjectionMatrix();

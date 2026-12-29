@@ -1,5 +1,4 @@
 import {
-  BoxGeometry,
   Group,
   Mesh,
   MeshBasicMaterial,
@@ -12,18 +11,17 @@ import { aboardFloor } from "../rules/constants.ts";
 import { isFrozen } from "../rules/freeze.ts";
 import { openTo, spots, type Spot } from "../rules/places.ts";
 import type { DayState } from "../rules/types.ts";
-import { buildActor, type Actor } from "./actor.ts";
-import { buildBody } from "./body.ts";
+import type { Actor } from "./actor.ts";
 import type { Subject } from "./camera.ts";
 import { createDashView } from "./dash-view.ts";
 import { floorHeight } from "./floors.ts";
 import { hillAt } from "./hill.ts";
-import { clerkLooks, placeLooks } from "./looks.ts";
 import { createRayView } from "./ray-view.ts";
 import { standAt } from "./stand.ts";
 import { createFarPeople, type Far } from "./far-people.ts";
 import { createTownsfolk } from "./townsfolk.ts";
 import { buildWallet } from "./wallet.ts";
+import { softBox } from "./kit/matte.ts";
 
 // The people at the island's places, near the hero: every hero who could join stands at their recruit spot (the cast's own bodies, so a
 // Frost Run model shows there too), and Frost, Kiki, Scruff, the clerks and the hustlers wait at their talks and offers. Only those within
@@ -66,10 +64,10 @@ const groundOf = (spot: Spot, x: number, z: number): number =>
 const cream = new MeshBasicMaterial({ color: "#f4f8ff" });
 const ink = new MeshBasicMaterial({ color: "#2a2f45" });
 const gold = new MeshBasicMaterial({ color: "#ffd166" });
-const blob = new SphereGeometry(1, 14, 10);
-const dotShape = new SphereGeometry(0.035, 6, 4);
-const barShape = new BoxGeometry(0.1, 0.32, 0.1);
-const knob = new BoxGeometry(0.1, 0.1, 0.1);
+const blob = new SphereGeometry(1, 20, 14);
+const dotShape = new SphereGeometry(0.035, 20, 14);
+const barShape = softBox(0.1, 0.32, 0.1);
+const knob = softBox(0.1, 0.1, 0.1);
 function buildBubbles(): Group {
   const bubbles = new Group();
   bubbles.name = "bubbles";
@@ -94,50 +92,30 @@ function buildBubbles(): Group {
   bubbles.position.y = 2.3;
   return bubbles;
 }
-// The places whose people are people (not a hero, a robot or a tux): drawn as real people near the hero (`townsfolk.ts`).
+// The places whose people are people (not a hero): drawn as real people near the hero (`townsfolk.ts`).
 const humans = new Set(
-  people
-    .filter(
-      (spot, index) =>
-        spot.kind !== "recruit" &&
-        (placeLooks[spot.id] ?? clerkLooks[index % clerkLooks.length])?.face ===
-          "person",
-    )
-    .map(({ id }) => id),
+  people.filter(({ kind }) => kind !== "recruit").map(({ id }) => id),
 );
 export function createPeople(
   scene: Scene,
   cast: readonly Actor[],
   forms: readonly Actor[],
 ) {
-  const made = new Map<string, Actor>();
+  const made = new Map<string, { readonly root: Group }>();
   const folk = createTownsfolk(scene);
   const farPeople = createFarPeople(scene);
   const dash = createDashView(scene);
   const ray = createRayView(scene, forms);
   const wallet = buildWallet();
   scene.add(wallet.root);
-  const someone = (id: string, index: number): Actor => {
+  const someone = (id: string): { readonly root: Group } => {
     const known = made.get(id);
     if (known !== undefined) return known;
-    const look = placeLooks[id] ?? clerkLooks[index % clerkLooks.length];
-    const body = look === undefined ? buildActor(0) : buildBody(look);
-    const actor: Actor =
-      "move" in body
-        ? body
-        : {
-            hip: () => body.hip,
-            move: (pace, seconds) => body.pose(pace, seconds, false),
-            seat: () => undefined,
-            root: (() => {
-              const root = new Group();
-              root.name = id;
-              root.add(body.root);
-              return root;
-            })(),
-            wear: () => undefined,
-          };
-    actor.root.add(buildBubbles());
+    // Only their place and what is over their head: the person is drawn by `townsfolk.ts`, or `far-people.ts` further off.
+    const root = new Group();
+    root.name = id;
+    root.add(buildBubbles());
+    const actor = { root };
     made.set(id, actor);
     scene.add(actor.root);
     return actor;
@@ -177,7 +155,7 @@ export function createPeople(
         dt,
       );
       const far: Far[] = [];
-      people.forEach((spot, index) => {
+      people.forEach((spot) => {
         const { x, z } = standAt(spot);
         const near =
           Math.hypot(x - at.x, z - at.z) < sight && openTo(spot, state);
@@ -198,16 +176,12 @@ export function createPeople(
           made.get(spot.id)?.root.position.set(0, -50, 0);
           return;
         }
-        const actor = someone(spot.id, index);
+        const actor = someone(spot.id);
         actor.root.visible = true;
         // Up on a floor of Haus De Savage, they stand on it.
         actor.root.position.set(x, groundOf(spot, x, z), z);
-        // A person's place shows a real person: near the hero the whole of them, further off the same person made coarse. Either way the
-        // simple figure gives way and its speech bubble stays.
-        const human = humans.has(spot.id);
-        for (const child of actor.root.children)
-          if (child.name !== "bubbles") child.visible = !human;
-        if (human && !claimed.has(spot.id))
+        // A person's place shows a real person: near the hero the whole of them, further off the same person made coarse.
+        if (!claimed.has(spot.id))
           far.push({
             gap: Math.hypot(x - at.x, z - at.z),
             id: spot.id,
@@ -223,15 +197,13 @@ export function createPeople(
           goal !== null && Math.hypot(goal.x - spot.x, goal.z - spot.z) < 60;
         if (bubbles !== undefined) {
           bubbles.visible = state.talk === null;
-          bubbles.position.y = 2.3 + Math.sin(seconds * 3 + index) * 0.05;
+          bubbles.position.y = 2.3 + Math.sin(seconds * 3 + spot.x) * 0.05;
           bubbles.rotation.y = wanted ? seconds * 2 : 0;
           const [speech, bang] = bubbles.children;
           if (speech !== undefined) speech.visible = !wanted;
           if (bang !== undefined) bang.visible = wanted;
         }
-        if (still) return;
-        actor.root.rotation.y = Math.atan2(at.x - x, at.z - z);
-        actor.move(0, seconds, dt, state.talk === spot.id);
+        if (!still) actor.root.rotation.y = Math.atan2(at.x - x, at.z - z);
       });
       farPeople(far, seconds);
     },

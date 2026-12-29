@@ -2,6 +2,8 @@ import { Mesh, SkinnedMesh, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
 import { buildActor } from "../src/view/actor.ts";
+import { Figure } from "../src/view/heroes/figure.ts";
+import { antics } from "../src/view/heroes/habits.ts";
 import { characters } from "../src/view/heroes/characters.ts";
 import { furShells, shells } from "../src/view/heroes/fur.ts";
 import { actFor, rigged } from "../src/view/heroes/hero.ts";
@@ -116,6 +118,68 @@ describe("the sculpted heroes", () => {
       expect(named(actor.root, "head").toArray().every(Number.isFinite)).toBe(
         true,
       );
+    }
+  });
+});
+
+describe("what they do when left alone", () => {
+  it("is nine things each, no two running the same, every one moving them and none for ever", () => {
+    for (const name of modelOf) {
+      const own = antics[name];
+      expect(own, name).toHaveLength(9);
+      expect(new Set(own).size, name).toBe(9);
+      const character = characters[name];
+      const figure = new Figure(name, character.look, character.lid);
+      const posed = (): string => {
+        const turns: string[] = [];
+        figure.root.traverse(({ position, rotation }) =>
+          turns.push(
+            position
+              .toArray()
+              .map((part) => part.toFixed(3))
+              .join(),
+            `${rotation.x.toFixed(3)} ${rotation.y.toFixed(3)} ${rotation.z.toFixed(3)}`,
+          ),
+        );
+        return turns.join();
+      };
+      figure.rest();
+      const still = posed();
+      own.forEach((antic, k) => {
+        figure.rest();
+        const since = antic.long * 0.43;
+        antic.play({ character, figure, since, time: 1 }, since);
+        expect(posed(), `${name} ${String(k)}`).not.toBe(still);
+        expect(antic.long).toBeLessThan(5);
+      });
+    }
+  });
+
+  it("comes round in turn while nothing is asked of them", () => {
+    const hero = rigged("bit", 1.4);
+    for (let k = 0; k < 900; k += 1) hero.update(0, frame, false);
+    expect(hero.root.scale.x).toBeGreaterThan(0);
+  });
+});
+
+describe("in the water", () => {
+  it("tread it upright with the chin clear, and stretch out along it to swim, on two legs or four", () => {
+    for (const name of ["rally", "slip"] as const) {
+      const hero = rigged(name, 1.7);
+      const headAt = (): number => {
+        hero.root.updateMatrixWorld(true);
+        return named(hero.root, "head").y;
+      };
+      for (let k = 0; k < 60; k += 1)
+        hero.update(0, frame, false, null, "swim");
+      expect(headAt(), name).toBeGreaterThan(-0.25);
+      expect(headAt(), name).toBeLessThan(0.9);
+      const before = named(hero.root, "head").z;
+      for (let k = 0; k < 90; k += 1)
+        hero.update(8, frame, false, null, "swim");
+      expect(headAt(), name).toBeGreaterThan(-0.45);
+      if (name === "rally")
+        expect(named(hero.root, "head").z).toBeGreaterThan(before + 0.2);
     }
   });
 });

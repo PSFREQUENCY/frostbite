@@ -71,7 +71,7 @@ export function buildPowers(): PowerView {
   pillar.name = "power-pillar";
   const beamMaterial = glow(0.6);
   const beam = new Mesh(
-    new CylinderGeometry(0.08, 0.08, 1, 8).rotateX(Math.PI / 2),
+    new CylinderGeometry(0.08, 0.08, 1, 16).rotateX(Math.PI / 2),
     beamMaterial,
   );
   beam.name = "power-sense";

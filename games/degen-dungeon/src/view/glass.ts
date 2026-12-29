@@ -209,3 +209,16 @@ function createSkins(): Skins {
     sky,
   };
 }
+
+// The tall windows of the round halls: dark glass that gives back the sky by day, and glows warm by night (`blocks.ts` turns it up).
+let tall: MeshStandardMaterial | null = null;
+export const hallGlass = (): MeshStandardMaterial =>
+  (tall ??= new MeshStandardMaterial({
+    color: "#1a2733",
+    emissive: "#ffcf8a",
+    emissiveIntensity: 0,
+    envMap: skins().sky,
+    envMapIntensity: 1.5,
+    metalness: 0.75,
+    roughness: 0.06,
+  }));

@@ -13,6 +13,8 @@ export const reach = 13;
 export const clear = 26;
 
 export interface Tower {
+  // How high it stands above the street, on a hall's roof (0 left out).
+  readonly base?: number;
   readonly design: Design;
   readonly height: number;
   readonly x: number;
@@ -33,6 +35,16 @@ export function towerOf(borough: number, corner: number): Tower | null {
     z: (z0 + z1) / 2,
   };
 }
+
+// How wide a round deck a tower's flat top has room for, from its middle (metres).
+export const deckOf = ({ design, height }: Tower): number =>
+  design === "waist"
+    ? height * 0.85 > clear
+      ? reach - 0.4
+      : 7
+    : design === "twist"
+      ? 5.6
+      : 4;
 
 const levelsOf = (
   height: number,
@@ -172,12 +184,13 @@ export function buildTower(
     }
     case "pods": {
       const stem = superellipse(4.6, 4.6, 2);
-      const levels = levelsOf(height, rows, () => ({
+      const base = tower.base ?? 0;
+      const levels = levelsOf(height - base, rows, () => ({
         ox: 0,
         oz: 0,
         scale: 1,
         turn: 0,
-      }));
+      })).map((level) => ({ ...level, y: level.y + base }));
       into.glass.sweep(x, z, stem, levels, tint, u, v, 20);
       for (let k = 0; k < 4; k += 1)
         into.shell.ribbon(

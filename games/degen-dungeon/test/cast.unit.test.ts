@@ -1,4 +1,4 @@
-import type { Seat } from "../src/view/body.ts";
+import type { Seat } from "../src/view/seat-pose.ts";
 import { Group, type Object3D } from "three";
 import { describe, expect, it, vi } from "vitest";
 

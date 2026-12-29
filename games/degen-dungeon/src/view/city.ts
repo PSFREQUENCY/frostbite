@@ -1,26 +1,27 @@
 import {
   AdditiveBlending,
-  CapsuleGeometry,
   CylinderGeometry,
   DoubleSide,
   Group,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
-  MeshToonMaterial,
   PlaneGeometry,
   SphereGeometry,
+  Vector3,
 } from "three";
 
-import { island } from "../rules/constants.ts";
 import { watcherAt } from "../rules/mystery.ts";
 import { beatOf } from "../rules/story.ts";
 import type { DayState } from "../rules/types.ts";
 import { buildBlocks } from "./blocks.ts";
-import { groundGrain, holoChart, streets } from "./prints.ts";
-import { skins } from "./glass.ts";
+import { buildPavements, buildRoads } from "./ground/ground.ts";
+import { earthen } from "./ground/earth.ts";
+import { buildSea } from "./ground/sea.ts";
+import { buildPark } from "./ground/grass.ts";
+import { one } from "./kit/kit.ts";
+import { holoChart } from "./prints.ts";
 import { buildMoonTower } from "./moon-tower.ts";
-import { toonSteps } from "./textures.ts";
 
 // Nakasato, built in code from the same numbers the rules walk on: the island and the sea, the buildings of every borough, Moon Tower
 // and the screens of Ticker Square with the hooded mirror statue, the gold beacon over the day's story beat, and the watcher's
@@ -40,14 +41,26 @@ function landmarks(root: Group): void {
   // Moon Tower rises from ADOR's flat roof (14 metres up), so the mall's atrium below stays open (`moon-tower.ts`).
   const tower = buildMoonTower();
   tower.position.set(210, 14.3 + 68, 150);
-  const moon = new Mesh(
-    new SphereGeometry(7, 16, 12),
-    new MeshStandardMaterial({
-      color: "#fff3b0",
-      emissive: "#ffd166",
-      emissiveIntensity: 1,
-    }),
-  );
+  const face = earthen("dust");
+  face.color.set("#f3e3b0");
+  face.emissive.set("#ffcf5a");
+  face.emissiveIntensity = 0.35;
+  const moon = new Mesh(new SphereGeometry(7, 48, 32), face);
+  // Its craters, set into it all round.
+  for (let k = 0; k < 22; k += 1) {
+    const up = 1 - ((k + 0.5) / 22) * 2;
+    const flat = Math.sqrt(1 - up * up);
+    const way = new Vector3(
+      Math.cos(k * 2.4) * flat,
+      up,
+      Math.sin(k * 2.4) * flat,
+    );
+    const crater = one("crater");
+    crater.position.copy(way).multiplyScalar(6.93);
+    crater.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), way);
+    crater.scale.setScalar(0.5 + ((k * 7) % 5) * 0.28);
+    moon.add(crater);
+  }
   moon.position.set(210, 156, 150);
   // Ticker Square's screens are holograms hanging in the air over the crossing: a price chart in light, seen through.
   const chart = holoChart();
@@ -72,88 +85,36 @@ function landmarks(root: Group): void {
     screen.rotation.y = turn;
     root.add(screen);
   }
-  const bronze = new MeshStandardMaterial({
-    color: "#8a6a3a",
-    metalness: 0.8,
-    roughness: 0.35,
-  });
-  const figure = new Mesh(new CapsuleGeometry(0.9, 2.2, 4, 10), bronze);
-  figure.position.set(186, 2.6, 186);
-  const face = new Mesh(
-    new SphereGeometry(0.7, 16, 12),
-    new MeshStandardMaterial({
-      color: "#ffffff",
-      metalness: 1,
-      roughness: 0.05,
-    }),
-  );
-  face.name = "mirror-face";
-  face.position.set(186, 4.6, 186.3);
-  const plinth = new Mesh(
-    new CylinderGeometry(1.6, 1.8, 1, 10),
-    new MeshStandardMaterial({ color: "#3a3f47" }),
-  );
-  plinth.position.set(186, 0.5, 186);
-  root.add(tower, moon, figure, face, plinth);
+  const statue = one("founder");
+  statue.position.set(186, 0, 186);
+  root.add(tower, moon, statue);
 }
 
 export function buildCity(): City {
   const root = new Group();
   root.name = "city";
-  const size = metres(island);
-  const paving = streets();
-  if (paving !== null) paving.repeat.set(3, 3);
-  // The grain, a metre and a half to a tile.
-  const grain = groundGrain();
-  if (grain !== null) grain.repeat.set(size / 1.5, size / 1.5);
-  const ground = new Mesh(
-    new PlaneGeometry(size, size),
-    new MeshStandardMaterial({
-      bumpMap: grain,
-      bumpScale: 0.5,
-      color: "#ffffff",
-      map: paving,
-      roughness: 0.92,
-    }),
-  );
-  ground.name = "ground";
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.set(size / 2, 0, size / 2);
-  ground.receiveShadow = true;
-  const sea = new Mesh(
-    new PlaneGeometry(size * 4, size * 4),
-    new MeshStandardMaterial({
-      color: "#0a2a44",
-      envMap: skins().sky,
-      envMapIntensity: 0.8,
-      metalness: 0.6,
-      roughness: 0.12,
-    }),
-  );
-  sea.name = "sea";
-  sea.rotation.x = -Math.PI / 2;
-  sea.position.set(size / 2, -0.6, size / 2);
+  const sea = buildSea();
   // The Old Floe is a park: grass where the other boroughs build.
-  const grass = new MeshToonMaterial({
-    color: "#4f9d5d",
-    gradientMap: toonSteps,
-  });
-  for (const [x, z] of [
-    [269, 29],
-    [331, 29],
-    [269, 91],
-  ] as const) {
-    const lawn = new Mesh(new PlaneGeometry(42, 42), grass);
-    lawn.name = "lawn";
-    lawn.rotation.x = -Math.PI / 2;
-    lawn.position.set(x, 0.02, z);
-    root.add(lawn);
-  }
-  root.add(ground, sea);
+  for (const [x, z, trees] of [
+    [269, 29, 9],
+    [331, 29, 0],
+    [269, 91, 8],
+  ] as const)
+    root.add(
+      buildPark({
+        ...(trees === 8 ? { pond: [6, 5, 9] as const } : {}),
+        round: false,
+        size: 42,
+        trees,
+        x,
+        z,
+      }),
+    );
+  root.add(buildRoads(), buildPavements(), sea);
   const blocks = buildBlocks(root);
   landmarks(root);
   const beacon = new Mesh(
-    new CylinderGeometry(0.8, 0.8, 30, 12, 1, true),
+    new CylinderGeometry(0.8, 0.8, 30, 16, 1, true),
     new MeshStandardMaterial({
       color: "#ffb000",
       emissive: "#ffb000",
@@ -164,7 +125,7 @@ export function buildCity(): City {
   );
   beacon.name = "beat";
   const steps = new Mesh(
-    new CylinderGeometry(1.2, 1.2, 0.1, 12),
+    new CylinderGeometry(1.2, 1.2, 0.1, 16),
     new MeshStandardMaterial({
       color: "#c9b6ff",
       emissive: "#c9b6ff",

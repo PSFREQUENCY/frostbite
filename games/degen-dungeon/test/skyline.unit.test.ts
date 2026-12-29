@@ -1,6 +1,7 @@
 import {
   Color,
   InstancedMesh,
+  Matrix4,
   Mesh,
   type MeshStandardMaterial,
   Vector3,
@@ -12,7 +13,9 @@ import { buildMoonTower } from "../src/view/moon-tower.ts";
 import { buildSkyDome } from "../src/view/sky-dome.ts";
 import { bridges, buildSkyline } from "../src/view/skyline.ts";
 import { buildTower, towerOf, type Design } from "../src/view/tower-designs.ts";
-import { buildTrees } from "../src/view/trees.ts";
+import { buildPark } from "../src/view/ground/grass.ts";
+import { earthen } from "../src/view/ground/earth.ts";
+import { buildSea, surface } from "../src/view/ground/sea.ts";
 
 const lofts = () => ({
   glass: createLoft(),
@@ -75,6 +78,7 @@ describe("the skyline", () => {
       "tower-glass",
       "tower-shell",
       "tower-neon",
+      "many-helideck",
     ]);
     skyline.night(1);
     const [glass] = skyline.root.children;
@@ -141,21 +145,36 @@ describe("the skyline", () => {
     expect(dome.root.position.toArray()).toEqual([5, 0, 6]);
   });
 
-  it("grows palms and conifers, one call a kind", () => {
-    const trees = buildTrees([
-      { kind: "palm", x: 1, z: 2 },
-      { kind: "palm", x: 9, z: 2 },
-      { kind: "pine", x: 4, z: 4 },
-    ]);
+  it("grows parks of trees and grass round a pond, clear of it, and lays the sea and the hills' earth", () => {
+    const park = buildPark({
+      pond: [0, 0, 10],
+      round: true,
+      size: 40,
+      trees: 9,
+      x: 100,
+      z: 50,
+    });
+    const trees = park.getObjectByName("many-tree");
+    const tufts = park.getObjectByName("many-tuft")?.children[0];
+    expect(trees?.children).toHaveLength(2);
+    if (!(tufts instanceof InstancedMesh)) throw new Error("no grass");
+    expect(tufts.count).toBeGreaterThan(100);
+    const at = new Matrix4();
+    for (let k = 0; k < tufts.count; k += 1) {
+      tufts.getMatrixAt(k, at);
+      const gap = Math.hypot(
+        (at.elements[12] ?? 0) - 100,
+        (at.elements[14] ?? 0) - 50,
+      );
+      expect(gap).toBeGreaterThan(5);
+    }
     expect(
-      trees.map((tree) => [
-        tree.name,
-        tree.count,
-        tree instanceof InstancedMesh,
-      ]),
-    ).toEqual([
-      ["palm-trees", 2, true],
-      ["pine-trees", 1, true],
+      buildPark({ round: false, size: 20, trees: 0, x: 0, z: 0 }).children,
+    ).toHaveLength(3);
+    expect(buildSea().position.y).toBe(surface);
+    expect([earthen("hill").vertexColors, earthen().vertexColors]).toEqual([
+      true,
+      false,
     ]);
   });
 });

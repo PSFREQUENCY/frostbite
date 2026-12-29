@@ -72,7 +72,7 @@ describe("the island from above", () => {
     );
   });
 
-  it("is the whole screen where there is no 3D picture, and a map in the corner where there is", () => {
+  it("is the whole screen where there is no 3D picture, and clear where there is", () => {
     const flat = surface();
     drawScreen(flat.context, day, false);
     expect(flat.fills[0]).toEqual([colour.sea, 0, 0, 512, 288]);
@@ -80,7 +80,7 @@ describe("the island from above", () => {
     const layered = surface();
     drawScreen(layered.context, day, true);
     expect(layered.cleared).toEqual([[0, 0, 512, 288]]);
-    expect(layered.fills[0]).toEqual([colour.street, 432, 8, 72, 72]);
+    expect(layered.fills).toEqual([]);
   });
 });
 

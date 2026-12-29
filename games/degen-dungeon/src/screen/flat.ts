@@ -7,7 +7,7 @@ import { cluesOf, questAt } from "../quest.ts";
 import { beatOf } from "../rules/story.ts";
 import { boroughs } from "../rules/world.ts";
 
-// The island from above, drawn on the game screen: the whole picture where the browser has no WebGL, and the corner map where it has.
+// The island from above, drawn on the game screen: the whole picture where the browser has no WebGL.
 export const colour = {
   beat: "#ffb000",
   clue: "#ffe066",
@@ -129,7 +129,7 @@ const clamp = (at: number): number => Math.max(0, Math.min(island, at));
 export const onMap = (spot: (typeof spots)[number]): boolean =>
   spot.kind !== "parked" && spot.x <= island && spot.z <= island;
 
-// The screen over the three-dimensional picture is clear but for the map in its corner; with no picture behind it, the map is the game.
+// The screen over the three-dimensional picture is clear (its map is `page/minimap.ts`); with no picture behind it, the map is the game.
 export function drawScreen(
   context: CanvasRenderingContext2D,
   day: DayState | null,
@@ -147,5 +147,4 @@ export function drawScreen(
     return;
   }
   context.clearRect(0, 0, width, height);
-  drawMap(context, day, { size: 72, x: width - 80, y: 8 });
 }

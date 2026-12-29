@@ -1,11 +1,9 @@
 import {
-  BoxGeometry,
   Color,
   Euler,
   Group,
   InstancedMesh,
   Matrix4,
-  MeshStandardMaterial,
   Quaternion,
   Vector3,
 } from "three";
@@ -15,8 +13,9 @@ import type { DayState } from "../rules/types.ts";
 import { buildLooked, type Actor } from "./actor.ts";
 import { hash } from "./hash.ts";
 import { clerkLooks, thiefLook } from "./looks.ts";
-import { frameOf } from "./shops.ts";
+import { frameOf } from "./shop-frame.ts";
 import { aisleGoods, aisles } from "./store-props.ts";
+import { matte, softBox } from "./kit/matte.ts";
 
 // The goods on the corner stores' and the stations' aisles, which a hero can knock off: brush past a shelf walking (or barrel past it
 // running) and what you touch tumbles to the floor. A moment later a stock clerk comes out from the back, picks up each thing in turn
@@ -47,7 +46,7 @@ const walk = 2;
 
 export const goods: readonly Good[] = rooms.flatMap((room) => {
   const { toX, toZ } = frameOf(room);
-  return (aisles[room.kind] ?? []).flatMap(([u]) =>
+  return (aisles[room.kind] ?? []).flatMap((u) =>
     aisleGoods(u).map(([gu, gw, y, w, h, d]) => {
       const home = new Vector3(toX(gu), y, toZ(gw));
       return {
@@ -64,7 +63,7 @@ export const goods: readonly Good[] = rooms.flatMap((room) => {
   );
 });
 const colours = rooms.flatMap((room) =>
-  (aisles[room.kind] ?? []).flatMap(([u]) =>
+  (aisles[room.kind] ?? []).flatMap((u) =>
     aisleGoods(u).map(([, , , , , , colour]) => colour),
   ),
 );
@@ -73,8 +72,8 @@ export function buildKnocks(): Knocks {
   const root = new Group();
   root.name = "knocks";
   const mesh = new InstancedMesh(
-    new BoxGeometry(1, 1, 1),
-    new MeshStandardMaterial({ flatShading: true, roughness: 0.6 }),
+    softBox(1, 1, 1),
+    matte({ roughness: 0.45 }),
     goods.length,
   );
   mesh.name = "shelf-goods";

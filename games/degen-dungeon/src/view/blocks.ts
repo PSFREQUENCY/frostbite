@@ -1,52 +1,22 @@
-import {
-  BoxGeometry,
-  Color,
-  CylinderGeometry,
-  Group,
-  InstancedMesh,
-  Mesh,
-  MeshStandardMaterial,
-  MeshToonMaterial,
-  type BufferGeometry,
-  type Matrix4,
-} from "three";
+import { Group, Matrix4, Mesh, MeshStandardMaterial, Vector3 } from "three";
 
-import { block } from "../rules/constants.ts";
 import { buildLot, styles } from "./lots.ts";
 import { createShell } from "./shell.ts";
 import { buildSkyline } from "./skyline.ts";
-import { buildTrees, type TreeSpot } from "./trees.ts";
+import { streetTrees } from "./pavement.ts";
 import { facade, wallFinish } from "./facades.ts";
-import { skins } from "./glass.ts";
-import { shopfronts, toonSteps } from "./textures.ts";
+import { hallGlass, skins } from "./glass.ts";
+import { hash } from "./hash.ts";
+import { many, type Placed } from "./kit/kit.ts";
+import { buildRoofscape } from "./roofscape.ts";
+import { shopfronts } from "./signs/storefronts.ts";
+import { matte } from "./kit/matte.ts";
 
 // The buildings and trees of the nine boroughs, built from the rules' lots. Every lot is ringed by low buildings on the pavement, two to
 // six floors, many with a little shop on the ground floor (an awning, a sign, a lit window at night); the towers stand back in the middle
 // of the lot (`skyline.ts`), so the street feels like a street and the skyline is still there. Stucco and palms on the marina and the
 // boardwalk, brick in Cold Harbor, Rug Row and Gig Street, sheds in The Shaft, and the Old Floe mostly park. The low walls are tiled with
 // window bays: glass, curtains, some cracked, some boarded up.
-const toon = (colour: string): MeshToonMaterial =>
-  new MeshToonMaterial({ color: colour, gradientMap: toonSteps });
-
-function instanced(
-  name: string,
-  geometry: BufferGeometry,
-  pieces: readonly (readonly [Matrix4, string])[],
-): InstancedMesh {
-  const mesh = new InstancedMesh(
-    geometry,
-    toon("#ffffff"),
-    Math.max(1, pieces.length),
-  );
-  mesh.name = name;
-  mesh.count = pieces.length;
-  pieces.forEach(([matrix, colour], index) => {
-    mesh.setMatrixAt(index, matrix);
-    mesh.setColorAt(index, new Color(colour));
-  });
-  return mesh;
-}
-
 export interface Blocks {
   // How dark it is (0 day, 1 night): windows and shop signs light up.
   night(part: number): void;
@@ -55,18 +25,15 @@ export interface Blocks {
 export function buildBlocks(city: Group): Blocks {
   const towers = new Group();
   towers.name = "towers";
-  const lit: MeshStandardMaterial[] = [];
-  const signs: MeshToonMaterial[] = [];
-  const roofs: [Matrix4, string][] = [];
-  const tanks: [Matrix4, string][] = [];
-  const trees: TreeSpot[] = [];
+  const lit: MeshStandardMaterial[] = [hallGlass()];
+  const signs: MeshStandardMaterial[] = [];
   const fronts = createShell();
   const finish = wallFinish();
   styles.forEach((look, borough) => {
     const low = createShell();
     for (let corner = 0; corner < 4; corner += 1)
       if (borough !== 2 || corner === 3)
-        buildLot(borough, corner, { fronts, low, roofs, tanks });
+        buildLot(borough, corner, { fronts, low });
     const [front] = look.walls;
     for (const [shell, wall, name] of [[low, front, "low"]] as const) {
       const material = new MeshStandardMaterial({
@@ -104,23 +71,11 @@ export function buildBlocks(city: Group): Blocks {
       mesh.name = `${name}-${String(borough)}`;
       towers.add(mesh);
     }
-    if (look.trees === null) return;
-    const left = (block * (borough % 3)) / 100;
-    const top = (block * Math.floor(borough / 3)) / 100;
-    for (let k = 0; k < 14; k += 1) {
-      const along = (k % 7) * 16 + 8;
-      if (along > 46 && along < 74) continue;
-      const side = k < 7 ? 51.2 : 68.8;
-      const x = left + (k % 2 === 0 ? along : side);
-      const z = top + (k % 2 === 0 ? side : along);
-      trees.push({ kind: look.trees, x, z });
-    }
   });
-  const shopMaterial = new MeshToonMaterial({
+  const shopMaterial = matte({
     color: "#ffffff",
     emissive: "#ffffff",
     emissiveIntensity: 0.1,
-    gradientMap: toonSteps,
   });
   const day = shopfronts(false);
   const night = shopfronts(true);
@@ -132,13 +87,31 @@ export function buildBlocks(city: Group): Blocks {
   const strip = new Mesh(fronts.geometry(), shopMaterial);
   strip.name = "shopfronts";
   const skyline = buildSkyline();
-  towers.add(
-    skyline.root,
-    strip,
-    instanced("roof-units", new BoxGeometry(1, 1, 1), roofs),
-    instanced("water-tanks", new CylinderGeometry(0.5, 0.5, 1, 8), tanks),
+  towers.add(skyline.root, strip, buildRoofscape());
+  city.add(
+    towers,
+    ...(["palm", "tree"] as const).map((kind) => {
+      const trees = many(
+        kind,
+        streetTrees
+          .filter((one) => one.kind === kind)
+          .map(({ x, z }): Placed => {
+            const size = 0.86 + hash(Math.round(x * 3), Math.round(z), 5) * 0.3;
+            return [
+              new Matrix4()
+                .makeRotationY(hash(Math.round(x), Math.round(z * 3), 7) * 6.28)
+                .scale(new Vector3().setScalar(size))
+                .setPosition(x, 0, z),
+              "#ffffff",
+            ];
+          }),
+        false,
+        260,
+      );
+      trees.name = `trees-${kind}`;
+      return trees;
+    }),
   );
-  city.add(towers, ...buildTrees(trees));
   return {
     night(part) {
       skyline.night(part);

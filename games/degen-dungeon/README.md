@@ -86,13 +86,18 @@ of one hero. DUN is in-game credit only.
   for DUN; to the left the beam-down pad sets you back on the street. Frost vision lights the clues: the glow sticks, the pizza, the
   magnet and the vacuum glow in columns of gold seen through walls, and pulse on the map. Glow sticks from the hardware store and a
   pizza make peace (standing, and frost vision); a bag of the Exchange's meme coin can be traded for three times what the market pays.
-  In the alarm, stand in a beam with nothing to offer, or go quietly, and you pass out, see the moon go by, and wake in your own bed on
-  the first morning of the story again. The first peace or trade ends the alarm and that saucer sets you down and flies home; the
+  In the alarm, choose to go quietly, and you pass out, see the moon go by, and wake in your own bed on the first morning of the story
+  again; or look round the ship first, whatever you brought. The first peace or trade ends the alarm and that saucer sets you down and flies home; the
   other three stay, and on every day after the mania they come back as friends at the same hour (a friend takes you aboard even with
   nothing to offer, to look round and shop). Each peace
   or trade is a beam-up, one a saucer a day, counted in your save: at thirteen the visitors leave you a saucer of your own on a lawn
   of the Old Floe. Fly it like the helicopter, only faster (R and F, or Climb and Drop, take it up and down). The backpack keeps the
   count, and each beam-up gets a cheer.
+- **The sea:** walk off the quay and you swim, on two legs or four, at seven tenths of your pace, and climb out where you like.
+- **Solid things:** furniture, counters, stalls and the skate park's ramps are walked round, never through (`rules/furniture.ts`).
+- **Help on the picture:** the keys (or the controller's buttons) for what can be done here are drawn on it, with a round map. After nine
+  seconds with nothing pressed the hero says what to do, two arrows of light point the way and fade, and the hero gets up to one of nine
+  things of their own.
 - **Bumping into people:** walk into someone on the street (or in the riot or the party) and they stagger aside; run into them and they
   go down, sit a moment and get back up. In front of a ride most hop clear, and the rest are knocked over, roll and get up. Nobody is
   hurt, and the street's people are only drawn, so a bump never changes the day.

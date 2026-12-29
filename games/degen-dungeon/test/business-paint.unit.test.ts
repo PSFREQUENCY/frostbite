@@ -16,7 +16,9 @@ beforeAll(() => {
           ? (text: string) => void written.push(text)
           : key === "measureText"
             ? (text: string) => ({ width: text.length * 20 })
-            : () => undefined,
+            : typeof key === "string" && key.endsWith("Gradient")
+              ? () => ({ addColorStop: () => undefined })
+              : () => undefined,
       set: () => true,
     },
   );

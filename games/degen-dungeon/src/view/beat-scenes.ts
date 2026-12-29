@@ -1,22 +1,17 @@
-import {
-  BoxGeometry,
-  Group,
-  Mesh,
-  MeshBasicMaterial,
-  PlaneGeometry,
-} from "three";
+import { Group, Mesh, MeshBasicMaterial, PlaneGeometry } from "three";
 
 import { beatOf } from "../rules/story.ts";
 import type { DayState, Point } from "../rules/types.ts";
 import { dreams } from "../script/dreams.ts";
 import { stories } from "../script/stories.ts";
 import { buildLooked, type Actor } from "./actor.ts";
-import { painted } from "./boards.ts";
+import { painted } from "./signs/neon-board.ts";
 import { hash } from "./hash.ts";
 import { hillAt } from "./hill.ts";
 import { clerkLooks, thiefLook } from "./looks.ts";
 import { addNeon, type Neon } from "./neon.ts";
 import { build, type Piece } from "./pieces.ts";
+import { softBox } from "./kit/matte.ts";
 
 // Where the story's next beat is done, someone is waiting, with the things the beat is about: an auction's easels with gilt frames
 // under an AUCTION sign for the shiny frame, the Exchange's chart on a kiosk, an arcade cabinet, a spool of wire and a fuse box, a miner's
@@ -183,15 +178,18 @@ export function buildBeatScenes(): BeatScenes {
   root.name = "beat-scenes";
   const props = new Map<Scene, Group>();
   const people = new Map<number, Actor>();
-  const sign = new Mesh(new PlaneGeometry(1.6, 0.55), painted("AUCTION", gilt));
+  const sign = new Mesh(
+    new PlaneGeometry(1.6, 0.55),
+    painted("AUCTION", gilt, 2.9),
+  );
   sign.name = "auction-sign";
   // The "!" over the one waiting: a bar and a dot, glowing gold.
   const bang = new Group();
   bang.name = "beat-bang";
   const goldLit = new MeshBasicMaterial({ color: "#ffd166" });
-  const bar = new Mesh(new BoxGeometry(0.1, 0.32, 0.1), goldLit);
+  const bar = new Mesh(softBox(0.1, 0.32, 0.1), goldLit);
   bar.position.y = 0.12;
-  const dot = new Mesh(new BoxGeometry(0.1, 0.1, 0.1), goldLit);
+  const dot = new Mesh(softBox(0.1, 0.1, 0.1), goldLit);
   dot.position.y = -0.14;
   bang.add(bar, dot);
   root.add(bang);

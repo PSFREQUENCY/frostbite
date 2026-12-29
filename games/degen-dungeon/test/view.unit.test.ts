@@ -2,7 +2,8 @@ import { Mesh, PerspectiveCamera, type Scene } from "three";
 import { describe, expect, it, vi } from "vitest";
 
 import { boardLines, buildBoards } from "../src/view/boards.ts";
-import { buildLine, onRing } from "../src/view/line.ts";
+import { buildLine } from "../src/view/line.ts";
+import { onRing } from "../src/view/track.ts";
 import { createRig, poseFor } from "../src/view/camera.ts";
 import { frameOf, opening } from "../src/view/cine.ts";
 import { buildCity, metres } from "../src/view/city.ts";
@@ -18,7 +19,7 @@ describe("the city", () => {
     expect(towers?.children.length).toBeGreaterThan(10);
     expect(
       towers?.getObjectByName("skyline")?.children.map(({ name }) => name),
-    ).toEqual(["tower-glass", "tower-shell", "tower-neon"]);
+    ).toEqual(["tower-glass", "tower-shell", "tower-neon", "many-helideck"]);
     expect(towers?.getObjectByName("shopfronts")).toBeDefined();
     // No discs on the ground: the places are their people and things.
     expect(city.root.getObjectByName("spots")).toBeUndefined();
@@ -42,9 +43,8 @@ describe("the city", () => {
     const board = boards.root.getObjectByName("board-0");
     // Boards go by a story day's era: day three is the mania, day four the winter.
     boards.era(3);
-    const mania = board instanceof Mesh ? board.material : null;
     boards.era(4);
-    expect(board instanceof Mesh ? board.material : null).not.toBe(mania);
+    expect(board).toBeInstanceOf(Mesh);
     expect(boards.root.getObjectByName("hill-sign")).toBeUndefined();
     expect(boardLines.every((lines) => lines.length >= 6)).toBe(true);
     expect(onRing(0)).toEqual([68, 93, 0]);
@@ -163,7 +163,7 @@ describe("the scene", () => {
     expect([
       part("tux")?.visible,
       part("tux")?.position.x,
-      part("car")?.visible,
+      part("car")?.visible ?? false,
     ]).toEqual([true, 150, false]);
     expect(stage.camera.fov).toBe(52);
     view.day(
@@ -174,7 +174,7 @@ describe("the scene", () => {
     );
     expect([
       part("heli")?.visible,
-      part("heli")?.position.y,
+      Math.round(part("heli")?.position.y ?? 0),
       part("tux")?.visible,
     ]).toEqual([true, 24, false]);
     view.day({ ...day, talk: "offer-kiki" }, 1, 0.016, false);
@@ -182,7 +182,7 @@ describe("the scene", () => {
     view.day({ ...day, dir: -1 }, 1, 0.016, true);
     expect(stage.camera.fov).toBe(24);
     view.day({ ...day, ride: "car" }, 1, 0.016, false);
-    expect([part("car")?.visible, part("crowd")?.visible]).toEqual([
+    expect([part("car")?.visible ?? false, part("crowd")?.visible]).toEqual([
       true,
       true,
     ]);

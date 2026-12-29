@@ -14,6 +14,7 @@ import {
 
 import { cluesOf, type Clue } from "../quest.ts";
 import type { DayState } from "../rules/types.ts";
+import { softBox } from "./kit/matte.ts";
 
 // What frost vision shows of the clues (`quest.ts` lists them, and the map marks them too): over each one a column of gold light seen
 // through walls, a glowing ring on the floor, and the thing itself turning in the air, glowing: a fan of glow sticks, a pizza in its open
@@ -48,7 +49,7 @@ const things: Readonly<Record<Clue["kind"], () => readonly Mesh[]>> = {
   glow: () =>
     ["#39ff14", "#ff4fd8", "#38e8ff"].map((color, index) =>
       part(
-        new CylinderGeometry(0.035, 0.035, 0.6, 8),
+        new CylinderGeometry(0.035, 0.035, 0.6, 16),
         lit(color),
         [(index - 1) * 0.09, 0, 0],
         [0, 0, (index - 1) * 0.35],
@@ -60,29 +61,25 @@ const things: Readonly<Record<Clue["kind"], () => readonly Mesh[]>> = {
       solid("#e63946"),
       [0, 0.05, 0],
     ),
-    part(new BoxGeometry(0.17, 0.16, 0.17), solid("#d8dee9"), [0.24, -0.06, 0]),
-    part(
-      new BoxGeometry(0.17, 0.16, 0.17),
-      solid("#d8dee9"),
-      [-0.24, -0.06, 0],
-    ),
+    part(softBox(0.17, 0.16, 0.17), solid("#d8dee9"), [0.24, -0.06, 0]),
+    part(softBox(0.17, 0.16, 0.17), solid("#d8dee9"), [-0.24, -0.06, 0]),
   ],
   pizza: () => [
-    part(new BoxGeometry(0.62, 0.05, 0.62), solid("#f4f1ea"), [0, -0.05, 0]),
+    part(softBox(0.62, 0.05, 0.62), solid("#f4f1ea"), [0, -0.05, 0]),
     part(
       new CylinderGeometry(0.27, 0.27, 0.03, 20),
       solid("#ffb347"),
       [0, 0, 0],
     ),
     ...[-0.1, 0.08, 0.02].map((x, index) =>
-      part(new CylinderGeometry(0.05, 0.05, 0.02, 10), solid("#d64545"), [
+      part(new CylinderGeometry(0.05, 0.05, 0.02, 16), solid("#d64545"), [
         x,
         0.02,
         [0.06, 0.1, -0.12][index] ?? 0,
       ]),
     ),
     part(
-      new BoxGeometry(0.62, 0.62, 0.03),
+      softBox(0.62, 0.62, 0.03),
       solid("#f4f1ea"),
       [0, 0.26, -0.31],
       [-0.25, 0, 0],
@@ -90,7 +87,7 @@ const things: Readonly<Record<Clue["kind"], () => readonly Mesh[]>> = {
   ],
   vacuum: () => [
     part(
-      new CylinderGeometry(0.17, 0.2, 0.42, 14),
+      new CylinderGeometry(0.17, 0.2, 0.42, 16),
       solid("#6a5acd"),
       [0, 0, 0],
       [0, 0, Math.PI / 2],
@@ -100,8 +97,8 @@ const things: Readonly<Record<Clue["kind"], () => readonly Mesh[]>> = {
       solid("#2a2f45"),
       [0.32, 0.18, 0],
     ),
-    part(new BoxGeometry(0.06, 0.5, 0.06), solid("#c9ced6"), [0.54, 0.02, 0]),
-    part(new BoxGeometry(0.26, 0.05, 0.1), solid("#2a2f45"), [0.54, -0.24, 0]),
+    part(softBox(0.06, 0.5, 0.06), solid("#c9ced6"), [0.54, 0.02, 0]),
+    part(softBox(0.26, 0.05, 0.1), solid("#2a2f45"), [0.54, -0.24, 0]),
   ],
 };
 
@@ -140,7 +137,7 @@ export function buildClues(): Clues {
     const thing = new Group();
     thing.name = "thing";
     // The thing itself, inside a soft golden glow.
-    const halo = new Mesh(new SphereGeometry(0.75, 16, 12), beam);
+    const halo = new Mesh(new SphereGeometry(0.75, 20, 14), beam);
     thing.add(halo, ...things[kind]());
     thing.scale.setScalar(2.4);
     mark.add(pillar, ring, thing);

@@ -73,6 +73,19 @@ describe("a controller", () => {
     state = padWith([], [0, 0.9]);
     pad.poll();
     expect(document.activeElement?.textContent).toBe("Save");
+    // Up goes back; the stick the other ways too; and a pad with no sticks at all is heard.
+    for (const [press, axes] of [
+      [[], [0, 0]],
+      [[12], [0, 0]],
+      [[], [0, 0]],
+      [[], [-0.9, 0]],
+      [[4, 5, 6, 7, 8, 9], []],
+      [[], []],
+    ] as const) {
+      state = padWith([...press], [...axes]);
+      pad.poll();
+    }
+    expect(document.activeElement?.textContent).toBe("Collect");
     open = document.createElement("div");
     state = padWith([13]);
     pad.poll();

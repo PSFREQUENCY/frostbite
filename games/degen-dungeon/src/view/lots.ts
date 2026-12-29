@@ -1,8 +1,6 @@
-import type { Matrix4 } from "three";
-
 import { block, lots } from "../rules/constants.ts";
 import { rooms } from "../rules/rooms.ts";
-import { box, hash } from "./hash.ts";
+import { hash } from "./hash.ts";
 import type { Shell } from "./shell.ts";
 import { venues } from "../rules/venues.ts";
 
@@ -11,7 +9,7 @@ import { venues } from "../rules/venues.ts";
 export interface Style {
   readonly core: readonly [number, number] | null;
   readonly floors: readonly [number, number];
-  readonly trees: "palm" | "pine" | null;
+  readonly trees: "palm" | "tree" | null;
   readonly trim: string | null;
   readonly walls: readonly [string, string];
 }
@@ -25,13 +23,13 @@ type Row = readonly [
 const table: readonly Row[] = [
   [[28, 44], [2, 4], null, null, ["#8a4b38", "#6e2f26"]],
   [[22, 36], [1, 3], "palm", null, ["#e9dccb", "#cfe8e0"]],
-  [null, [2, 3], "pine", null, ["#dfe3e6", "#c9d7e3"]],
+  [null, [2, 3], "tree", null, ["#dfe3e6", "#c9d7e3"]],
   [[60, 110], [3, 5], null, "#ff3df2", ["#3a3a42", "#1d1b33"]],
   [[80, 140], [3, 6], null, "#5beac6", ["#cfcac0", "#21405f"]],
   [null, [1, 3], "palm", null, ["#e8c9a8", "#ffd166"]],
   [[30, 50], [2, 4], null, "#ffd166", ["#9a5a40", "#8c3b2e"]],
   [[18, 30], [1, 2], null, "#ffb000", ["#6d7078", "#4a4f58"]],
-  [[36, 60], [2, 4], "pine", "#ff9a3c", ["#a56a4c", "#9a4a32"]],
+  [[36, 60], [2, 4], "tree", "#ff9a3c", ["#a56a4c", "#9a4a32"]],
 ];
 export const styles: readonly Style[] = table.map(
   ([core, floors, trees, trim, walls]) => ({
@@ -46,14 +44,13 @@ export const styles: readonly Style[] = table.map(
 export interface Builders {
   readonly fronts: Shell;
   readonly low: Shell;
-  readonly roofs: [Matrix4, string][];
-  readonly tanks: [Matrix4, string][];
 }
 
 const depth = 9;
 const floorHeight = 3.2;
-// How round the low buildings' corners are (metres).
-const soft = 1.4;
+// How round the low buildings' corners are, and how far their walls stand up round their roofs (metres).
+export const soft = 1.4;
+export const lip = 0.55;
 // A row of buildings along one side of a lot, from `from` to `to` (metres along the side), each 6 to 12 metres wide.
 function row(
   from: number,
@@ -228,12 +225,8 @@ export function buildLot(
       0.82 + roll * 0.18,
       Math.floor(roll * 4),
       soft,
+      lip,
     );
-    const [cx, cz] = [(bx0 + bx1) / 2, (bz0 + bz1) / 2];
-    if (roll > 0.55)
-      into.roofs.push([box(cx, height + 0.5, cz, 1.6, 1, 1.2), "#9aa3b5"]);
-    if (roll < 0.2)
-      into.tanks.push([box(cx, height + 1.2, cz, 1.6, 2.4, 1.6), "#8a6a4a"]);
     // A little shop on the ground floor of most buildings on a street, fewer on an avenue.
     const inner = face === street || face === (column === 0 ? 1 : 3);
     if (roll * 10 - Math.floor(roll * 10) > (inner ? 0.65 : 0.3)) continue;

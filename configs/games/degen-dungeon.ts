@@ -292,7 +292,7 @@ export const degenDungeonGame = defineGame({
     replay: {
       id: "degen-dungeon",
       sha256:
-        "72ad24ea7aaa068003c72a8c9cf13cd4bfa6e7690ae93a07f82dd64fdf7e2d8f",
+        "c4f7923b35c73b4d66a3947ad7dd7de2fbde55ea462ad2e29a2840bead85ee12",
       version: 1,
     },
   },

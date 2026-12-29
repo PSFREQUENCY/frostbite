@@ -1,10 +1,8 @@
 import {
-  BoxGeometry,
+  Color,
   Group,
   InstancedMesh,
   Matrix4,
-  MeshStandardMaterial,
-  PlaneGeometry,
   Quaternion,
   Vector3,
 } from "three";
@@ -15,9 +13,11 @@ import { createBumps, type Mover } from "./bumps.ts";
 import type { DayState, Frost } from "../rules/types.ts";
 import { spotNamed } from "../rules/places.ts";
 import { metres } from "./city.ts";
-import { box, hash } from "./hash.ts";
-import { painted } from "./boards.ts";
+import { hash } from "./hash.ts";
 import { doingOf, gather, type Gathered } from "./crowd-people.ts";
+import { whole } from "./kit/kit.ts";
+import { kitMaterial } from "./kit/material.ts";
+import { buildPlacards } from "./placards.ts";
 
 // The town in numbers: the FREE FROST riot packing The Exchange on the first morning (signs up, bouncing), the Moon Night party under
 // Moon Tower (every one of them in the same hooded parka), a Degen Dash champion's parade, and the delivery robots rolling the streets on
@@ -29,15 +29,20 @@ const count = 160;
 const matrix = new Matrix4();
 const tilt = new Quaternion();
 const axis = new Vector3();
-const where = new Vector3();
-const unit = new Vector3(1, 1, 1);
+const white = new Color("#ffffff");
+const liveries = [white, new Color("#ffb000"), new Color("#38b6d8")];
 const jackets = [
-  "#ff5d5d",
-  "#5beac6",
-  "#ffd166",
-  "#6aa8ff",
-  "#ff9ecf",
-  "#c9c2ff",
+  "#a8322c",
+  "#e8e2d4",
+  "#24324f",
+  "#d39a2d",
+  "#2f6b57",
+  "#1d1c20",
+  "#c56a86",
+  "#6f7f8f",
+  "#7a3b5e",
+  "#3c7ea6",
+  "#b9552b",
 ] as const;
 
 // What each crowd faces (metres): the riot, Frost on the Global DEX steps; the party, Moon Tower; the parade, the champion's float.
@@ -72,29 +77,15 @@ export interface Crowd {
   ): void;
 }
 
-export function buildCrowd(): Crowd {
+export function buildCrowd(eye?: Vector3): Crowd {
   const root = new Group();
   root.name = "crowd";
-  // The riot's placards, or a Degen Dash champion's cheers.
-  const placards = painted("FREE FROST", "#ff5d5d");
-  const cheers = painted("CHAMPION!", "#f2c14e");
-  const signs = new InstancedMesh(new PlaneGeometry(1, 0.6), placards, count);
-  const robots = new InstancedMesh(
-    new BoxGeometry(0.9, 0.8, 1.2),
-    new MeshStandardMaterial({
-      color: "#c7d2e0",
-      emissive: "#1d5d7a",
-      flatShading: true,
-    }),
-    count,
-  );
-  for (const [name, mesh] of [
-    ["crowd-signs", signs],
-    ["robots", robots],
-  ] as const) {
-    mesh.name = name;
-    root.add(mesh);
-  }
+  const cards = buildPlacards();
+  const robots = new InstancedMesh(whole("courier"), kitMaterial(), count);
+  robots.name = "robots";
+  for (let index = 0; index < count; index += 1)
+    robots.setColorAt(index, liveries[index % 3] ?? white);
+  root.add(cards.root, robots);
   const placed = createBumps(count);
   // Made the first time a crowd of people is out, as making them takes a moment.
   let people: Gathered | null = null;
@@ -106,13 +97,12 @@ export function buildCrowd(): Crowd {
       const still = new Set(frozen.map(({ id }) => id));
       const robotic = gathering === "robots";
       if (!robotic && people === null) {
-        people = gather(count);
+        people = gather(count, eye);
         root.add(people.company.group);
       }
       if (people !== null) people.company.group.visible = !robotic;
       const loud = gathering === "riot" || gathering === "parade";
-      signs.visible = loud;
-      signs.material = gathering === "parade" ? cheers : placards;
+      cards.show(loud, gathering === "parade");
       robots.visible = robotic;
       const [toX, toZ] = facing(gathering);
       for (let index = 0; index < count; index += 1) {
@@ -132,9 +122,16 @@ export function buildCrowd(): Crowd {
           const roll = Math.sin(seconds * 0.5 + index) * 20;
           robots.setMatrixAt(
             index,
-            index % 2 === 0
-              ? box(x, 0.4, z + roll, 0.9, 0.8, 1.2)
-              : box(x + roll, 0.4, z, 1.2, 0.8, 0.9),
+            matrix
+              .makeRotationY(
+                (index % 2 === 0 ? 0 : Math.PI / 2) +
+                  (Math.cos(seconds * 0.5 + index) < 0 ? Math.PI : 0),
+              )
+              .setPosition(
+                index % 2 === 0 ? x : x + roll,
+                0,
+                index % 2 === 0 ? z + roll : z,
+              ),
           );
           continue;
         }
@@ -149,12 +146,14 @@ export function buildCrowd(): Crowd {
           lean,
         );
         const row = Math.floor(index / 12);
+        const way =
+          Math.atan2(toX - at.x, toZ - at.z) + (hash(index, 7, 2) - 0.5) * 0.7;
         people?.put(
           index,
           at.x,
           at.lift,
           at.z,
-          Math.atan2(toX - at.x, toZ - at.z) + (hash(index, 7, 2) - 0.5) * 0.7,
+          way,
           lean > 0 ? tilt : null,
           0.95 + hash(index, 2, 8) * 0.1,
           gathering === "party"
@@ -162,21 +161,11 @@ export function buildCrowd(): Crowd {
             : (jackets[index % jackets.length] ?? "#ffffff"),
           doingOf(gathering, seconds, row * 0.12, index % 2 === 1, ice),
         );
-        signs.setMatrixAt(
-          index,
-          matrix.compose(
-            where.set(
-              at.x + (at.tip?.x ?? 0) * 2.3 * Math.sin(lean),
-              2.3 * Math.cos(lean) + at.lift,
-              at.z + (at.tip?.z ?? 0) * 2.3 * Math.sin(lean),
-            ),
-            tilt,
-            unit,
-          ),
-        );
+        if (loud)
+          cards.put(index, at, lean > 0 ? tilt : null, lean, way, seconds);
       }
-      for (const mesh of [signs, robots])
-        mesh.instanceMatrix.needsUpdate = true;
+      cards.settle();
+      robots.instanceMatrix.needsUpdate = true;
       people?.company.settle();
     },
   };

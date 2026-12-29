@@ -1,11 +1,11 @@
-import { Color, Fog, Group, type Object3D, Scene } from "three";
+import { Color, Fog, Group, Scene } from "three";
 import { describe, expect, it, vi } from "vitest";
 
 import { invasionTick } from "../src/rules/invasion.ts";
 import type { DayState } from "../src/rules/types.ts";
 import { buildActor } from "../src/view/actor.ts";
-import { buildBody, seatAngles } from "../src/view/body.ts";
-import { kits } from "../src/view/kits.ts";
+import { seatAngles } from "../src/view/seat-pose.ts";
+import { modelFor } from "../src/view/kits.ts";
 import { placeCast } from "../src/view/lead.ts";
 import { buildParked } from "../src/view/parked.ts";
 import type { Rides } from "../src/view/rides.ts";
@@ -15,7 +15,6 @@ import { buildSaucers } from "../src/view/saucers.ts";
 import { doored, doorLength, seatsOf, swing } from "../src/view/seats.ts";
 import type { Town } from "../src/view/town.ts";
 import { buildWeatherFx } from "../src/view/weather-fx.ts";
-import { heroLooks } from "../src/view/looks.ts";
 import { started } from "./support/replay.ts";
 
 const at = { heading: 0, x: 10, y: 0, z: 20 };
@@ -35,19 +34,16 @@ describe("riding", () => {
     expect(seatAngles("saddle", 1, 0).knee).toBeGreaterThan(1.5);
     expect(seatAngles("deck", 0, 0).hip).toBeLessThan(0);
     expect(seatAngles("deck", 1, 0).hip).toBeGreaterThan(0);
-    const look = heroLooks[6];
-    if (look === undefined) throw new Error("no look");
-    const body = buildBody(look);
-    const hips = (): number[] => {
-      const turns: number[] = [];
-      body.root.traverse((part: Object3D) => turns.push(part.rotation.x));
-      return turns;
-    };
-    body.pose(10, 1, false);
-    const walking = hips();
-    body.pose(10, 1, true, "pedal");
-    expect(hips()).not.toEqual(walking);
-    expect(body.hip).toBeGreaterThan(0.6);
+    // And so does a hero: bent at the hip in a seat, straight on foot.
+    const hero = buildActor(6);
+    const thigh = (): number =>
+      hero.root.getObjectByName("leg.L")?.rotation.x ?? 0;
+    hero.move(0, 1, 0.03);
+    const standing = thigh();
+    hero.seat("seat");
+    hero.move(0, 1.1, 0.03);
+    expect(thigh()).toBeLessThan(standing - 0.6);
+    expect(hero.hip()).toBeGreaterThan(0.4);
   });
 
   it("seats the hero and crew on a ride with room, and runs the rest alongside", () => {
@@ -124,6 +120,7 @@ describe("riding", () => {
       "#123456",
       true,
       1,
+      expect.any(String),
     );
     expect(ride.track({ ...foot, left: [] }, 2)).toBe("car-1");
     ride.show(foot, at, 0, 2.5);
@@ -137,6 +134,7 @@ describe("riding", () => {
       "#123456",
       true,
       1,
+      expect.any(String),
     );
     expect(ride.track(foot, 4)).toBe("");
     ride.show(foot, at, 0, 4);
@@ -153,21 +151,29 @@ describe("riding", () => {
       undefined,
       false,
       0,
+      expect.anything(),
     );
   });
 
   it("builds every ride with its own kit, a door on the ones with a driver's door, and parks them all", () => {
     const rides = buildRides();
+    // Any car with its side window put in, in whatever paint, and the saucer turning under its rider.
+    for (const kind of ["car", "semi", "bike", "saucer"] as const)
+      for (const broken of [true, false]) {
+        rides.show(kind, 2, 0, 2, 0.4, 2, "#ff00ff", broken, 0.5, `${kind}-2`);
+        expect(rides.root.getObjectByName(kind)?.visible).toBe(true);
+      }
     for (const kind of ["moto", "semi", "truck", "van"] as const) {
-      expect(kits[kind].length).toBeGreaterThan(4);
+      expect(modelFor(kind)).toBeDefined();
       rides.show(kind, 1, 0, 1, 0, 1, undefined, false, 1);
       expect(rides.root.getObjectByName(kind)?.visible).toBe(true);
     }
     expect(
-      rides.root.getObjectByName("van")?.getObjectByName("door")?.rotation.y,
-    ).toBeCloseTo(1.15);
+      rides.root.getObjectByName("van")?.getObjectByName("door-pivot")?.rotation
+        .y,
+    ).toBeCloseTo(-1.15);
     const parked = buildParked();
-    expect(parked.root.getObjectByName("parked-semi")).toBeDefined();
+    expect(parked.root.getObjectByName("kerb-semi")).toBeDefined();
   });
 });
 
@@ -183,25 +189,25 @@ describe("the sky", () => {
     saucers.show(down, 10, false);
     saucers.show(down, 15, false);
     // Four hovering, four beams with someone floating up each, eight circling in the alarm.
-    expect(visible()).toBe(20);
+    expect(visible()).toBe(17);
     saucers.show(down, 15, true);
     expect(saucers.root.visible).toBe(false);
     const home = { ...down, done: [...down.done, "contact", "beamup-0"] };
     saucers.show(home, 16, false);
-    expect(visible()).toBe(18);
+    expect(visible()).toBe(16);
     saucers.show(home, 30, false);
-    expect(visible()).toBe(9);
+    expect(visible()).toBe(7);
     // A later day: the visitors come back without the circling fleet.
     const later = { ...started(1, 7, 5), tick: invasionTick };
     saucers.show(later, 40, false);
     saucers.show(later, 45, false);
-    expect(visible()).toBe(12);
+    expect(visible()).toBe(9);
     // Thirteen beam-ups park a saucer on the Old Floe lawn, until it is flown.
     const mine = { ...later, beamups: 13 };
     saucers.show(mine, 46, false);
-    expect(visible()).toBe(13);
+    expect(visible()).toBe(10);
     saucers.show({ ...mine, ride: "saucer" }, 47, false);
-    expect(visible()).toBe(12);
+    expect(visible()).toBe(9);
   });
 
   it("snows, storms, blows and burns round the hero, and closes the fog in", () => {

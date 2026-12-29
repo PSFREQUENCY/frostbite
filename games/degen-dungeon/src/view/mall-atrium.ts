@@ -1,5 +1,4 @@
 import {
-  BoxGeometry,
   CylinderGeometry,
   DataTexture,
   FrontSide,
@@ -11,9 +10,10 @@ import {
 } from "three";
 
 import { atriumVoid, guideDesk } from "../rules/ador.ts";
-import { painted } from "./boards.ts";
+import { painted } from "./signs/neon-board.ts";
 import type { Kit } from "./mall.ts";
 import { tint } from "./venue-kits.ts";
+import { softBox } from "./kit/matte.ts";
 
 // ADOR's atrium (`mall.ts` builds the rest): the gallery's floor, which is the ground floor's ceiling, open over the atrium behind a glass
 // rail with gaps where the escalators arrive; the escalators themselves, their steps running; the guide desk; the banners and the lights
@@ -69,7 +69,7 @@ export function buildAtrium(
     const radius = k % 2 === 0 ? 7.8 : 13;
     put(
       new Mesh(
-        new CylinderGeometry(0.35, 0.35, 0.04, 12),
+        new CylinderGeometry(0.35, 0.35, 0.04, 16),
         solid("#fff6d8", true),
       ),
       Math.sin(angle) * radius,
@@ -145,19 +145,16 @@ export function buildAtrium(
     tread.repeat.set(1, length / 0.4);
     treads.push([tread, up]);
     const band = new Mesh(
-      new BoxGeometry(0.8, 0.1, length),
+      softBox(0.8, 0.1, length),
       new MeshStandardMaterial({ map: tread, roughness: 0.5 }),
     );
-    const truss = new Mesh(new BoxGeometry(1.5, 0.7, length), solid("#8a93a6"));
+    const truss = new Mesh(softBox(1.5, 0.7, length), solid("#8a93a6"));
     truss.position.y = -0.4;
     flight.add(band, truss);
     for (const side of [-0.55, 0.55]) {
-      const pane = new Mesh(new BoxGeometry(0.05, 0.9, length), glass);
+      const pane = new Mesh(softBox(0.05, 0.9, length), glass);
       pane.position.set(side, 0.5, 0);
-      const rail = new Mesh(
-        new BoxGeometry(0.1, 0.08, length),
-        solid("#11131c"),
-      );
+      const rail = new Mesh(softBox(0.1, 0.08, length), solid("#11131c"));
       rail.position.set(side, 0.98, 0);
       flight.add(pane, rail);
     }
@@ -193,17 +190,17 @@ export function buildAtrium(
     gz,
   );
   put(
-    new Mesh(new CylinderGeometry(0.12, 0.12, 2.2, 12), solid("#ff8fd8", true)),
+    new Mesh(new CylinderGeometry(0.12, 0.12, 2.2, 16), solid("#ff8fd8", true)),
     gx,
     2.2,
     gz,
   );
-  put(box([1.8, 0.6, 0.06], painted("ADOR", "#ff8fd8")), gx, 3.1, gz);
+  put(box([1.8, 0.6, 0.06], painted("ADOR", "#ff8fd8", 3)), gx, 3.1, gz);
   // Banners down the atrium, and lights under the roof.
   for (let k = 0; k < 4; k += 1) {
     const angle = Math.PI / 4 + (k * Math.PI) / 2;
     put(
-      box([1.6, 4.2, 0.05], painted("ADOR", tint(k))),
+      box([1.6, 4.2, 0.05], painted("ADOR", tint(k), 0.38)),
       Math.sin(angle) * 4,
       10.5,
       Math.cos(angle) * 4,

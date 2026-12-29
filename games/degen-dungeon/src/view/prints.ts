@@ -1,152 +1,16 @@
-import { NoColorSpace, type CanvasTexture } from "three";
+import type { CanvasTexture } from "three";
 
 import { hash } from "./hash.ts";
-import { canvasOf } from "./textures.ts";
+import { face } from "./signs/fonts.ts";
+import { fit, pictureOf, setLines, type Pen } from "./signs/pen.ts";
 
-// The city's printed things: posters and flyers for the walls and the lamp posts, the streets themselves, and the paper of a lantern with
+// The city's printed things: a hologram's chart, the walls' murals, and the paper of a lantern with
 // the player's message on it. Painted once on a canvas each, where the page has one (`textures.ts`).
-// Posters and flyers, eight to an atlas: original gags for the walls and the lamp posts.
-export const posterLines = [
-  ["LOST:", "SEED PHRASE", "REWARD"],
-  ["TONIGHT", "THE RUG", "PULLS"],
-  ["GM", "SAY IT", "BACK"],
-  ["ROOM", "FOR RENT", "2 DUN/WK"],
-  ["FREE", "FROST", "!!!"],
-  ["NEVER", "SHARE", "YOUR KEYS"],
-  ["WEN", "MOON", "?"],
-  ["LANTERNS", "AFTER", "DARK"],
-] as const;
-const papers = [
-  "#ffd166",
-  "#ff9ecf",
-  "#9fd8ff",
-  "#f4f8ff",
-  "#ff5d5d",
-  "#7be36b",
-  "#c9b6ff",
-  "#ff8a5b",
-] as const;
-
-export function posters(): CanvasTexture | null {
-  return canvasOf(512, 384, (context) => {
-    posterLines.forEach((lines, index) => {
-      const x = (index % 4) * 128;
-      const y = Math.floor(index / 4) * 192;
-      context.fillStyle = papers[index] ?? "#ffffff";
-      context.fillRect(x + 4, y + 4, 120, 184);
-      context.fillStyle = "#11131c";
-      context.textAlign = "center";
-      context.textBaseline = "middle";
-      lines.forEach((line, row) => {
-        context.font = `bold ${String(row === 1 ? 26 : 20)}px sans-serif`;
-        context.fillText(line, x + 64, y + 50 + row * 44, 112);
-      });
-      context.fillRect(x + 20, y + 168, 88, 4);
-    });
-  });
-}
-
-// One borough's ground (120 metres a side), painted to read as real: worn asphalt with tar seams and faded lane lines, concrete pavers
-// round every lot out to a stone kerb (shadowed on the road side), and zebra crossings. `groundGrain` is the fine grain laid over it all.
-// How wide the pavement round each lot is (metres), out to the kerb.
-export const pavement = 3;
-const lots: readonly (readonly [number, number])[] = [
-  [8, 50],
-  [70, 112],
-];
-
-export function streets(): CanvasTexture | null {
-  const scale = 1024 / 120;
-  return canvasOf(1024, 1024, (context) => {
-    const m = (metres: number): number => metres * scale;
-    context.fillStyle = "#3a3d43";
-    context.fillRect(0, 0, 1024, 1024);
-    for (let speck = 0; speck < 9_000; speck += 1) {
-      const roll = hash(speck, 1, 2);
-      context.fillStyle =
-        roll < 0.45 ? "#45484f" : roll < 0.9 ? "#2f3237" : "#5a5d63";
-      context.fillRect(
-        hash(speck, 3, 4) * 1024,
-        hash(speck, 5, 6) * 1024,
-        2,
-        2,
-      );
-    }
-    // Tar seams where the road was patched.
-    context.strokeStyle = "rgba(15, 16, 20, 0.6)";
-    context.lineWidth = 2;
-    for (let seam = 0; seam < 30; seam += 1) {
-      context.beginPath();
-      let [x, y] = [hash(seam, 7, 1) * 1024, hash(seam, 8, 1) * 1024];
-      context.moveTo(x, y);
-      for (let step = 0; step < 6; step += 1) {
-        x += (hash(seam, step, 9) - 0.5) * 60;
-        y += (hash(step, seam, 9) - 0.5) * 60;
-        context.lineTo(x, y);
-      }
-      context.stroke();
-    }
-    for (const [a, b] of lots)
-      for (const [c, d] of lots) {
-        const [x0, z0] = [m(a - pavement), m(c - pavement)];
-        const [w, h] = [m(b - a + 2 * pavement), m(d - c + 2 * pavement)];
-        // The kerb's shadow on the road, the kerb stone, then the pavers.
-        context.fillStyle = "rgba(0, 0, 0, 0.45)";
-        context.fillRect(x0 - 3, z0 - 3, w + 6, h + 6);
-        context.fillStyle = "#c9c7c0";
-        context.fillRect(x0, z0, w, h);
-        context.fillStyle = "#a3a29c";
-        context.fillRect(x0 + 3, z0 + 3, w - 6, h - 6);
-        for (let k = 0; k < (w * h) / 60; k += 1) {
-          context.fillStyle =
-            hash(k, a, c) < 0.5
-              ? "rgba(255, 255, 255, 0.06)"
-              : "rgba(0, 0, 0, 0.06)";
-          context.fillRect(
-            x0 + 3 + hash(k, b, d) * (w - 6),
-            z0 + 3 + hash(k, d, b) * (h - 6),
-            5,
-            5,
-          );
-        }
-        context.fillStyle = "rgba(0, 0, 0, 0.16)";
-        for (let along = x0 + 3; along < x0 + w - 3; along += m(0.6))
-          context.fillRect(along, z0 + 3, 1, h - 6);
-        for (let along = z0 + 3; along < z0 + h - 3; along += m(0.6))
-          context.fillRect(x0 + 3, along, w - 6, 1);
-      }
-    context.fillStyle = "rgba(224, 184, 74, 0.8)";
-    for (let along = 0; along < 120; along += 6) {
-      if (along > 46 && along < 74) continue;
-      context.fillRect(m(along), m(60) - 1, m(3), 3);
-      context.fillRect(m(60) - 1, m(along), 3, m(3));
-    }
-    // Zebra crossings beside every crossroads, kerb to kerb over the middle streets and the avenues.
-    context.fillStyle = "rgba(232, 232, 226, 0.85)";
-    for (const at of [8.5, 46.5, 70.5, 108.5])
-      for (
-        let stripe = 50 + pavement + 0.5;
-        stripe < 70 - pavement;
-        stripe += 2
-      ) {
-        context.fillRect(m(at), m(stripe), m(3), m(1));
-        context.fillRect(m(stripe), m(at), m(1), m(3));
-      }
-    for (const at of [46.5, 70.5])
-      for (const [from, to] of [
-        [0, 8 - pavement],
-        [112 + pavement, 120],
-      ] as const)
-        for (let stripe = from + 0.5; stripe < to; stripe += 2) {
-          context.fillRect(m(stripe), m(at), m(1), m(3));
-          context.fillRect(m(at), m(stripe), m(3), m(1));
-        }
-  });
-}
-
 // A hologram's price chart: a glowing frame, a grid, candles up and down along a rising line, and the price in big figures.
 export function holoChart(): CanvasTexture | null {
-  return canvasOf(512, 292, (context) => {
+  return pictureOf(512, 292, (context) => {
+    context.textAlign = "left";
+    context.textBaseline = "alphabetic";
     context.fillStyle = "#000000";
     context.fillRect(0, 0, 512, 292);
     context.strokeStyle = "#5beac6";
@@ -175,106 +39,204 @@ export function holoChart(): CanvasTexture | null {
       price -= move;
     }
     context.fillStyle = "#e8fff8";
-    context.font = "bold 40px monospace";
-    context.fillText("FROST ▲ 4.20", 24, 56);
+    context.font = face("Bebas Neue", 52);
+    context.fillText("FROST  +4.20", 24, 62);
   });
 }
 
-// The fine grain of the ground, a few metres square, for its bumps: grit, small stones and cracks.
-export function groundGrain(): CanvasTexture | null {
-  const picture = canvasOf(256, 256, (context) => {
-    context.fillStyle = "#808080";
-    context.fillRect(0, 0, 256, 256);
-    for (let k = 0; k < 4_000; k += 1) {
-      const grey = Math.round(80 + hash(k, 2, 7) * 100);
-      context.fillStyle = `rgb(${String(grey)}, ${String(grey)}, ${String(grey)})`;
-      context.fillRect(
-        hash(k, 3, 7) * 256,
-        hash(k, 4, 7) * 256,
-        1 + hash(k, 5, 7) * 2,
-        1 + hash(k, 6, 7) * 2,
-      );
-    }
-  });
-  if (picture !== null) picture.colorSpace = NoColorSpace;
-  return picture;
-}
-
-// A lantern's paper, with the player's message written on it.
+// The player's message in brushed ink, for a lantern's paper: the ink alone, the paper is the lantern's own.
 export function lanternPaper(message: string): CanvasTexture | null {
-  return canvasOf(256, 256, (context) => {
-    const glow = context.createRadialGradient(128, 128, 20, 128, 128, 160);
-    glow.addColorStop(0, "#fff3c4");
-    glow.addColorStop(1, "#ff9a3c");
-    context.fillStyle = glow;
-    context.fillRect(0, 0, 256, 256);
-    context.fillStyle = "#7a2e0e";
-    context.textAlign = "center";
-    context.textBaseline = "middle";
-    context.font = "bold 30px sans-serif";
-    const words = message.split(/\s+/u).filter((word) => word.length > 0);
-    const lines: string[] = [];
-    for (const word of words) {
-      const last = lines.at(-1);
-      if (last !== undefined && `${last} ${word}`.length <= 12)
-        lines[lines.length - 1] = `${last} ${word}`;
-      else lines.push(word);
-    }
-    lines.slice(0, 5).forEach((line, row, all) => {
-      context.fillText(line, 128, 128 + (row - (all.length - 1) / 2) * 36, 236);
-    });
+  return pictureOf(512, 384, (pen, wide, high) => {
+    pen.clearRect(0, 0, wide, high);
+    pen.fillStyle = "#3a0f04";
+    const words = fit(
+      pen,
+      message,
+      "Permanent Marker",
+      wide * 0.74,
+      high * 0.6,
+      4,
+    );
+    setLines(
+      pen,
+      words,
+      "Permanent Marker",
+      wide / 2,
+      high * 0.46,
+      (line, x, y) => pen.fillText(line, x, y),
+    );
   });
 }
 
-// Murals and graffiti, four across a wall: bubble letters with drips, a sunset over palms, a moon with a face asking when, and tags.
+// A wall somebody has painted, eight times as long as it is high: a rolled ground with the bricks showing through, sprayed clouds of colour,
+// WAGMI in fat letters with a shine and drips, a sunset over palms, a moon that asks when, and everybody's tags.
+const paints = ["#ff3d8b", "#ffb000", "#16c7b7", "#7a4dff", "#ff6a2a"] as const;
+function spray(
+  pen: Pen,
+  x: number,
+  y: number,
+  r: number,
+  colour: string,
+): void {
+  const cloud = pen.createRadialGradient(x, y, 0, x, y, r);
+  cloud.addColorStop(0, colour);
+  cloud.addColorStop(1, `${colour.slice(0, 7)}00`);
+  pen.fillStyle = cloud;
+  pen.fillRect(x - r, y - r, r * 2, r * 2);
+}
+function piece(
+  pen: Pen,
+  text: string,
+  x: number,
+  y: number,
+  size: number,
+  top: string,
+  foot: string,
+): void {
+  pen.save();
+  pen.translate(x, y);
+  pen.transform(1, -0.05, -0.1, 1, 0, 0);
+  pen.font = face("Bungee", size);
+  pen.lineJoin = "round";
+  // A block of shade behind, an outline, a line of light round that, and the fill running from one colour to another.
+  for (let off = 14; off > 0; off -= 1) {
+    pen.strokeStyle = "#1a0f33";
+    pen.lineWidth = size * 0.16;
+    pen.strokeText(text, off, off);
+  }
+  for (const [colour, wide] of [
+    ["#ffffff", 0.24],
+    ["#1a0f33", 0.16],
+  ] as const) {
+    pen.strokeStyle = colour;
+    pen.lineWidth = size * wide;
+    pen.strokeText(text, 0, 0);
+  }
+  const fill = pen.createLinearGradient(0, -size * 0.4, 0, size * 0.4);
+  fill.addColorStop(0, top);
+  fill.addColorStop(1, foot);
+  pen.fillStyle = fill;
+  pen.fillText(text, 0, 0);
+  pen.restore();
+  pen.fillStyle = foot;
+  for (let k = 0; k < 9; k += 1)
+    pen.fillRect(
+      x + (hash(k, 3, text.length) - 0.5) * size * text.length * 0.62,
+      y + size * 0.3,
+      3 + hash(k, 5, 2) * 3,
+      size * (0.12 + hash(k, 7, 3) * 0.38),
+    );
+}
+function palm(pen: Pen, x: number, foot: number, tall: number): void {
+  pen.strokeStyle = "#1d0b2e";
+  pen.lineCap = "round";
+  pen.lineWidth = 7;
+  pen.beginPath();
+  pen.moveTo(x, foot);
+  pen.quadraticCurveTo(x + 6, foot - tall * 0.6, x + 18, foot - tall);
+  pen.stroke();
+  pen.lineWidth = 5;
+  for (let k = 0; k < 8; k += 1) {
+    const way = (k / 8) * Math.PI * 2;
+    const [dx, dy] = [Math.cos(way) * 46, Math.sin(way) * 20];
+    pen.beginPath();
+    pen.moveTo(x + 18, foot - tall);
+    pen.quadraticCurveTo(
+      x + 18 + dx * 0.7,
+      foot - tall + dy - 22,
+      x + 18 + dx,
+      foot - tall + dy + 14,
+    );
+    pen.stroke();
+  }
+}
 export function murals(): CanvasTexture | null {
-  return canvasOf(1024, 128, (context) => {
-    const sky = context.createLinearGradient(256, 0, 256, 128);
-    sky.addColorStop(0, "#ff5d8f");
-    sky.addColorStop(1, "#ffd166");
-    context.fillStyle = "#3a3f47";
-    context.fillRect(0, 0, 1024, 128);
-    context.fillStyle = "#7be36b";
-    context.font = "bold 70px sans-serif";
-    context.textAlign = "center";
-    context.textBaseline = "middle";
-    context.strokeStyle = "#11131c";
-    context.lineWidth = 6;
-    context.strokeText("WAGMI", 128, 64);
-    context.fillText("WAGMI", 128, 64);
-    for (let drip = 0; drip < 9; drip += 1)
-      context.fillRect(40 + drip * 20, 90, 4, 10 + hash(drip, 1, 1) * 30);
-    context.fillStyle = sky;
-    context.fillRect(256, 0, 256, 128);
-    context.fillStyle = "#11131c";
-    for (const x of [300, 380, 460]) {
-      context.fillRect(x, 50, 6, 78);
-      context.beginPath();
-      context.arc(x + 3, 50, 24, Math.PI, 0);
-      context.fill();
+  return pictureOf(2_048, 256, (pen, wide, high) => {
+    pen.fillStyle = "#2f3240";
+    pen.fillRect(0, 0, wide, high);
+    for (let row = 0; row < 16; row += 1)
+      for (let k = 0; k < 66; k += 1) {
+        pen.fillStyle = `rgb(${hash(k, row, 5) > 0.5 ? "255 255 255" : "0 0 0"} / ${(hash(k, row, 9) * 0.07).toFixed(3)})`;
+        pen.fillRect(k * 32 - (row % 2) * 16, row * 16, 30, 14);
+      }
+    for (let k = 0; k < 26; k += 1)
+      spray(
+        pen,
+        hash(k, 1, 6) * wide,
+        hash(k, 2, 6) * high,
+        70 + hash(k, 3, 6) * 110,
+        `${paints[k % paints.length] ?? "#ff3d8b"}88`,
+      );
+    piece(pen, "WAGMI", 300, 130, 124, "#fff36b", "#ff3d8b");
+    // The sunset, in a rolled panel of its own.
+    const sky = pen.createLinearGradient(0, 14, 0, high - 14);
+    for (const [at, colour] of [
+      [0, "#3b1a78"],
+      [0.45, "#ff4f8a"],
+      [0.72, "#ffb347"],
+      [0.73, "#1b4f8f"],
+      [1, "#0c2a5a"],
+    ] as const)
+      sky.addColorStop(at, colour);
+    pen.save();
+    pen.beginPath();
+    pen.roundRect(620, 14, 420, high - 28, 18);
+    pen.clip();
+    pen.fillStyle = sky;
+    pen.fillRect(620, 14, 420, high - 28);
+    pen.fillStyle = "#ffe27a";
+    pen.beginPath();
+    pen.arc(830, 176, 58, Math.PI, 0);
+    pen.fill();
+    pen.fillStyle = "#ffe27aaa";
+    for (let k = 0; k < 6; k += 1)
+      pen.fillRect(830 - 56 + k * 7, 186 + k * 9, 112 - k * 14, 4);
+    palm(pen, 672, 244, 150);
+    palm(pen, 720, 244, 104);
+    palm(pen, 960, 244, 134);
+    pen.restore();
+    // The moon, cratered, with one eyebrow up.
+    spray(pen, 1_210, 128, 150, "#fff4c2");
+    const moon = pen.createRadialGradient(1_180, 96, 10, 1_210, 128, 96);
+    moon.addColorStop(0, "#fffbe6");
+    moon.addColorStop(1, "#d9c78a");
+    pen.fillStyle = moon;
+    pen.beginPath();
+    pen.arc(1_210, 128, 92, 0, Math.PI * 2);
+    pen.fill();
+    pen.fillStyle = "#b9a66c";
+    for (const [x, y, r] of [
+      [1_160, 90, 14],
+      [1_262, 168, 18],
+      [1_250, 74, 9],
+      [1_168, 182, 10],
+    ] as const) {
+      pen.beginPath();
+      pen.arc(x, y, r, 0, Math.PI * 2);
+      pen.fill();
     }
-    context.fillStyle = "#1b2440";
-    context.fillRect(512, 0, 256, 128);
-    context.fillStyle = "#f4f8ff";
-    context.beginPath();
-    context.arc(600, 64, 46, 0, Math.PI * 2);
-    context.fill();
-    context.fillStyle = "#1b2440";
-    context.fillRect(584, 50, 8, 8);
-    context.fillRect(610, 50, 8, 8);
-    context.fillRect(590, 80, 24, 5);
-    context.fillStyle = "#ffd166";
-    context.font = "bold 44px sans-serif";
-    context.fillText("WEN?", 700, 64);
-    context.fillStyle = "#2a2f45";
-    context.fillRect(768, 0, 256, 128);
-    const tags = ["GM", "HODL", "NGMI", "ZAP", "FROST"];
-    tags.forEach((tag, index) => {
-      context.fillStyle =
-        ["#ff3df2", "#5beac6", "#ffd166", "#ff8a5b", "#9fd8ff"][index] ??
-        "#ffffff";
-      context.font = `bold ${String(26 + index * 4)}px sans-serif`;
-      context.fillText(tag, 800 + hash(index, 2, 2) * 190, 24 + index * 22);
-    });
+    pen.strokeStyle = "#241433";
+    pen.lineWidth = 7;
+    pen.beginPath();
+    pen.arc(1_186, 122, 11, Math.PI, 0);
+    pen.moveTo(1_250, 122);
+    pen.arc(1_239, 122, 11, 0, Math.PI, true);
+    pen.moveTo(1_222, 96);
+    pen.lineTo(1_256, 88);
+    pen.moveTo(1_190, 160);
+    pen.quadraticCurveTo(1_214, 176, 1_238, 156);
+    pen.stroke();
+    piece(pen, "WEN?", 1_490, 134, 104, "#7dffe6", "#7a4dff");
+    ["GM", "HODL", "NGMI", "ZAP", "FROST", "NAKASATO", "SER"].forEach(
+      (tag, k) => {
+        pen.save();
+        pen.translate(1_720 + hash(k, 2, 2) * 250, 34 + k * 32);
+        pen.rotate((hash(k, 8, 1) - 0.5) * 0.4);
+        pen.fillStyle = paints[k % paints.length] ?? "#ffffff";
+        pen.font = face("Permanent Marker", 40 + hash(k, 4, 4) * 18);
+        pen.fillText(tag, 0, 0);
+        pen.restore();
+      },
+    );
   });
 }

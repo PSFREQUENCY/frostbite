@@ -1,23 +1,22 @@
 import type { Emblem, Metal } from "../page/emblems.ts";
+import { face, lettered, type FaceName } from "../view/signs/fonts.ts";
+import {
+  band,
+  frame,
+  medallion,
+  metals,
+  polished,
+  stock,
+  type Pen,
+} from "./foil.ts";
 import { boasts, cardWords, metalNames, playAt } from "../script/cards.ts";
 
-// A badge's share card, painted on a canvas of 1,000 by 1,400: the moment it was won as the camera saw it, the badge's medallion bursting
-// over the picture's corner, the fine print under the picture (`fine-print.ts`), then the badge's name, the hero's boast, how the day stood,
-// and the address to play at, large, on a button. The metal says how rare it is, in colour and in words.
+// A badge's share card, painted on a canvas of 1,000 by 1,400 (`foil.ts` is what it is made of): the badge's medallion as a crest at the
+// top, the moment it was won as the camera saw it, the fine print under that (`fine-print.ts`), then the badge's name in metal, the hero's
+// boast in their own hand, how the day stood, and the address to play at. The metal says how rare it is, in colour and in words.
 export const cardWide = 1_000;
 export const cardHigh = 1_400;
-export type Pen = CanvasRenderingContext2D;
-export const metals: Readonly<
-  Record<
-    Metal,
-    { readonly deep: string; readonly glow: string; readonly light: string }
-  >
-> = {
-  gold: { deep: "#5a3a06", glow: "#ffd166", light: "#fff1c2" },
-  ice: { deep: "#0d3550", glow: "#7fe8ff", light: "#e6fbff" },
-  iris: { deep: "#3a1458", glow: "#ff8bf0", light: "#ffe2fb" },
-  silver: { deep: "#2c3440", glow: "#d9e4f0", light: "#ffffff" },
-};
+export { metals, type Pen } from "./foil.ts";
 export interface CardFacts {
   readonly day: number;
   readonly emblem: Emblem;
@@ -33,25 +32,27 @@ export const boastOf = (title: string): string =>
     [...title].reduce((sum, letter) => sum + (letter.codePointAt(0) ?? 0), 0) %
       boasts.length
   ] ?? boasts[0];
-const sans = "system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
-const picture = { h: 710, w: 880, x: 60, y: 150 } as const;
+const plain = "system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+const picture = { h: 684, w: 872, x: 64, y: 176 } as const;
+const middle = cardWide / 2;
 
-// Text fitted by measuring, never at a size only hoped for: shrunk until it fits, then wrapped onto as many lines as are allowed.
+// Text fitted by measuring, never at a size only hoped for: shrunk until it fits, then wrapped onto as many lines as are allowed. Leaves
+// the pen in the size it settled on.
 function fitted(
   pen: Pen,
   text: string,
   room: number,
   size: number,
-  weight: number,
+  font: FaceName | null,
   lines: number,
-): readonly string[] {
-  for (let at = size; at >= 18; at -= 2) {
-    pen.font = `${String(weight)} ${String(at)}px ${sans}`;
+): { readonly rows: readonly string[]; readonly size: number } {
+  for (let at = size; at >= 16; at -= 2) {
+    pen.font = font === null ? `600 ${String(at)}px ${plain}` : face(font, at);
     const rows: string[] = [];
     let row = "";
     for (const word of text.split(" ")) {
       const tried = row === "" ? word : `${row} ${word}`;
-      if (pen.measureText(tried).width <= room) row = tried;
+      if (row === "" || pen.measureText(tried).width <= room) row = tried;
       else {
         rows.push(row);
         row = word;
@@ -62,82 +63,17 @@ function fitted(
       rows.length <= lines &&
       rows.every((each) => pen.measureText(each).width <= room)
     )
-      return rows;
+      return { rows, size: at };
   }
-  return [text];
+  return { rows: [text], size: 16 };
 }
 
-function medallion(
-  pen: Pen,
-  facts: CardFacts,
-  x: number,
-  y: number,
-  r: number,
-): void {
-  const metal = metals[facts.metal];
-  const disc = pen.createRadialGradient(x - r / 3, y - r / 3, r / 6, x, y, r);
-  disc.addColorStop(0, metal.light);
-  disc.addColorStop(0.55, metal.glow);
-  disc.addColorStop(1, metal.deep);
-  pen.save();
-  pen.shadowColor = metal.glow;
-  pen.shadowBlur = 40;
-  pen.fillStyle = disc;
-  pen.beginPath();
-  pen.arc(x, y, r, 0, Math.PI * 2);
-  pen.fill();
-  pen.restore();
-  pen.save();
-  pen.translate(x - r * 0.62, y - r * 0.62);
-  pen.scale((r * 1.24) / 100, (r * 1.24) / 100);
-  const path = new Path2D(facts.emblem.d);
-  pen.fillStyle = metal.deep;
-  pen.strokeStyle = metal.deep;
-  if (facts.emblem.stroke === true) {
-    pen.lineWidth = 8;
-    pen.lineCap = "round";
-    pen.lineJoin = "round";
-    pen.stroke(path);
-  } else pen.fill(path, "evenodd");
-  pen.restore();
-}
-
-export function paintCard(
-  canvas: HTMLCanvasElement,
-  facts: CardFacts,
-  photo: CanvasImageSource | null,
-): HTMLCanvasElement {
-  canvas.width = cardWide;
-  canvas.height = cardHigh;
-  const pen = canvas.getContext("2d");
-  if (pen === null) return canvas;
-  const metal = metals[facts.metal];
-  const ground = pen.createLinearGradient(0, 0, 0, cardHigh);
-  ground.addColorStop(0, "#120a2e");
-  ground.addColorStop(0.6, "#0a1430");
-  ground.addColorStop(1, metal.deep);
-  pen.fillStyle = ground;
-  pen.fillRect(0, 0, cardWide, cardHigh);
-  pen.strokeStyle = metal.glow;
-  pen.lineWidth = 10;
-  pen.strokeRect(18, 18, cardWide - 36, cardHigh - 36);
-  pen.fillStyle = metal.light;
-  pen.textBaseline = "alphabetic";
-  pen.font = `800 40px ${sans}`;
-  pen.textAlign = "left";
-  pen.fillText(cardWords.game, 60, 110);
-  pen.textAlign = "right";
-  pen.fillStyle = metal.glow;
-  pen.fillText(
-    `${metalNames[facts.metal]} · ${cardWords.town}`,
-    cardWide - 60,
-    110,
-  );
-  // The moment, cut to fill the picture, or the city's night when there is none.
+// The moment, cut to fill the picture (or the city's night when there is none), darkened at its edges and lit from above.
+function moment(pen: Pen, photo: CanvasImageSource | null): void {
   const { h, w, x, y } = picture;
   pen.save();
   pen.beginPath();
-  pen.rect(x, y, w, h);
+  pen.roundRect(x, y, w, h, 26);
   pen.clip();
   const night = pen.createLinearGradient(0, y, 0, y + h);
   night.addColorStop(0, "#2a1a6a");
@@ -149,61 +85,156 @@ export function paintCard(
     photo.width > 0 &&
     photo.height > 0
   ) {
-    const scale = Math.max(w / photo.width, h / photo.height);
+    const scale = Math.max(w / photo.width, h / photo.height) * 1.06;
     pen.drawImage(
       photo,
       x + (w - photo.width * scale) / 2,
-      y + (h - photo.height * scale) / 2,
+      y + (h - photo.height * scale) * 0.6,
       photo.width * scale,
       photo.height * scale,
     );
   }
+  const edge = pen.createRadialGradient(
+    middle,
+    y + h * 0.52,
+    h * 0.36,
+    middle,
+    y + h * 0.52,
+    w * 0.74,
+  );
+  edge.addColorStop(0, "rgb(8 4 30 / 0)");
+  edge.addColorStop(1, "rgb(8 4 30 / 0.82)");
+  pen.fillStyle = edge;
+  pen.fillRect(x, y, w, h);
+  const glint = pen.createLinearGradient(x, y, x + w * 0.7, y + h);
+  glint.addColorStop(0, "rgb(255 255 255 / 0.2)");
+  glint.addColorStop(0.28, "rgb(255 255 255 / 0.03)");
+  glint.addColorStop(0.29, "rgb(255 255 255 / 0)");
+  pen.fillStyle = glint;
+  pen.fillRect(x, y, w, h);
   pen.restore();
-  medallion(pen, facts, cardWide - 200, 300, 130);
-  const title = fitted(pen, facts.title, 880, 78, 900, 2);
+}
+
+function words(pen: Pen, facts: CardFacts): void {
+  const metal = metals[facts.metal];
+  pen.textBaseline = "alphabetic";
   pen.textAlign = "center";
-  pen.fillStyle = metal.light;
-  title.forEach((row, index) =>
-    pen.fillText(row, cardWide / 2, 1_020 + index * 80),
-  );
-  const line = fitted(
+  // Either side of the crest: the game, and the metal and the town.
+  for (const [text, at, colour] of [
+    [cardWords.game, 236, metal.light],
+    [`${metalNames[facts.metal]} · ${cardWords.town}`, 764, metal.glow],
+  ] as const) {
+    fitted(pen, text, 300, 34, "Bungee", 1);
+    pen.fillStyle = colour;
+    pen.fillText(text, at, 118);
+  }
+  const name = facts.title.toUpperCase();
+  const whole = fitted(pen, name, 850, 84, "Bungee", 1);
+  const title =
+    whole.size >= 58 ? whole : fitted(pen, name, 850, 62, "Bungee", 2);
+  const top = title.rows.length === 1 ? 1_016 : 978;
+  pen.lineJoin = "round";
+  title.rows.forEach((row, index) => {
+    const y = top + index * title.size * 1.02;
+    pen.lineWidth = 14;
+    pen.strokeStyle = "#0a0722";
+    pen.strokeText(row, middle, y + 4);
+    pen.fillStyle = polished(
+      pen,
+      facts.metal,
+      middle,
+      y - title.size,
+      middle + 90,
+      y + 10,
+    );
+    pen.fillText(row, middle, y);
+  });
+  const under = top + (title.rows.length - 1) * title.size * 1.02;
+  const boast = fitted(
     pen,
-    `“${boastOf(facts.title)}” ${facts.how}`,
-    860,
-    36,
-    500,
-    3,
+    `“${boastOf(facts.title)}”`,
+    820,
+    42,
+    "Permanent Marker",
+    1,
   );
-  pen.fillStyle = "#e9e4ff";
-  line.forEach((row, index) =>
-    pen.fillText(row, cardWide / 2, 1_020 + title.length * 80 + index * 44),
+  pen.fillStyle = "#ffffff";
+  boast.rows.forEach((row) => pen.fillText(row, middle, under + 62));
+  const how = fitted(pen, facts.how, 820, 28, null, 2);
+  pen.fillStyle = "#cfc8f2";
+  how.rows.forEach((row, index) =>
+    pen.fillText(row, middle, under + 106 + index * (how.size + 6)),
   );
+}
+
+function standing(pen: Pen, facts: CardFacts): void {
+  const metal = metals[facts.metal];
   const stats = [
     [cardWords.stats.hero, facts.hero],
     [cardWords.stats.day, String(facts.day)],
     [cardWords.stats.dun, String(facts.pocket)],
     [cardWords.stats.times, `×${String(facts.times)}`],
   ] as const;
+  const [wide, gap, y] = [206, 16, 1_188];
   stats.forEach(([name, value], index) => {
-    const at = 160 + index * 227;
+    const x = middle - (wide * 4 + gap * 3) / 2 + index * (wide + gap);
+    pen.fillStyle = "rgb(6 4 26 / 0.72)";
+    pen.beginPath();
+    pen.roundRect(x, y, wide, 92, 18);
+    pen.fill();
+    pen.strokeStyle = metal.glow;
+    pen.lineWidth = 2;
+    pen.stroke();
     pen.fillStyle = metal.glow;
-    pen.font = `700 22px ${sans}`;
-    pen.fillText(name.toUpperCase(), at, 1_250);
+    pen.font = `700 19px ${plain}`;
+    pen.fillText(name.toUpperCase(), x + wide / 2, y + 30);
+    fitted(pen, value, wide - 24, 36, "Bungee", 1);
     pen.fillStyle = metal.light;
-    pen.font = `800 34px ${sans}`;
-    pen.fillText(value, at, 1_290);
+    pen.fillText(value, x + wide / 2, y + 73);
   });
-  pen.fillStyle = metal.glow;
+  pen.fillStyle = polished(pen, facts.metal, 120, 1_296, 880, 1_350);
   pen.beginPath();
-  pen.roundRect(150, 1_312, 700, 62, 31);
+  pen.roundRect(120, 1_296, 760, 52, 26);
   pen.fill();
-  pen.fillStyle = metal.deep;
-  pen.font = `800 26px ${sans}`;
+  pen.fillStyle = "rgb(255 255 255 / 0.45)";
+  pen.beginPath();
+  pen.roundRect(120, 1_296, 760, 52, 26);
+  pen.fill();
+  pen.fillStyle = "#150a2e";
+  pen.font = `800 25px ${plain}`;
   pen.fillText(
     `${cardWords.play} ${playAt.replace("https://", "")}`,
-    cardWide / 2,
-    1_353,
-    660,
+    middle,
+    1_331,
+    720,
   );
+}
+
+export function paintCard(
+  canvas: HTMLCanvasElement,
+  facts: CardFacts,
+  photo: CanvasImageSource | null,
+): HTMLCanvasElement {
+  canvas.width = cardWide;
+  canvas.height = cardHigh;
+  const pen = canvas.getContext("2d");
+  if (pen === null) return canvas;
+  // Painted again if the faces it is lettered in come later than it does.
+  lettered(() => {
+    pen.save();
+    pen.clearRect(0, 0, cardWide, cardHigh);
+    pen.beginPath();
+    pen.roundRect(4, 4, cardWide - 8, cardHigh - 8, 58);
+    pen.clip();
+    stock(pen, facts.metal, cardWide, cardHigh);
+    moment(pen, photo);
+    const { h, w, x, y } = picture;
+    band(pen, facts.metal, [x - 5, y - 5, w + 10, h + 10], 12, 30);
+    frame(pen, facts.metal, cardWide, cardHigh);
+    words(pen, facts);
+    standing(pen, facts);
+    medallion(pen, facts.metal, facts.emblem, [middle, 142], 104);
+    pen.restore();
+  });
   return canvas;
 }

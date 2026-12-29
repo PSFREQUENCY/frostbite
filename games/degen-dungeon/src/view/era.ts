@@ -23,7 +23,7 @@ import { eraOf, stormEra } from "../rules/calendar.ts";
 import { box, hash } from "./hash.ts";
 import { buildSkyDome } from "./sky-dome.ts";
 
-// The light of each era of the story: a cold dawn for the riot morning, a hot neon dusk for the mania, grey snow for the winter, a clean bright
+// The light of each era of the story: a clear cold morning for the riot, a pink haze for the mania, grey snow for the winter, a clean bright
 // Launch Day, and Moon Night under a huge moon; SHA Beach gets the first sunrise of the game. Snow falls round the camera in the winter.
 interface Mood {
   readonly fog: number;
@@ -33,11 +33,11 @@ interface Mood {
   readonly sky: string;
 }
 const moods: readonly Mood[] = [
-  { fog: 420, ground: "#3a4466", key: "#ffc6a8", power: 1.6, sky: "#3b4a7a" },
-  { fog: 460, ground: "#3b2f52", key: "#ff9ecf", power: 1.5, sky: "#2a1648" },
+  { fog: 900, ground: "#8a8578", key: "#ffe0c2", power: 1.9, sky: "#a9c4e2" },
+  { fog: 800, ground: "#8a7484", key: "#ffc9a8", power: 1.8, sky: "#d9a3b4" },
   { fog: 260, ground: "#c9d7e3", key: "#e8f6ff", power: 1.1, sky: "#9aaec4" },
-  { fog: 520, ground: "#4a5468", key: "#ffffff", power: 2.0, sky: "#7fc4ff" },
-  { fog: 480, ground: "#262d45", key: "#c9d7ff", power: 1.2, sky: "#070a1a" },
+  { fog: 1_000, ground: "#8a8a80", key: "#fff6e6", power: 2.1, sky: "#9fd0f5" },
+  { fog: 700, ground: "#262d45", key: "#c9d7ff", power: 1.2, sky: "#070a1a" },
 ];
 const sunrise: Mood = {
   fog: 500,
@@ -63,6 +63,9 @@ export interface Light {
   ): void;
   readonly root: Group;
 }
+// How far round the hero shadows are cast (metres), and how fine they are.
+const shadowReach = 30;
+const shadowSize = 2_048;
 const nightSky = new Color("#0b1030");
 const moonlight = new Color("#9fb8ff");
 
@@ -74,6 +77,20 @@ export function buildLight(): Light {
   const sun = new DirectionalLight("#ffffff", 2.4);
   sun.position.set(120, 220, 260);
   sun.target.position.set(180, 0, 180);
+  // Its shadows fall over the street round the hero, and nowhere else.
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(shadowSize, shadowSize);
+  sun.shadow.bias = -0.0004;
+  sun.shadow.normalBias = 0.03;
+  sun.shadow.radius = 3;
+  Object.assign(sun.shadow.camera, {
+    bottom: -shadowReach,
+    far: 260,
+    left: -shadowReach,
+    near: 1,
+    right: shadowReach,
+    top: shadowReach,
+  });
   const flakes = new InstancedMesh(
     new PlaneGeometry(0.15, 0.15),
     new MeshBasicMaterial({ color: "#ffffff" }),
@@ -147,7 +164,7 @@ export function buildLight(): Light {
       if (key !== shown) {
         shown = key;
         mood = beach ? sunrise : (moods[eraOf(day) - 1] ?? moods[0] ?? sunrise);
-        scene.fog = new Fog(mood.sky, 40, mood.fog);
+        scene.fog = new Fog(mood.sky, mood.fog / 9, mood.fog);
         hemisphere.groundColor.set(mood.ground);
         const ground = scene.getObjectByName("ground");
         if (
@@ -164,24 +181,30 @@ export function buildLight(): Light {
       scene.background = sky;
       if (scene.fog instanceof Fog) {
         scene.fog.color.copy(sky);
-        scene.fog.near = space ? 600 : 40;
+        scene.fog.near = space ? 600 : mood.fog / 9;
         scene.fog.far = space ? 4_000 : mood.fog;
       }
       hemisphere.color.copy(sky);
-      hemisphere.intensity = 2.5 - night * 1.7;
-      ambient.intensity = 0.95 - night * 0.55;
+      hemisphere.intensity = 1.35 - night * 0.55;
+      ambient.intensity = 0.4 - night * 0.05;
       // The sun from east to west through the day; the moon after dark.
-      const arc = night > 0.5 ? 0.2 + night * 0.4 : 0.12 + along * 0.8;
+      const arc = night > 0.5 ? 0.2 + night * 0.4 : 0.22 + along * 0.6;
       const [dx, dy, dz] = [
         Math.cos(arc * Math.PI),
         Math.sin(arc * Math.PI),
         0.35,
       ];
-      sun.position.set(180 + dx * 300, 40 + dy * 260, 180 + dz * 300);
+      // Kept to whole steps of its shadows' own grain, so their edges do not swim as the hero walks.
+      const grain = (shadowReach * 2 * 8) / shadowSize;
+      const [tx, tz] = [
+        Math.round(x / grain) * grain,
+        Math.round(z / grain) * grain,
+      ];
+      sun.target.position.set(tx, 0, tz);
+      sun.position.set(tx + dx * 130, Math.max(0.35, dy) * 130, tz + dz * 130);
       sun.color.set(mood.key).lerp(moonlight, night);
       dome.set(sky, sun.color, sunWay.set(dx, dy, dz), x, z, night);
-      sun.intensity =
-        mood.power * 1.5 * (1 - night * 0.75) * (0.55 + dy * 0.45);
+      sun.intensity = mood.power * 1.7 * (1 - night * 0.8) * (0.6 + dy * 0.4);
       sunDisc.visible = night < 0.5;
       moonDisc.visible = night >= 0.5;
       (night < 0.5 ? sunDisc : moonDisc).position.set(

@@ -12,6 +12,7 @@ import { adorStores, type AdorStore } from "../rules/ador-stores.ts";
 import { storeyHeight } from "./haus-floors.ts";
 import { sectorPoint, sectorTurn } from "./mall-points.ts";
 import { tint } from "./venue-kits.ts";
+import { softBox } from "./kit/matte.ts";
 
 // Inside each of ADOR's stores (`rules/ador-stores.ts`), where the rules put them: a rug in the store's colour, two displays either side
 // of the aisle, the counter across the back (with low cabinets out to the glass), and a tall shelf against the hall's wall, all of it
@@ -46,15 +47,15 @@ export function furnishStores(
   const shapes: Readonly<
     Record<Stock, () => BoxGeometry | CylinderGeometry | SphereGeometry>
   > = {
-    ball: () => new SphereGeometry(0.13, 10, 8),
-    book: () => new BoxGeometry(0.06, 0.3, 0.22),
-    bottle: () => new CylinderGeometry(0.06, 0.08, 0.26, 8),
-    box: () => new BoxGeometry(0.34, 0.14, 0.2),
+    ball: () => new SphereGeometry(0.13, 20, 14),
+    book: () => softBox(0.06, 0.3, 0.22),
+    bottle: () => new CylinderGeometry(0.06, 0.08, 0.26, 16),
+    box: () => softBox(0.34, 0.14, 0.2),
     disc: () => new CylinderGeometry(0.16, 0.16, 0.03, 16),
     // Four sides and two halves: a diamond.
-    gem: () => new SphereGeometry(0.11, 4, 2),
-    rack: () => new BoxGeometry(0.42, 0.62, 0.08),
-    screen: () => new BoxGeometry(0.36, 0.24, 0.03),
+    gem: () => new SphereGeometry(0.11, 20, 14),
+    rack: () => softBox(0.42, 0.62, 0.08),
+    screen: () => softBox(0.36, 0.24, 0.03),
   };
   const add = (
     store: AdorStore,
@@ -82,14 +83,14 @@ export function furnishStores(
         glows,
       );
     // The rug, then the two displays either side of the aisle, stocked on top.
-    add(store, new BoxGeometry(6.4, 0.02, 3.2), solid(accent), 12.1, 0, 0.012);
+    add(store, softBox(6.4, 0.02, 3.2), solid(accent), 12.1, 0, 0.012);
     const [near, far] = [metre(displays.from), metre(displays.to)];
     const [inner, outer] = [metre(displays.inner), metre(displays.outer)];
     for (const sign of [-1, 1]) {
       const middle = (inner + outer) / 2;
       add(
         store,
-        new BoxGeometry(outer - inner, 0.9, far - near),
+        softBox(outer - inner, 0.9, far - near),
         solid("#f4f1ea"),
         (near + far) / 2,
         sign * middle,
@@ -107,26 +108,19 @@ export function furnishStores(
     }
     // The counter across the back, its top lit in the store's colour, with low cabinets either side out to the glass.
     const line = metre(counterLine) + 0.4;
-    add(store, new BoxGeometry(5, 1.05, 0.8), solid("#f4f1ea"), line, 0, 0.52);
-    add(
-      store,
-      new BoxGeometry(5.02, 0.06, 0.82),
-      solid(accent, true),
-      line,
-      0,
-      1.07,
-    );
+    add(store, softBox(5, 1.05, 0.8), solid("#f4f1ea"), line, 0, 0.52);
+    add(store, softBox(5.02, 0.06, 0.82), solid(accent, true), line, 0, 1.07);
     for (const sign of [-1, 1])
       add(
         store,
-        new BoxGeometry(3.6, 1.1, 0.6),
+        softBox(3.6, 1.1, 0.6),
         solid("#d9d2c4"),
         line,
         sign * 4.4,
         0.55,
       );
     // The shelf against the hall's wall: three rows stocked, the top one glowing.
-    add(store, new BoxGeometry(10, 3.2, 0.5), solid("#2a2f45"), 16.8, 0, 1.6);
+    add(store, softBox(10, 3.2, 0.5), solid("#2a2f45"), 16.8, 0, 1.6);
     for (let row = 0; row < 3; row += 1)
       for (let k = 0; k < 9; k += 1)
         add(store, make(), good(k + row), 16.45, -4 + k, 0.7 + row * 0.95);
@@ -134,7 +128,7 @@ export function furnishStores(
     if (store.id === "omi")
       add(
         store,
-        new BoxGeometry(5.04, 0.1, 0.84),
+        softBox(5.04, 0.1, 0.84),
         solid("#5beac6", true),
         line,
         0,
@@ -144,7 +138,7 @@ export function furnishStores(
       for (const sign of [-1, 1])
         add(
           store,
-          new BoxGeometry(2, 0.05, 0.05),
+          softBox(2, 0.05, 0.05),
           solid("#c9d2e3"),
           (near + far) / 2,
           sign * ((inner + outer) / 2),

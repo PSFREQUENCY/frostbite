@@ -1,26 +1,26 @@
 import {
-  BoxGeometry,
   ConeGeometry,
   DoubleSide,
   Group,
-  InstancedMesh,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
-  MeshToonMaterial,
+  MeshStandardMaterial,
+  PlaneGeometry,
+  ShaderMaterial,
   SphereGeometry,
-  Vector3,
 } from "three";
 
 import { concertSites, showTick, stage } from "../rules/concert.ts";
 import type { DayState } from "../rules/types.ts";
 import { buildLooked, type Actor } from "./actor.ts";
 import { doingOf, gather, type Gathered } from "./crowd-people.ts";
-import { painted } from "./boards.ts";
+import { painted } from "./signs/neon-board.ts";
 import { metres } from "./city.ts";
 import { bandLooks, luxLook } from "./looks.ts";
-import { toonSteps } from "./textures.ts";
 import { buildZuri } from "./zuri.ts";
+import { many, one, type Placed } from "./kit/kit.ts";
+import { matte, softBox } from "./kit/matte.ts";
 
 // The Floe Amphitheater (`rules/concert.ts`) on the Old Floe's north-east lawn: a stage facing south with a glowing screen, a lighting
 // truss and speaker stacks, a bowl of benches in rings, and on the middle street a stadium gate with turnstiles, guards and a row of walk-
@@ -37,10 +37,7 @@ const showSeconds = 30;
 const [sx, sz] = [metres(stage.x), metres(stage.z)];
 // The front edge of the stage, which the bowl's rings face.
 const front = sz + 4.5;
-const toon = (color: string): MeshToonMaterial =>
-  new MeshToonMaterial({ color, gradientMap: toonSteps });
-const glow = (color: string): MeshBasicMaterial =>
-  new MeshBasicMaterial({ color });
+const toon = (color: string): MeshStandardMaterial => matte({ color });
 
 // How many fans are drawn at most, and what they wear.
 const fanCount = 96;
@@ -53,32 +50,39 @@ const shirts = [
   "#c9b6ff",
 ] as const;
 
+// The show's own picture: rings and bars of light that beat with the song.
+const stageLight = (): ShaderMaterial =>
+  new ShaderMaterial({
+    fragmentShader: `
+varying vec2 vUv; uniform float uTime; uniform float uLive;
+void main() {
+  vec2 p = (vUv - 0.5) * vec2(2.6, 1.0);
+  float beat = 0.5 + 0.5 * sin(uTime * 8.4);
+  float r = length(p);
+  float rings = smoothstep(0.42, 0.5, abs(fract(r * 3.4 - uTime * 0.55) - 0.5) + 0.06 * beat);
+  float bar = step(vUv.y, 0.16 + 0.5 * abs(sin(floor(vUv.x * 34.0) * 1.7 + uTime * 5.0)) * (0.4 + 0.6 * beat) * smoothstep(0.05, 0.4, abs(vUv.x - 0.5)));
+  vec3 a = 0.5 + 0.5 * cos(uTime * 0.5 + r * 3.0 + vec3(0.0, 2.1, 4.2));
+  vec3 b = mix(vec3(1.0, 0.25, 0.6), vec3(0.2, 0.95, 0.85), vUv.x);
+  vec3 light = a * rings * 0.75 + b * bar * step(0.35, fract(vUv.x * 34.0)) * 0.9 + a * exp(-r * 7.0) * (0.6 + beat);
+  vec2 dot_ = fract(vUv * vec2(260.0, 100.0)) - 0.5;
+  light *= 0.72 + 0.5 * smoothstep(0.5, 0.15, length(dot_));
+  gl_FragColor = vec4(light * uLive * 1.25 + 0.012, 1.0);
+}`,
+    uniforms: { uLive: { value: 0.4 }, uTime: { value: 0 } },
+    vertexShader:
+      "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+  });
+
 export function buildConcert(): Concert {
   const root = new Group();
   root.name = "concert";
-  const unit = new BoxGeometry(1, 1, 1);
-  const box = (
-    [x, y, z]: readonly [number, number, number],
-    [w, h, d]: readonly [number, number, number],
-    material: MeshToonMaterial | MeshBasicMaterial,
-    parent: Group = root,
-  ): Mesh => {
-    const mesh = new Mesh(unit, material);
-    mesh.scale.set(w, h, d);
-    mesh.position.set(x, y, z);
-    parent.add(mesh);
-    return mesh;
-  };
-  // The stage, its lit edge, the screen behind, the truss over it and a speaker stack each side.
-  box([sx, 0.6, sz], [16, 1.2, 9], toon("#2a2f45"));
-  box([sx, 1.22, front], [16, 0.06, 0.2], glow("#ff6fb5"));
-  const screen = box([sx, 4.8, sz - 4.3], [18, 7, 0.4], glow("#5beac6"));
+  // The stage under its truss, modelled (`kit/`), and the wall of light behind the band.
+  const rig = one("bigstage");
+  rig.position.set(sx, 0, sz);
+  const screen = new Mesh(new PlaneGeometry(17.8, 6.8), stageLight());
   screen.name = "concert-screen";
-  for (const side of [-1, 1]) {
-    box([sx + side * 9, 5, sz - 3.5], [0.5, 10, 0.5], toon("#c7d2e0"));
-    box([sx + side * 7.2, 2.8, front - 0.8], [1.6, 3.2, 1.4], toon("#11131c"));
-  }
-  box([sx, 10, sz - 3.5], [18.5, 0.5, 0.5], toon("#c7d2e0"));
+  screen.position.set(sx, 4.9, sz - 4.13);
+  root.add(rig, screen);
   // The beams of light from the truss, swept while the show is on.
   const beams = [-6, -2, 2, 6].map((offset) => {
     const beam = new Mesh(
@@ -108,14 +112,17 @@ export function buildConcert(): Concert {
         -a,
       ]);
   }
-  const seats = new InstancedMesh(unit, toon("#b9a27f"), benches.length);
-  const matrix = new Matrix4();
-  benches.forEach(([x, y, z, turn], index) => {
-    matrix.makeRotationY(turn).scale(new Vector3(1.5, 0.4, 0.7));
-    matrix.setPosition(x, y, z);
-    seats.setMatrixAt(index, matrix);
-  });
-  root.add(seats);
+  root.add(
+    many(
+      "pew",
+      benches.map(([x, y, z, turn]): Placed => [
+        new Matrix4().makeRotationY(turn + Math.PI).setPosition(x, y - 0.2, z),
+        "#ffffff",
+      ]),
+      false,
+      110,
+    ),
+  );
   // The crowd on the benches, front rows first: real people made coarse for a crowd (`crowd-people.ts`), made the first time the show
   // is on.
   const fans = new Group();
@@ -134,11 +141,14 @@ export function buildConcert(): Concert {
   ].forEach(([x = 0, z = 0], index) => {
     band[index]?.root.position.set(x, 1.2, z);
   });
-  box([sx, 1.7, sz - 1.2], [1.6, 0.9, 1.2], toon("#c0392b"));
-  box([sx + 5, 2, sz - 1.2], [1.8, 0.2, 0.6], toon("#11131c"));
+  const kitDrums = one("drums");
+  kitDrums.position.set(sx, 1.2, sz - 1.3);
+  const keyboard = one("keys");
+  keyboard.position.set(sx + 5, 1.2, sz - 1.4);
+  root.add(kitDrums, keyboard);
   const lux = buildLooked(luxLook, "lux");
   for (const side of [-1, 1]) {
-    const bun = new Mesh(new SphereGeometry(0.11, 10, 8), toon("#111111"));
+    const bun = new Mesh(new SphereGeometry(0.11, 20, 14), toon("#111111"));
     bun.position.set(side * 0.13, luxLook.height * 0.98, -0.02);
     lux.root.add(bun);
   }
@@ -150,35 +160,34 @@ export function buildConcert(): Concert {
   const gate = concertSites.find(({ id }) => id === "concert-gate");
   const [gx, gz] = [metres(gate?.x ?? 0), metres(gate?.z ?? 0) - 3.4];
   const sign = new Mesh(
-    new BoxGeometry(7, 1.2, 0.2),
-    painted("FLOE AMPHITHEATER", "#ff6fb5"),
+    softBox(7, 1.2, 0.2),
+    painted("FLOE AMPHITHEATER", "#ff6fb5", 5.8),
   );
   sign.position.set(gx, 4.2, gz);
   root.add(sign);
-  for (const side of [-1, 1])
-    box([gx + side * 3.6, 2.1, gz], [0.4, 4.2, 0.4], toon("#c7d2e0"));
-  for (let lane = 0; lane < 4; lane += 1) {
-    const x = gx - 2.4 + lane * 1.6;
-    for (const side of [-1, 1])
-      box([x + side * 0.45, 1.05, gz + 0.6], [0.12, 2.1, 0.5], toon("#9aa5b5"));
-    box([x, 2.15, gz + 0.6], [1.02, 0.14, 0.5], toon("#9aa5b5"));
-    box(
-      [x, 1.9, gz + 0.86],
-      [0.3, 0.1, 0.02],
-      glow(lane % 2 === 0 ? "#3fae6b" : "#ff5d5d"),
-    );
-  }
-  // Fresh posters for the show on boards along the pavement, where the flyer crew works.
+  const posts = one("gateposts");
+  posts.position.set(gx, 0, gz);
+  root.add(
+    posts,
+    many(
+      "detector",
+      [0, 1, 2, 3].map((lane): Placed => [
+        new Matrix4().makeTranslation(gx - 2.4 + lane * 1.6, 0, gz + 0.6),
+        "#ffffff",
+      ]),
+    ),
+  );
+  // Fresh posters for the show in lit frames along the pavement, where the flyer crew works.
   const flyers = concertSites.find(({ id }) => id === "flyers");
-  const poster = painted("LUX LIVE TONIGHT", "#ffd166");
+  const poster = painted("LUX LIVE TONIGHT", "#ffd166", 0.68);
   for (let k = 0; k < 3; k += 1) {
     const x = metres(flyers?.x ?? 0) - 3 + k * 3;
-    const z = metres(flyers?.z ?? 0) - 4.6;
-    const sheet = new Mesh(new BoxGeometry(2, 1.4, 0.06), poster);
-    sheet.position.set(x, 2.2, z);
-    root.add(sheet);
-    for (const side of [-1, 1])
-      box([x + side * 0.9, 0.9, z - 0.05], [0.08, 1.8, 0.08], toon("#3a3346"));
+    const z = metres(flyers?.z ?? 0) - 5;
+    const stand = one("posterframe");
+    stand.position.set(x, 0, z);
+    const sheet = new Mesh(new PlaneGeometry(1.16, 1.7), poster);
+    sheet.position.set(x, 1.36, z + 0.09);
+    root.add(stand, sheet);
   }
   // Miss Mirinda on The Long Game's floor.
   const partner = concertSites.find(({ id }) => id === "partner");
@@ -246,9 +255,9 @@ export function buildConcert(): Concert {
             Math.sin(seconds * (live ? 1.6 : 0.5) + index) * 0.5;
           beam.rotation.x = 0.35 + Math.cos(seconds * 1.1 + index) * 0.2;
         });
-        const hue = (seconds * 0.08) % 1;
-        if (screen.material instanceof MeshBasicMaterial)
-          screen.material.color.setHSL(hue, 0.7, live ? 0.55 : 0.35);
+        const { uniforms } = screen.material;
+        if (uniforms.uTime !== undefined) uniforms.uTime.value = seconds;
+        if (uniforms.uLive !== undefined) uniforms.uLive.value = live ? 1 : 0.4;
       }
       // She dances at the studio on any day, seen only near.
       mirinda.root.visible =

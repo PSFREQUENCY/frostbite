@@ -5,8 +5,7 @@ import { hump, smooth } from "./springs.ts";
 // What each hero does with its body: one short function for each thing, adding its own turns to the figure in proportion to how much of it
 // is wanted (`k`, 0 to 1), so that one runs into the next and nothing ever snaps. Up is y, ahead is z; a turn about the side of a thing that
 // stands up is a nod, and of a thing that hangs a swing back.
-export type Pose =
-  "aim" | "duck" | "hop" | "hover" | "hurt" | "lose" | "pose" | "roll" | "win";
+export type Pose = "duck" | "hop" | "hover" | "win";
 
 export interface Doing {
   readonly figure: Figure;
@@ -62,47 +61,6 @@ const hover: Player = ({ character, figure, since, time }, k) => {
     figure.turn("neck", (-0.2 + 0.1 * Math.sin(since * 9)) * k);
 };
 
-const hurt: Player = ({ figure, since, time }, k) => {
-  const shake = Math.sin(time * 34) * Math.exp(-since * 5);
-  figure.turn("body", -0.5 * k, 0, shake * 0.3 * k);
-  figure.turn("head", -0.35 * k, shake * 0.6 * k);
-  figure.both("arm", -1.1 * k, 0, 1.1 * k);
-  figure.both("ear", -0.7 * k);
-  figure.turn("jaw", 0.35 * k);
-  wings(figure, 0.8 * k, 0);
-};
-
-// Tucked into a ball; the whole hero is spun over by whoever asked for the roll.
-const roll: Player = ({ character, figure }, k) => {
-  figure.turn("body", 0.7 * k);
-  figure.stretch("body", 1 + 0.06 * k, 1 - 0.1 * k);
-  figure.turn("head", 0.55 * k);
-  figure.both("arm", -1.2 * k, 0, 0.15 * k);
-  figure.both("fore", -1.2 * k);
-  figure.both("ear", -0.8 * k);
-  wings(figure, -0.9 * k, 0.8 * k);
-  if (character.quad) figure.turn("neck", 0.7 * k);
-};
-
-const aim: Player = ({ character, figure, since }, k) => {
-  const kick = Math.exp(-since * 9);
-  if (character.quad) {
-    figure.turn("neck", (0.35 - 0.6 * kick) * k);
-    return;
-  }
-  if (figure.has("jaw")) {
-    // Out of its mouth: a breath in, and the head thrown forward.
-    figure.turn("jaw", 0.75 * k);
-    figure.turn("head", (0.2 - 0.5 * kick) * k);
-    figure.turn("body", (0.15 - 0.3 * kick) * k);
-    return;
-  }
-  figure.turn("body", 0, -0.35 * k);
-  figure.turn("head", 0, 0.35 * k);
-  figure.turn("arm.R", (-1.5 - 0.5 * kick) * k, 0, -0.25 * k);
-  figure.turn("fore.R", 0.2 * k);
-};
-
 const win: Player = ({ character, figure, since }, k) => {
   const jump = Math.abs(Math.sin(since * 6.2));
   const side = Math.sin(since * 6.2);
@@ -119,43 +77,9 @@ const win: Player = ({ character, figure, since }, k) => {
   }
 };
 
-const lose: Player = ({ character, figure, since }, k) => {
-  const down = smooth(since / 0.9);
-  const no = Math.sin(since * 3.4) * 0.22 * smooth((since - 1.2) / 0.5);
-  figure.shift("root", 0, -0.09 * down * k, 0);
-  figure.turn("body", 0.4 * down * k);
-  figure.turn("head", 0.35 * down * k, no * k);
-  figure.both("arm", 0.1 * k, 0, -0.05 * k);
-  figure.both("ear", 0.4 * down * k, 0, -1.1 * down * k);
-  wings(figure, -0.8 * down * k, 0.5 * down * k);
-  if (character.quad) figure.turn("neck", 0.55 * down * k);
-};
-
-// The stance of somebody being looked at: a proud chest, a turn to the side, a wave.
-const pose: Player = ({ character, figure, since }, k) => {
-  const wave = hump(since % 5.5, 0.5, 2.1);
-  figure.turn("body", -0.06 * k, 0.12 * Math.sin(since * 0.9) * k);
-  figure.turn("head", -0.05 * k, 0, 0.12 * wave * k);
-  figure.turn(
-    "arm.R",
-    -2.5 * wave * k,
-    0,
-    (-0.5 - 0.35 * Math.sin(since * 11)) * wave * k,
-  );
-  figure.turn("fore.R", -0.4 * wave * k);
-  figure.turn("arm.L", 0, 0, 0.35 * k);
-  wings(figure, (0.2 + 0.35 * Math.sin(since * 7) * wave) * k, 0);
-  if (character.quad) figure.turn("neck", (-0.12 - 0.3 * wave) * k);
-};
-
 export const poses: Readonly<Record<Pose, Player>> = {
-  aim,
   duck,
   hop,
   hover,
-  hurt,
-  lose,
-  pose,
-  roll,
   win,
 };

@@ -87,7 +87,7 @@ export function buildParade(): Parade {
     flakes,
   );
   const fireworks = new InstancedMesh(
-    new SphereGeometry(0.45, 6, 4),
+    new SphereGeometry(0.45, 20, 14),
     new MeshBasicMaterial(),
     sparks,
   );

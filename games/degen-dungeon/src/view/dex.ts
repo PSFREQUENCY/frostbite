@@ -1,5 +1,4 @@
 import {
-  BoxGeometry,
   CylinderGeometry,
   ExtrudeGeometry,
   Group,
@@ -9,30 +8,17 @@ import {
   TorusGeometry,
 } from "three";
 
-import { venues } from "../rules/venues.ts";
-import { painted } from "./boards.ts";
+import { painted } from "./signs/neon-board.ts";
+import { dexLot as lot, podium, rise, stairs, tread } from "./podium.ts";
+import { softBox } from "./kit/matte.ts";
 
 // The Global DEX (`rules/venues.ts`, where it is "bank"): the island's temple of money, built like a fortress. Its round gold-domed hall
 // stands on a granite podium a metre high, fronted by a portico of eight tall columns under a pediment and the name in gold, with a
 // vault door the size of a truck standing open in the doorway; broad steps run down to the street, where the riot packs in on the
-// first morning and Frost speaks from the steps. `podiumAt` is the ground the steps and the podium make (metres), for everyone who
-// walks there.
-const dex = venues.find(({ kind }) => kind === "bank");
-const lot = dex?.lot ?? { x0: 12_800, x1: 17_000, z0: 19_000, z1: 23_200 };
+// first morning and Frost speaks from the steps. `podium.ts` is the ground they make.
 const front = lot.z0 / 100;
 const [west, east] = [lot.x0 / 100, lot.x1 / 100];
 const mid = (west + east) / 2;
-export const podium = 1;
-const rise = 0.25;
-const stairs = { x0: west + 5, x1: east - 5, z0: front - 4 };
-
-// The ground on the Global DEX's steps and podium (metres above the street), or null off them.
-export function podiumAt(x: number, z: number): number | null {
-  if (x >= west && x <= east && z >= front && z <= lot.z1 / 100) return podium;
-  if (x < stairs.x0 || x > stairs.x1 || z < stairs.z0 || z >= front)
-    return null;
-  return Math.min(podium, rise * (Math.floor(z - stairs.z0) + 1));
-}
 
 export function buildDex(): Group {
   const root = new Group();
@@ -58,7 +44,7 @@ export function buildDex(): Group {
     z1: number,
     material: MeshStandardMaterial,
   ): Mesh => {
-    const mesh = new Mesh(new BoxGeometry(x1 - x0, y1 - y0, z1 - z0), material);
+    const mesh = new Mesh(softBox(x1 - x0, y1 - y0, z1 - z0), material);
     mesh.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
@@ -72,7 +58,7 @@ export function buildDex(): Group {
       stairs.x1,
       0,
       rise * step,
-      stairs.z0 + step - 1,
+      stairs.z0 + (step - 1) * tread,
       front,
       step % 2 === 0 ? granite : dark,
     );
@@ -107,7 +93,7 @@ export function buildDex(): Group {
   );
   beam.name = "dex-entablature";
   const name = new Mesh(
-    new BoxGeometry(18, 1.6, 0.1),
+    softBox(18, 1.6, 0.1),
     painted("GLOBAL DEX", "#ffd166"),
   );
   name.position.set(mid, top + 1.1, front - 0.3);
@@ -137,7 +123,7 @@ export function buildDex(): Group {
   wheel.position.z = -0.5;
   vault.add(disc, wheel);
   for (const turn of [0, Math.PI / 3, (2 * Math.PI) / 3]) {
-    const spoke = new Mesh(new BoxGeometry(3, 0.2, 0.2), dark);
+    const spoke = new Mesh(softBox(3, 0.2, 0.2), dark);
     spoke.rotation.z = turn;
     spoke.position.z = -0.5;
     vault.add(spoke);

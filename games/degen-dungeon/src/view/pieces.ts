@@ -1,10 +1,8 @@
 import {
-  BoxGeometry,
   CylinderGeometry,
   Group,
   Mesh,
   MeshBasicMaterial,
-  MeshToonMaterial,
   SphereGeometry,
   TorusGeometry,
   type BufferGeometry,
@@ -12,7 +10,7 @@ import {
 } from "three";
 
 import type { Spot } from "../rules/places.ts";
-import { toonSteps } from "./textures.ts";
+import { matte, softBox } from "./kit/matte.ts";
 
 // The things at the island's places, each a few simple shapes (`things.ts` sets them out, at the kerb facing the street): S's letters in
 // mailboxes, scraps of paper, words scratched in a pillar of ice, a sack of loot, the courier desks' parcels, the drop boxes, the Faucet's tap, the hideout's
@@ -156,9 +154,9 @@ export const piecesById: Readonly<Record<string, readonly Piece[]>> = {
   ],
 };
 const geometries: Readonly<Record<Shape, BufferGeometry>> = {
-  ball: new SphereGeometry(1, 12, 8),
-  box: new BoxGeometry(1, 1, 1),
-  post: new CylinderGeometry(1, 1, 1, 12),
+  ball: new SphereGeometry(1, 20, 14),
+  box: softBox(1, 1, 1),
+  post: new CylinderGeometry(1, 1, 1, 16),
   ring: new TorusGeometry(1, 0.22, 8, 20),
 };
 const materials = new Map<string, Material>();
@@ -168,7 +166,7 @@ const material = (colour: string, glow: boolean): Material => {
   if (known !== undefined) return known;
   const made = glow
     ? new MeshBasicMaterial({ color: colour })
-    : new MeshToonMaterial({ color: colour, gradientMap: toonSteps });
+    : matte({ color: colour });
   materials.set(key, made);
   return made;
 };

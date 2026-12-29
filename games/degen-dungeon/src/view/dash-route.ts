@@ -1,11 +1,4 @@
-import {
-  BoxGeometry,
-  Color,
-  Group,
-  InstancedMesh,
-  Matrix4,
-  MeshBasicMaterial,
-} from "three";
+import { Color, Group, InstancedMesh, Matrix4, MeshBasicMaterial } from "three";
 
 import { dashArch, stages } from "../rules/course.ts";
 import type { Point } from "../rules/types.ts";
@@ -13,6 +6,7 @@ import { onStreet } from "../rules/world.ts";
 import { metres } from "./city.ts";
 import { gather, type Gathered } from "./crowd-people.ts";
 import type { MoveName } from "./people/body/moves.ts";
+import { softBox } from "./kit/matte.ts";
 
 // The Degen Dash's route, lit through the city once a ticket is handed to Miss Mirinda and the run is on: a ribbon of light along the
 // streets from her arch through every gate and back, the leg to the next gate pulsing gold, and the city's people packed along both
@@ -122,7 +116,7 @@ export function buildDashRoute(): DashRoute {
     }
   });
   const ribbon = new InstancedMesh(
-    new BoxGeometry(1.2, 0.04, 1.2),
+    softBox(1.2, 0.04, 1.2),
     new MeshBasicMaterial({
       color: "#ffffff",
       depthWrite: false,
@@ -138,7 +132,7 @@ export function buildDashRoute(): DashRoute {
     ribbon.setMatrixAt(index, matrix);
   });
   const signs = new InstancedMesh(
-    new BoxGeometry(0.9, 0.55, 0.05),
+    softBox(0.9, 0.55, 0.05),
     new MeshBasicMaterial({ color: "#ffffff" }),
     each * 4,
   );

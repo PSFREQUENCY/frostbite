@@ -87,7 +87,8 @@ describe("the people inside", () => {
     const drawn = (): number => {
       let all = 0;
       insiders.root.getObjectByName("insider-people")?.traverse((part) => {
-        if (part instanceof InstancedMesh) all += part.count;
+        if (part instanceof InstancedMesh && part.name !== "crowd-feet")
+          all += part.count;
       });
       return all;
     };
@@ -144,7 +145,7 @@ describe("the landmarks filled", () => {
     }
     const bazaar = buildBazaar();
     bazaar.show(1);
-    expect(bazaar.root.getObjectByName("bazaar-goods")).toBeDefined();
+    expect(bazaar.root.getObjectByName("bazaar-stalls")).toBeDefined();
   });
 });
 

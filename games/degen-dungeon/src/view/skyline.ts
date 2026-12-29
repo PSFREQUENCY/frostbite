@@ -1,12 +1,15 @@
-import { Group, Mesh, Vector3 } from "three";
+import { Group, Matrix4, Mesh, Vector3 } from "three";
 
 import { skins as citySkins } from "./glass.ts";
+import { venues } from "../rules/venues.ts";
 import { hash } from "./hash.ts";
 import { createLoft } from "./loft.ts";
+import { many, type Placed } from "./kit/kit.ts";
 import { styles } from "./lots.ts";
 import {
   buildTower,
   clear,
+  deckOf,
   towerOf,
   u,
   v,
@@ -82,6 +85,22 @@ export function buildSkyline(): Skyline {
     if (borough === 3 || borough === 4)
       bridges(borough, into, hash(borough, 2, 5));
   });
+  // The record label's tower stands on its hall: discs of glass stacked up like records on a spindle.
+  for (const { kind, middle } of venues)
+    if (kind === "records")
+      buildTower(
+        {
+          base: 8,
+          design: "pods",
+          height: 72,
+          x: middle.x / 100,
+          z: middle.z / 100,
+        },
+        into,
+        "#e9e0ff",
+        "#ff3df2",
+        0.4,
+      );
   for (const [name, loft, skin] of [
     ["tower-glass", into.glass, skins.glass],
     ["tower-shell", into.shell, skins.shell],
@@ -91,5 +110,28 @@ export function buildSkyline(): Skyline {
     mesh.name = name;
     root.add(mesh);
   }
+  // A landing deck, with its plant and mast, on every flat top.
+  root.add(
+    many(
+      "helideck",
+      styles.flatMap((_, borough) =>
+        [0, 1, 2, 3].flatMap((corner): Placed[] => {
+          const tower = towerOf(borough, corner);
+          if (tower === null || tower.design === "blade") return [];
+          const wide = deckOf(tower);
+          return [
+            [
+              new Matrix4()
+                .makeScale(wide, wide, wide)
+                .setPosition(tower.x, tower.height + 0.02, tower.z),
+              "#ffffff",
+            ],
+          ];
+        }),
+      ),
+      false,
+      420,
+    ),
+  );
   return { night: skins.night, root };
 }

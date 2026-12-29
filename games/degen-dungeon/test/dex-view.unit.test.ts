@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import { spotNamed } from "../src/rules/places.ts";
 import { venues } from "../src/rules/venues.ts";
-import { buildDex, podium, podiumAt } from "../src/view/dex.ts";
+import { buildDex } from "../src/view/dex.ts";
+import { podium, podiumAt, tread } from "../src/view/podium.ts";
+import { kerbDrop } from "../src/view/ground/layout.ts";
 import { hillAt } from "../src/view/hill.ts";
 import { buildVenues } from "../src/view/venues.ts";
 
@@ -16,14 +18,14 @@ describe("the Global DEX", () => {
     const front = dex.lot.z0 / 100;
     expect(podiumAt(x, front + 5)).toBe(podium);
     expect(hillAt(x, front + 5)).toBe(podium);
-    const steps = [front - 3.9, front - 2.9, front - 1.9, front - 0.9].map(
-      (z) => podiumAt(x, z),
+    const steps = [4.5, 3.5, 2.5, 1.5, 0.5].map(
+      (k) => podiumAt(x, front - tread * k) ?? 0,
     );
-    expect(steps).toEqual([0.25, 0.5, 0.75, 1]);
+    steps.forEach((step, k) => expect(step).toBeCloseTo((k + 1) / 5));
     // Off the steps: the street in front, and past their ends.
-    expect(podiumAt(x, front - 4.1)).toBeNull();
+    expect(podiumAt(x, front - tread * 5 - 0.1)).toBeNull();
     expect(podiumAt(dex.lot.x0 / 100 + 1, front - 1)).toBeNull();
-    expect(hillAt(x, front - 10)).toBe(0);
+    expect(hillAt(x, front - 10)).toBeCloseTo(-kerbDrop);
   });
 
   it("puts Frost on its steps above the riot, and the dropped wallet on the street the riot left", () => {
@@ -35,7 +37,7 @@ describe("the Global DEX", () => {
     ).not.toBeNull();
     expect(
       wallet === undefined ? -1 : hillAt(wallet.x / 100, wallet.z / 100),
-    ).toBe(0);
+    ).toBeCloseTo(-kerbDrop);
   });
 
   it("is built as a fortress: columns, a gold sign, an open vault door in the doorway", () => {

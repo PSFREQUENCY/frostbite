@@ -71,7 +71,8 @@ describe("the lit Dash route", () => {
     // The nearest of the crowd are drawn, sixteen of each kind, some holding up signs.
     let crowd = 0;
     route.root.getObjectByName("dash-crowd")?.traverse((part) => {
-      if (part instanceof InstancedMesh) crowd += part.count;
+      if (part instanceof InstancedMesh && part.name !== "crowd-feet")
+        crowd += part.count;
     });
     expect(crowd).toBe(64);
     expect(signs.count).toBeGreaterThan(5);

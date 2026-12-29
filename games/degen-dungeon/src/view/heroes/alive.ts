@@ -1,7 +1,7 @@
 import { Vector3 } from "three";
 
 import type { CreatureName } from "./shape.ts";
-import { antics } from "./antics.ts";
+import { antics } from "./habits.ts";
 import type { Doing, Pose } from "./acts.ts";
 import { clamp, hump, settle, shortest } from "./springs.ts";
 
@@ -57,14 +57,10 @@ export class Alive {
     figure.turn("head", -this.nod * 0.7, this.look * 0.62);
     figure.turn("neck", 0, this.look * 0.3);
     figure.gaze(clamp(this.look * 1.1, -1, 1), clamp(this.nod * 1.4, -1, 1));
-    const glad = much("win") + much("pose") * 0.35;
+    const glad = much("win");
     const blink =
       hump(time % 3.7, 0, 0.16) + hump((time * 1.31) % 7.1, 3, 3.14);
-    const wince = Math.max(much("hurt"), much("roll"));
-    figure.lids(
-      clamp(blink + wince + much("lose") * 0.45 + much("duck") * 0.4, 0, 1),
-      clamp(glad, 0, 1),
-    );
+    figure.lids(clamp(blink + much("duck") * 0.4, 0, 1), clamp(glad, 0, 1));
     this.idle = still ? this.idle + dt : 0;
     if (this.idle <= patience) return;
     const own = antics[this.id];

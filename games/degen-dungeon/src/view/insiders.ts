@@ -1,10 +1,8 @@
 import {
-  BoxGeometry,
   Color,
   Group,
   InstancedMesh,
   Matrix4,
-  MeshStandardMaterial,
   Quaternion,
   Vector3,
 } from "three";
@@ -21,6 +19,8 @@ import { placeOf, there } from "./insider-poses.ts";
 import { gather, walks, type Gathered } from "./crowd-people.ts";
 import type { Doing as Movement } from "./people/crowd/company.ts";
 import { pumpPeriod, shopPlans, streetPlans } from "./shop-plans.ts";
+import { sharedKit, whole, type KitName } from "./kit/kit.ts";
+import { hillAt } from "./hill.ts";
 
 // The people inside the landmarks, the Underground Bazaar, the walk-in shops and on the streets (`insider-plans.ts`, `bazaar.ts` and
 // `shop-plans.ts` say who and where), drawn only in the places near the hero, the nearest first: real people made coarse for a crowd
@@ -102,17 +102,16 @@ const one = new Vector3(1, 1, 1);
 export function buildInsiders(): Insiders {
   const root = new Group();
   root.name = "insiders";
-  const cloth = new MeshStandardMaterial({ flatShading: true, roughness: 0.8 });
-  const kit = (geometry: BoxGeometry, name: string): InstancedMesh => {
-    const made = new InstancedMesh(geometry, cloth, each * 4);
+  const kit = (model: KitName, name: string): InstancedMesh => {
+    const made = new InstancedMesh(whole(model), sharedKit().solid, each * 4);
     made.name = name;
     // The people move between places all over the city (and under it), so no one bounding sphere holds them.
     made.frustumCulled = false;
     root.add(made);
     return made;
   };
-  const bags = kit(new BoxGeometry(0.32, 0.36, 0.14), "insider-bags");
-  const boards = kit(new BoxGeometry(0.24, 0.05, 0.82), "insider-boards");
+  const bags = kit("bag", "insider-bags");
+  const boards = kit("board", "insider-boards");
   const paint = new Color();
   const placed = createBumps(people.length);
   // Made the first time anybody is near, as making them takes a moment.
@@ -171,7 +170,11 @@ export function buildInsiders(): Insiders {
           lean,
         );
         const skating = plan.doing === "skate";
-        const y = where.y + moved.lift + (skating ? 0.1 : 0);
+        const y =
+          where.y +
+          moved.lift +
+          (skating ? 0.125 : 0) +
+          (plan.y === 0 ? hillAt(where.x, where.z) : 0);
         crowd.put(
           slot * 4 + kind,
           moved.x,
@@ -186,18 +189,18 @@ export function buildInsiders(): Insiders {
         spin.setFromAxisAngle(axis.set(0, 1, 0), where.face);
         matrix.compose(at.set(moved.x, y, moved.z), tip.multiply(spin), one);
         if (plan.bag && bagged < each * 4) {
-          part.makeTranslation(0.36, 0.78, 0.05);
+          part.makeTranslation(0.36, 0.74, 0.05);
           bags.setMatrixAt(bagged, turn.multiplyMatrices(matrix, part));
           bags.setColorAt(
             bagged,
             paint.set(
-              ["#ff3df2", "#ffd166", "#5beac6"][index % 3] ?? "#ffd166",
+              ["#d84a86", "#e8b23a", "#2fa58a"][index % 3] ?? "#ffd166",
             ),
           );
           bagged += 1;
         }
         if (skating && boarded < each * 4) {
-          part.makeTranslation(0, -0.02, 0);
+          part.makeTranslation(0, -0.125, 0);
           boards.setMatrixAt(boarded, turn.multiplyMatrices(matrix, part));
           boards.setColorAt(boarded, paint.set("#ff7a1a"));
           boarded += 1;
