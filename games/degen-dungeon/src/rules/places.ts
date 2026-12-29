@@ -54,11 +54,14 @@ const heroWords: Spot[] = lofts.map((loft, id) => ({
 }));
 const recruits: Spot[] = [
   ...heroes.flatMap((hero, id) =>
-    hero.hidden
+    hero.hidden || hero.guest
       ? []
       : [
           {
-            ...at(hero.borough, hero.borough === 4 ? -2_000 : -2_500, 0),
+            // On the pavement across from the statues.
+            ...kerbside(
+              at(hero.borough, hero.borough === 4 ? -4_600 : -2_500, 0),
+            ),
             hero: id,
             id: `recruit-${String(id)}`,
             kind: "recruit" as const,
@@ -67,7 +70,7 @@ const recruits: Spot[] = [
         ],
   ),
   {
-    ...at(7, 0, -4_500),
+    ...kerbside(at(7, 0, -4_500)),
     hero: bit,
     id: `recruit-${String(bit)}`,
     kind: "recruit",
@@ -92,7 +95,7 @@ const avenue: readonly (readonly [number, number, number])[] = [
   [27_000, 24_000, 2],
   [24_000, 9_000, 2],
   [12_000, 15_000, 3],
-  [15_000, 12_000, 3],
+  [14_600, 12_000, 3],
   [33_000, 24_000, 3],
   [24_000, 21_000, 4],
   [12_000, 3_000, 4],
@@ -173,8 +176,9 @@ const outings: readonly Spot[] = venues.map(
     kind: "talk",
     label,
     node: nodeOf[kind],
-    x: middle.x,
-    z: middle.z - out * 600,
+    // (The skate park's rack of boards is by its way in.)
+    x: middle.x + (kind === "skate" ? 400 : 0),
+    z: middle.z + (kind === "skate" ? out * 1_750 : out * -600),
   }),
 );
 const fixed: readonly Spot[] = [

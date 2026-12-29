@@ -158,7 +158,7 @@ describe("the page's keys, pause and sound", () => {
       dream: 0,
       earned: {},
       fate: 0,
-      hero: 7,
+      hero: 10,
       hover: false,
       idCard: false,
       keycard: false,

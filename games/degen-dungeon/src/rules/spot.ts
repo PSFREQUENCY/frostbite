@@ -66,4 +66,4 @@ export type Spot = Base &
 export const days = (...list: readonly number[]): number =>
   list.reduce((bits, day) => bits | (1 << day), 0);
 // Bit, the robot who starts asking questions on Launch Day, recruited like a hero but never played.
-export const bit = 10;
+export const bit = 11;

@@ -26,6 +26,7 @@ export interface PowerView {
 }
 
 const colours: Readonly<Record<Power, string>> = {
+  appreciate: "#ffd166",
   blink: "#c9b6ff",
   breath: "#bff4ff",
   charge: "#ff5d5d",

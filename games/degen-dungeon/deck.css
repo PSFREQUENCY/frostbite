@@ -87,26 +87,9 @@
   background: linear-gradient(#fff6d6, #ffc845);
   font-size: 1rem;
 }
-.coach {
-  max-inline-size: min(34rem, 94%);
-  padding: 0.55rem 0.95rem 0.65rem;
-  border: 0.125rem solid #38e8ff;
-  border-radius: 1rem;
-  background: rgb(10 8 34 / 0.9);
-  box-shadow: 0 0.4rem 1.6rem rgb(0 0 0 / 0.5);
-  animation: chip-in 0.35s cubic-bezier(0.2, 1.3, 0.4, 1) both;
-}
-.coach-who {
-  color: #38e8ff;
-  font-size: 0.74rem;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-.coach-said {
-  color: #ffffff;
-  font-size: 0.98rem;
-  line-height: 1.35;
+/* While the hero is saying it, the line over the picture is not said again. */
+body:has(.deck:not([hidden]) .coach:not([hidden])) .stage .goal {
+  visibility: hidden;
 }
 .coach-keys {
   justify-content: start;
@@ -161,6 +144,14 @@
   from {
     opacity: 0;
     transform: translateY(0.7rem) scale(0.94);
+  }
+}
+/* On a wide picture the hero's box is to the left of them, over nothing that matters. */
+@media (min-width: 62rem) and (not (pointer: coarse)) {
+  .coach {
+    justify-self: start;
+    inline-size: min(27rem, 36%);
+    margin-inline-start: 0.4rem;
   }
 }
 /* With a mouse the goal and what somebody says are on the picture too, so a short window never hides them. */
@@ -228,7 +219,13 @@
     inset: max(36%, 17.2rem) 0 auto;
   }
   .coach {
-    max-inline-size: min(24rem, calc(100% - 2rem));
+    gap: 0.5rem;
+    inline-size: min(24rem, calc(100% - 2rem));
+    padding: 0.35rem 0.6rem 0.4rem 0.4rem;
+  }
+  .stage .coach .coach-face {
+    inline-size: 3rem;
+    block-size: 3rem;
   }
   .coach-said {
     font-size: 0.85rem;

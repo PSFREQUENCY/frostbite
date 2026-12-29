@@ -1,3 +1,4 @@
+import { rentFirst } from "../quest.ts";
 import { stages } from "../rules/course.ts";
 import { clockOf, dashPar, stageOf } from "../rules/dash.ts";
 import { invading, peaceable } from "../rules/invasion.ts";
@@ -106,8 +107,7 @@ function urgentLine(day: DayState): string | null {
   if (day.drain > 0)
     return "Your balance is draining! Race home to the hideout terminal.";
   if (day.fake) return "Check the hideout terminal at home before you panic.";
-  if (rentDue(day) && day.pocket < rentOf(day) && tillOf(day) >= rentOf(day))
-    return tillLine;
+  if (rentFirst(day)) return day.pocket < rentOf(day) ? tillLine : rentLine;
   if (rentDue(day) && day.tick >= nightTick - 60 * ticksPerSecond)
     return rentLine;
   if (starving(day)) return hungryLine;

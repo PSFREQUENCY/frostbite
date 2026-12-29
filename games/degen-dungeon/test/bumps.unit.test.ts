@@ -4,9 +4,11 @@ import { describe, expect, it } from "vitest";
 import {
   bumpFor,
   createBumps,
-  lasts,
+  fallen,
+  gone,
   moverOf,
-  pushOf,
+  reactionOf,
+  type Going,
   type Mover,
 } from "../src/view/bumps.ts";
 import { buildCrowd } from "../src/view/crowd.ts";
@@ -17,83 +19,134 @@ import { slow } from "./support/slow.ts";
 // The hero heading east (0) at the origin, walking, running or driving.
 const hero = (more: Partial<Mover> = {}): Mover => ({
   heading: 0,
+  moving: true,
   riding: false,
   running: false,
   x: 0,
   z: 0,
   ...more,
 });
+// Facing: 0 south, a quarter turn east.
+const east = Math.PI / 2;
+const going = (more: Partial<Going> = {}): Going => ({
+  doing: { at: 0, move: "standEasy" },
+  turn: east,
+  x: 0.5,
+  z: 0,
+  ...more,
+});
 
 describe("bumping into people", () => {
-  it("shoves a person walked into, knocks one down at a run, and leaves alone anyone a step away", () => {
+  it("shoves a person walked into, knocks most over at a run, catches a shoulder in passing, and leaves alone anyone a step away", () => {
     expect(bumpFor(hero(), 0.5, 0, 1, 3)).toEqual({
       at: 3,
       kind: "shove",
       x: 1,
       z: 0,
     });
-    expect(bumpFor(hero({ running: true }), 0, 0.4, 1, 3)?.kind).toBe("fall");
+    const run = Array.from(
+      { length: 200 },
+      (_, index) =>
+        bumpFor(hero({ running: true }), 0.4, 0, index, 3)?.kind ?? "none",
+    );
+    const down = run.filter((kind) => kind === "fall").length;
+    expect(down).toBeGreaterThan(110);
+    expect(run.filter((kind) => kind === "shove").length).toBe(200 - down);
+    expect(bumpFor(hero(), 0.3, 0.5, 1, 3)?.kind).toBe("brush");
     expect(bumpFor(hero(), 1.2, 0, 1, 3)).toBeNull();
+    // Nobody is knocked by a hero who stands still.
+    expect(bumpFor(hero({ moving: false }), 0.5, 0, 1, 3)).toBeNull();
     // Right on top of them, they go the way the hero faces.
     expect(bumpFor(hero({ heading: Math.PI / 2 }), 0, 0, 1, 0)?.z).toBeCloseTo(
       1,
     );
   });
 
-  it("sees most people hop sideways clear of a ride and the rest knocked over, each by their own luck", () => {
-    const kinds = Array.from(
-      { length: 200 },
-      (_, index) =>
-        bumpFor(hero({ riding: true }), 2, 0.5, index, 0)?.kind ?? "none",
+  it("sees most people leap sideways clear of a ride and the rest knocked over, each by their own luck", () => {
+    const by = (z: number) =>
+      Array.from({ length: 200 }, (_, index) =>
+        bumpFor(hero({ riding: true }), 2, z, index, 0),
+      );
+    const dodged = by(0.5).filter((bump) => bump?.kind === "dodge");
+    expect(dodged.length).toBeGreaterThan(110);
+    expect(dodged.length).toBeLessThan(170);
+    expect(by(0.5).filter((bump) => bump?.kind === "fall").length).toBe(
+      200 - dodged.length,
     );
-    const dodged = kinds.filter((kind) => kind === "dodge").length;
-    expect(dodged).toBeGreaterThan(110);
-    expect(dodged).toBeLessThan(170);
-    expect(kinds.filter((kind) => kind === "fall").length).toBe(200 - dodged);
     // A dodge is sideways, away from the ride's line: south of an eastbound ride goes further south.
-    const dodge = Array.from({ length: 50 }, (_, index) =>
-      bumpFor(hero({ riding: true }), 2, 0.5, index, 0),
-    ).find((bump) => bump?.kind === "dodge");
-    expect([dodge?.x, dodge?.z]).toEqual([-0, 1]);
-    const north = Array.from({ length: 50 }, (_, index) =>
-      bumpFor(hero({ riding: true }), 2, -0.5, index, 0),
-    ).find((bump) => bump?.kind === "dodge");
-    expect(north?.z).toBe(-1);
+    expect([dodged[0]?.x, dodged[0]?.z]).toEqual([-0, 1]);
+    expect(by(-0.5).find((bump) => bump?.kind === "dodge")?.z).toBe(-1);
     expect(bumpFor(hero({ riding: true }), 4, 0, 1, 0)).toBeNull();
   });
 
-  it("plays each reaction out and back: a stagger, a hop clear, and a fall that lies a moment and gets up", () => {
-    const shove = { at: 0, kind: "shove", x: 1, z: 0 } as const;
-    expect(pushOf(shove, 0.3)?.x).toBeGreaterThan(0.4);
-    expect(pushOf(shove, -1)).toBeNull();
-    expect(pushOf(shove, lasts.shove)).toBeNull();
-    const dodge = { at: 0, kind: "dodge", x: 0, z: 1 } as const;
-    expect(pushOf(dodge, 0.2)?.lift).toBeGreaterThan(0.3);
-    expect(pushOf(dodge, 0.6)?.z).toBeCloseTo(1.9);
-    expect(pushOf(dodge, 1.35)?.z).toBeLessThan(0.2);
-    const fall = { at: 0, kind: "fall", x: 1, z: 0 } as const;
-    expect(pushOf(fall, 1)?.lean).toBeCloseTo(Math.PI / 2 - 0.1);
-    expect(pushOf(fall, 0.1)?.lean ?? 9).toBeLessThan(1);
-    expect(pushOf(fall, 2.7)?.lean ?? 9).toBeLessThan(0.2);
+  it("goes by which side of them was hit: back on their heels, on to their hands, half round, or a leap to the left or the right", () => {
+    const hit = (
+      kind: "brush" | "dodge" | "fall" | "shove",
+      x: number,
+      z = 0,
+    ) => reactionOf({ at: 0, kind, x, z }, east).move;
+    expect([hit("shove", 1), hit("shove", -1)]).toEqual(["reelOn", "reelBack"]);
+    expect([hit("fall", 1), hit("fall", -1)]).toEqual(["fallOn", "fallBack"]);
+    // Facing east, north is to their left.
+    expect([hit("dodge", 0, -1), hit("dodge", 0, 1)]).toEqual([
+      "leapL",
+      "leapR",
+    ]);
+    expect([hit("brush", 0, 1), hit("brush", 0, -1)]).toEqual([
+      "brushL",
+      "brushR",
+    ]);
+    // Pushed back they go on facing whoever it was.
+    const { turn } = reactionOf({ at: 0, kind: "shove", x: -1, z: 0 }, 0.4);
+    expect(Math.sin(turn)).toBeCloseTo(1);
   });
 
-  it("keeps each person's reaction going, then a moment's calm before the next", () => {
-    const placed = createBumps(2);
+  it("carries them along the ground step by step, and brings what they hold down with a fall and up again", () => {
+    expect([gone("reelOn", 0), gone("reelOn", 9)]).toEqual([0, 1.6]);
+    expect(gone("reelOn", 0.4)).toBeGreaterThan(gone("reelOn", 0.2));
+    expect(gone("hoist", 1)).toBe(0);
+    expect([fallen(0), fallen(1.5), fallen(4)]).toEqual([0, 1, 0]);
+  });
+
+  it("keeps each person's reaction going, walks them back to their place, and only then can they be hit again", () => {
+    const bumps = createBumps(2);
     const near = hero();
-    expect(placed(0, 3, 0, 0, near)).toEqual({
-      lift: 0,
-      tip: null,
-      x: 3,
-      z: 0,
-    });
-    const hit = placed(0, 0.5, 0, 1, near);
-    expect(hit.tip?.x).toBe(1);
-    expect(hit.x).toBeGreaterThanOrEqual(0.5);
-    // Still staggering though the hero has gone, then calm, and bumped again once the calm is over.
-    expect(placed(0, 0.5, 0, 1.5, null).tip).not.toBeNull();
-    expect(placed(0, 0.5, 0, 2.2, near).tip).toBeNull();
-    expect(placed(0, 0.5, 0, 2.5, near).tip).not.toBeNull();
-    expect(placed(1, 9, 9, 3, near).tip).toBeNull();
+    const far = going({ x: 3 });
+    expect(bumps.place(0, far, 0, near, false)).toBe(far);
+    const at = (seconds: number, by: Mover | null = null) =>
+      bumps.place(0, going(), seconds, by, false);
+    expect(at(1, near).doing.move).toBe("reelOn");
+    // Out of what they were doing into it, not all at once.
+    expect(at(1.05).doing.was?.much).toBeGreaterThan(0.1);
+    const out = at(1.9);
+    expect(out.x).toBeGreaterThan(1.8);
+    expect(out.doing.move).toBe("reelOn");
+    // Up, they turn and step back, and are who they were.
+    const back = at(3.6);
+    expect([back.doing.move, back.x > 0.5]).toEqual(["walkEasy", true]);
+    expect(at(4.3).x).toBeLessThan(1);
+    expect(at(6)).toEqual(going());
+    expect(at(6.1, near).doing.move).toBe("reelOn");
+    // A clock put back starts them over.
+    expect(at(2)).toEqual(going());
+    expect(bumps.place(1, far, 3, near, false)).toBe(far);
+  });
+
+  it("has whoever walks on go on from where they got up, as late as they were held up", () => {
+    const bumps = createBumps(1);
+    const at = (seconds: number, by: Mover | null = null) =>
+      bumps.place(0, going(), seconds, by, true);
+    expect(bumps.late(0, 5)).toBe(0);
+    at(1, hero());
+    expect(bumps.late(0, 2)).toBeCloseTo(1);
+    expect(bumps.late(0, 60)).toBeCloseTo(2.1);
+    const on = at(3.2);
+    expect([on.doing.move, on.doing.was?.move]).toEqual([
+      "standEasy",
+      "reelOn",
+    ]);
+    at(8);
+    expect(bumps.late(0, 60)).toBeCloseTo(2.1);
   });
 
   it(
@@ -102,6 +155,7 @@ describe("bumping into people", () => {
       const day = started(1, 7, 1);
       expect(moverOf(day, 1, 2, 0)).toEqual({
         heading: 0,
+        moving: false,
         riding: false,
         running: false,
         x: 1,
@@ -116,12 +170,14 @@ describe("bumping into people", () => {
         { ride: "saucer" as const },
       ])
         expect(moverOf({ ...day, ...off }, 1, 2, 0)).toBeNull();
-      // Where the first of a mesh's people stands, and how upright they are (1 standing, 0 lying flat).
+      // Where the first of a mesh's people stands, and which step of which movement they are in.
       const first = (mesh: InstancedMesh | undefined) => {
         const matrix = new Matrix4();
         mesh?.getMatrixAt(0, matrix);
-        const up = new Vector3(0, 1, 0).transformDirection(matrix);
-        return { at: new Vector3().setFromMatrixPosition(matrix), up: up.y };
+        return {
+          at: new Vector3().setFromMatrixPosition(matrix),
+          row: mesh?.geometry.getAttribute("rows").getX(0) ?? -1,
+        };
       };
       const meshOf = (
         root: { getObjectByName: (name: string) => unknown },
@@ -136,18 +192,15 @@ describe("bumping into people", () => {
       const torsos = meshOf(walkers.root, "company-0");
       const awake = torsos?.count ?? 0;
       const before = first(torsos);
-      expect(before.up).toBeCloseTo(1);
       const near = { x: before.at.x, z: before.at.z };
-      // Run into them: a moment later they lie on the pavement, and after a while they are up again.
-      walkers.show(
-        1,
-        1,
-        hero({ running: true, x: before.at.x - 0.2, z: before.at.z }),
-      );
-      walkers.show(2, 1, null, near);
-      expect(first(torsos).up).toBeLessThan(0.3);
-      walkers.show(9, 1, null, near);
-      expect(first(torsos).up).toBeCloseTo(1);
+      // Walk into them: a moment later they have been sent a step or two, and they are not walking.
+      walkers.show(1, 1, hero({ x: before.at.x - 0.2, z: before.at.z }));
+      walkers.show(1.8, 1, null, near);
+      const sent = first(torsos);
+      expect(sent.at.distanceTo(before.at)).toBeGreaterThan(0.6);
+      expect(sent.row).toBeGreaterThan(0);
+      // Round a hero who stands still they walk.
+      walkers.show(9, 1, hero({ moving: false, ...near }), near);
       // At night the streets are emptier, and with nobody about nothing is drawn.
       walkers.show(9, 0.5, null, near);
       expect(torsos?.count).toBeLessThan(awake);
@@ -157,13 +210,9 @@ describe("bumping into people", () => {
       crowd.show("riot", 1, null);
       const bodies = meshOf(crowd.root, "company-0");
       const standing = first(bodies);
-      crowd.show(
-        "riot",
-        1,
-        hero({ running: true, x: standing.at.x, z: standing.at.z - 0.2 }),
-      );
-      crowd.show("riot", 2, null);
-      expect(first(bodies).up).toBeLessThan(0.3);
+      crowd.show("riot", 1, hero({ x: standing.at.x, z: standing.at.z - 0.2 }));
+      crowd.show("riot", 1.8, null);
+      expect(first(bodies).at.distanceTo(standing.at)).toBeGreaterThan(0.6);
     },
     slow,
   );

@@ -11,6 +11,7 @@ import { buildConcert } from "./concert.ts";
 import { buildFood } from "./food.ts";
 import { buildPowers } from "./powers.ts";
 import { underground } from "../rules/caves.ts";
+import { gatheringAt } from "../rules/crowd.ts";
 import { venues } from "../rules/venues.ts";
 import { buildCaves } from "./caves.ts";
 import { buildBazaar } from "./bazaar.ts";
@@ -204,7 +205,7 @@ export function buildTown(): Town {
         x,
         z,
       });
-      traffic.show(seconds, along, dark, x, z);
+      traffic.show(seconds, along, dark, x, z, gatheringAt(day) !== null);
       venues.show(seconds, dark, x, z);
       lanterns.show(dark, seconds, sent, { x, z });
       const goal = questAt(day);

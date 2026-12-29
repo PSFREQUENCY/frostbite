@@ -22,7 +22,7 @@ export const concertSites: readonly Spot[] = [
     node: "flyers",
     on: day2,
     x: 21_800,
-    z: 18_600,
+    z: 18_700,
   },
   {
     id: "concert-gate",

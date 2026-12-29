@@ -42,11 +42,11 @@ const bought = (day: DayState, kind: string): DayState =>
 describe("the mom-and-pop shops", () => {
   it("are rooms cut into corner lots, with a doorway onto the street: open to feet, closed to wheels", () => {
     // Seventeen shops on the middle streets, thirteen on the lots' outer sides (seven corner stores and six gas stations), and a loft
-    // for each of the ten heroes.
+    // for each of the eleven heroes.
     // And Diamond Hands, the seafront restaurant.
-    expect(rooms).toHaveLength(41);
-    expect(new Set(rooms.map(({ id }) => id)).size).toBe(41);
-    expect(rooms.filter(({ kind }) => kind === "loft")).toHaveLength(10);
+    expect(rooms).toHaveLength(42);
+    expect(new Set(rooms.map(({ id }) => id)).size).toBe(42);
+    expect(rooms.filter(({ kind }) => kind === "loft")).toHaveLength(11);
     expect(rooms.filter(({ kind }) => kind === "bodega")).toHaveLength(9);
     expect(rooms.filter(({ kind }) => kind === "gas")).toHaveLength(6);
     for (const room of rooms) {

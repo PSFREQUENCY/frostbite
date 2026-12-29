@@ -76,10 +76,10 @@ describe("Degen Dungeon 1, bundled and run against a simulated platform", () => 
     await settle(100);
     expect(byId(window, "pick")?.hasAttribute("hidden")).toBe(true);
     expect(byId(window, "note")?.textContent).toBe(
-      "You were liquidated overnight, and the movers are already here.",
+      "You wake with a crown on your head and an arrow in your shoulder, and remember asking for neither.",
     );
     expect(byId(window, "act")?.hasAttribute("disabled")).toBe(false);
-    // Rally wakes at his own door: the act there opens home, and the first answer is sleep, which ends the day.
+    // Sid wakes at his own door: the act there opens home, and the first answer is sleep, which ends the day.
     byId(window, "act")?.dispatchEvent(new window.MouseEvent("click"));
     await settle(50);
     expect(byId(window, "talk")?.hasAttribute("hidden")).toBe(false);
@@ -99,14 +99,14 @@ describe("Degen Dungeon 1, bundled and run against a simulated platform", () => 
     expect(recorded.submitted[0]?.runId).toBe("run-1");
     expect(recorded.submitted[0]?.record).toMatchObject({
       claims: [],
-      config: { day: 1, hero: 7 },
+      config: { day: 1, hero: 10 },
       seed: 424_242,
     });
     // A night at home moves the story on to day two.
     expect(stored.progress).toMatchObject({
       best: 0,
       day: 2,
-      hero: 7,
+      hero: 10,
       seen: true,
       slip: false,
     });

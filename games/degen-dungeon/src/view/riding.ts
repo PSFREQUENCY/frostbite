@@ -1,5 +1,8 @@
+import { Vector3 } from "three";
+
 import type { DayState, Ride } from "../rules/types.ts";
 import { turnTo, type Subject } from "./camera.ts";
+import { handleOf } from "./holds.ts";
 import type { Rides } from "./rides.ts";
 import { doored, doorLength, swing, through } from "./seats.ts";
 import type { Town } from "./town.ts";
@@ -16,7 +19,14 @@ export interface Riding {
   where(state: DayState, at: Subject): Subject;
   // Someone on their way through its door, or null once they are in, or out.
   boarding(state: DayState, at: Subject, seconds: number): Boarding | null;
+  // The driver's door's handle while a hand should be on it (metres), and how much; and how far the ride has gone.
+  handle(state: DayState, at: Subject, seconds: number): Handle | null;
+  gone(): number;
   show(state: DayState, at: Subject, seconds: number): void;
+}
+export interface Handle {
+  readonly at: Vector3;
+  readonly part: number;
 }
 
 // Where someone getting in or out is: how far through the door (0 standing at it, 1 sitting inside), how far they have walked over to
@@ -36,6 +46,8 @@ interface Open {
   part: number;
 }
 
+// A hand is on the handle before the door moves.
+const before = -0.55;
 export function createRiding(rides: Rides, town: Town): Riding {
   let was: Ride = "foot";
   let wasId = "";
@@ -86,7 +98,46 @@ export function createRiding(rides: Rides, town: Town): Riding {
       open,
       id,
     );
+  // Where a handle is in the world, on a ride standing at a place.
+  const placed = (
+    ride: Exclude<Ride, "foot">,
+    id: string,
+    { heading, x, y, z }: Subject,
+    open: number,
+  ): Vector3 | null => {
+    const on = handleOf(ride, id, open);
+    if (on === null) return null;
+    const [a, b, c] = on;
+    return new Vector3(
+      x + Math.sin(heading) * a + Math.cos(heading) * c,
+      y + b,
+      z - Math.cos(heading) * a + Math.sin(heading) * c,
+    );
+  };
   return {
+    gone: () => rides.gone(),
+    handle(state, at, seconds) {
+      const t = seconds - since;
+      const held = (spot: Vector3 | null, part: number): Handle | null =>
+        spot === null || part <= 0 ? null : { at: spot, part };
+      if (state.ride !== "foot")
+        return !doored(state.ride) || t > 0.55
+          ? null
+          : held(
+              placed(state.ride, state.rideId, where(state, at), swing(t)),
+              Math.min(1, (0.55 - t) * 5),
+            );
+      if (door === null) return null;
+      const by = parkedAt(door.id);
+      // Out to it, on it as it opens, and off it again once it stands open.
+      const { part } = door;
+      return by === null
+        ? null
+        : held(
+            placed(door.ride, door.id, by, Math.max(0, part)),
+            part < 0 ? 1 - part / before : Math.min(1, (1 - part) * 4),
+          );
+    },
     boarding(state, at, seconds) {
       const t = seconds - since;
       const { x, z } = at;
@@ -144,7 +195,7 @@ export function createRiding(rides: Rides, town: Town): Riding {
       }
       const by = door === null ? null : parkedAt(door.id);
       if (door === null || by === null) rides.show("foot", 0, 0, 0, 0, seconds);
-      else draw(door.ride, door.id, by, seconds, door.part);
+      else draw(door.ride, door.id, by, seconds, Math.max(0, door.part));
     },
     track(state, at, seconds, dt) {
       const { ride, rideId } = state;
@@ -173,13 +224,13 @@ export function createRiding(rides: Rides, town: Town): Riding {
       const near =
         state.level > 0 ? null : town.parked.beside(state, at.x, at.z);
       if (near !== null && near.id !== door?.id)
-        door = { id: near.id, part: door === null ? 0 : 0.01, ride: near.ride };
+        door = { id: near.id, part: before, ride: near.ride };
       if (door !== null) {
         door.part = Math.min(
           1,
-          door.part + (near?.id === door.id ? 3.5 : -3) * dt,
+          door.part + (near?.id === door.id ? 1.9 : -3) * dt,
         );
-        if (door.part < 0) door = null;
+        if (door.part < before) door = null;
       }
       return door?.id ?? "";
     },

@@ -120,7 +120,10 @@ describe("riding", () => {
       standsAt: (id: string) => (id === "car-1" ? kerb : undefined),
     } as unknown as Parked;
     const town = { paintOf: () => "#123456", parked } as unknown as Town;
-    const ride = createRiding({ root: new Group(), show }, town);
+    const ride = createRiding(
+      { gone: () => 0, root: new Group(), show, tip: () => undefined },
+      town,
+    );
     const foot = riding("foot");
     const shown = (): readonly unknown[] => show.mock.lastCall ?? [];
     expect(ride.track(foot, at, 0, 0.1)).toBe("");

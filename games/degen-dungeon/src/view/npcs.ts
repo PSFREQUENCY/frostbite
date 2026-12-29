@@ -7,20 +7,19 @@ import {
 } from "three";
 
 import { questAt } from "../quest.ts";
-import { aboardFloor } from "../rules/constants.ts";
-import { flatPlaces, inFlat } from "../rules/flats.ts";
 import { isFrozen } from "../rules/freeze.ts";
-import { openTo, spots, type Spot } from "../rules/places.ts";
+import { openTo } from "../rules/places.ts";
 import type { DayState } from "../rules/types.ts";
 import type { Actor } from "./actor.ts";
 import type { Subject } from "./camera.ts";
 import { createDashView } from "./dash-view.ts";
-import { floorHeight } from "./floors.ts";
 import { hillAt } from "./hill.ts";
 import { createRayView } from "./ray-view.ts";
 import { standAt } from "./stand.ts";
 import { createFarPeople, type Far } from "./far-people.ts";
-import { createTownsfolk, type Candidate } from "./townsfolk.ts";
+import { gathered, type Mood } from "./fans.ts";
+import { groundOf, hostOf, people, speakerOf } from "./speaker.ts";
+import { createTownsfolk } from "./townsfolk.ts";
 import { buildWallet } from "./wallet.ts";
 import { softBox } from "./kit/matte.ts";
 
@@ -29,38 +28,6 @@ import { softBox } from "./kit/matte.ts";
 // sight are shown, each turned to face the hero, except one the freeze ray caught, who stands stock still in their ice. Miss Mirinda, at
 // the Degen Dash's arch and desk, is the Dash's own (`dash-view.ts`); the freeze ray and its ice are the ray's (`ray-view.ts`).
 const sight = 70;
-const people = spots.filter(
-  (spot) =>
-    (spot.kind === "offer" ||
-      spot.kind === "talk" ||
-      spot.kind === "recruit" ||
-      spot.kind === "fence" ||
-      spot.kind === "gig") &&
-    !spot.id.startsWith("till-") &&
-    !spot.id.startsWith("haus-lift-") &&
-    // The visitors aboard a saucer are its own (`saucer-deck.ts`).
-    spot.floor !== aboardFloor &&
-    spot.id !== "dash" &&
-    spot.id !== "dash-desk" &&
-    spot.id !== "wallet" &&
-    spot.id !== "partner" &&
-    spot.id !== "dog" &&
-    spot.id !== "vr-stream" &&
-    ![
-      "cave-mouth",
-      "cave-out",
-      "bazaar-stairs",
-      "bazaar-up",
-      "emitter",
-      "haus-home",
-      "haus-garden",
-      "haus-pool",
-      "dh-drop-3",
-    ].includes(spot.id),
-);
-// Up on a floor (Haus De Savage, ADOR's gallery, a saucer's deck) they stand on it; on the street, on the ground.
-const groundOf = (spot: Spot, x: number, z: number): number =>
-  (spot.floor ?? 0) > 0 ? floorHeight(spot.floor ?? 0) : hillAt(x, z);
 // Over the head of everyone with something to say today, a speech bubble; over whoever the story wants next, a gold "!" instead.
 const cream = new MeshBasicMaterial({ color: "#f4f8ff" });
 const ink = new MeshBasicMaterial({ color: "#2a2f45" });
@@ -93,15 +60,6 @@ function buildBubbles(): Group {
   bubbles.position.y = 2.3;
   return bubbles;
 }
-// Whoever is at home in the flat the hero has climbed into.
-const hostOf = (state: DayState, y: number): Candidate[] => {
-  const { flat } = state;
-  if (flat === null || flat.home === "empty") return [];
-  const [u, w] = flatPlaces.host[flat.home];
-  const { x, z } = inFlat(flat, u, w);
-  const talking = state.talk !== null;
-  return [{ id: `host-${flat.id}`, talking, x: x / 100, y, z: z / 100 }];
-};
 // The places whose people are people (not a hero): drawn as real people near the hero (`townsfolk.ts`).
 const humans = new Set(
   people.filter(({ kind }) => kind !== "recruit").map(({ id }) => id),
@@ -138,23 +96,37 @@ export function createPeople(
       ray.hide();
       wallet.show(null, 0);
     },
-    show(state: DayState, at: Subject, seconds: number, dt: number): void {
+    show(
+      state: DayState,
+      at: Subject,
+      seconds: number,
+      dt: number,
+      mood: Mood = "loud",
+    ): void {
+      const speaking = speakerOf(state)?.id;
+      // On the first morning Frost and those in front of him are as the crowd is.
+      const riot = gathered(state, mood);
+      const host = hostOf(state);
       dash.show(state, at, seconds, dt);
       ray.show(state, at, seconds);
       wallet.show(state, seconds);
       const goal = questAt(state);
       const claimed = folk.show(
         [
-          ...hostOf(state, at.y),
+          ...(host === null
+            ? []
+            : [{ ...host, talking: state.talk !== null, y: at.y }]),
+          ...riot,
           ...people.flatMap((spot) => {
             const { x, z } = standAt(spot);
             return humans.has(spot.id) &&
+              !riot.some(({ id }) => id === spot.id) &&
               openTo(spot, state) &&
               !isFrozen(state, `person-${spot.id}`)
               ? [
                   {
                     id: spot.id,
-                    talking: state.talk === spot.id,
+                    talking: speaking === spot.id,
                     x,
                     y: groundOf(spot, x, z),
                     z,
@@ -182,7 +154,7 @@ export function createPeople(
           mate.root.position.set(x, hillAt(x, z), z);
           if (still) return;
           mate.root.rotation.y = Math.atan2(at.x - x, at.z - z);
-          mate.move(0, seconds, dt, state.talk === spot.id);
+          mate.move(0, seconds, dt, speaking === spot.id);
           return;
         }
         if (!near) {
@@ -199,7 +171,7 @@ export function createPeople(
             gap: Math.hypot(x - at.x, z - at.z),
             id: spot.id,
             still,
-            talking: state.talk === spot.id,
+            talking: speaking === spot.id,
             turn: Math.atan2(at.x - x, at.z - z),
             x,
             y: groundOf(spot, x, z),

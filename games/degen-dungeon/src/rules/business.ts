@@ -1,6 +1,7 @@
 import { lineCool, ticksPerSecond } from "./constants.ts";
 import { cooled } from "./heat.ts";
 import { insideAt, lofts } from "./rooms.ts";
+import { still } from "./skate.ts";
 import type { Spot } from "./spot.ts";
 import type { DayState, Draft, Point } from "./types.ts";
 import { venture, venues } from "./venues.ts";
@@ -100,13 +101,14 @@ function takeBoard(day: Draft): string | null {
   if (day.ride !== "foot") return "leave the ride you are on first";
   day.ride = "board";
   day.rideId = "";
+  Object.assign(day, still);
   return null;
 }
 // Each tick rolling on a board in the park counts; the fifth second of it is the day's skate (as the activity, `venues.ts`).
 export function skateTick(day: Draft): void {
   if (
     day.ride !== "board" ||
-    day.dir < 0 ||
+    (day.roll === 0 && day.air === null) ||
     day.done.includes("did-skate") ||
     !inPark(day.x, day.z)
   )

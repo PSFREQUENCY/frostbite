@@ -1,15 +1,21 @@
 import {
   CircleGeometry,
   CylinderGeometry,
+  DoubleSide,
   Group,
   InstancedMesh,
+  Matrix4,
   Mesh,
+  MeshBasicMaterial,
   MeshStandardMaterial,
   PlaneGeometry,
+  TorusGeometry,
 } from "three";
 
 import { beach, tunnel, waterline } from "../rules/constants.ts";
 import { box } from "./hash.ts";
+import { scanned } from "./ground/scan.ts";
+import { matte } from "./kit/matte.ts";
 
 // North of the island under the sea: the oldest tunnel, lit, and SHA Beach at its end at the first sunrise of the game, with footprints
 // that run to the waterline and stop. Both are hidden until the Genesis Room is open.
@@ -27,10 +33,38 @@ export function buildNorth(): North {
     color: "#9fd8ff",
     emissive: "#5beac6",
     emissiveIntensity: 0.6,
-    opacity: 0.45,
+    depthWrite: false,
+    opacity: 0.2,
+    // (Seen from inside, too: it is the glass between them and the sea.)
+    side: DoubleSide,
     transparent: true,
   });
   const length = m(tunnel.z1 - tunnel.z0);
+  // The ribs that hold the glass, iron with a lit tube round each, one every four metres.
+  const ribs = Math.floor(length / 4);
+  const iron = matte({ color: "#2a3340", metalness: 0.7, roughness: 0.45 });
+  const lit = new MeshBasicMaterial({ color: "#8ff5ea" });
+  const rib = new InstancedMesh(
+    new TorusGeometry(3.95, 0.13, 10, 48),
+    iron,
+    ribs,
+  );
+  const tubes = new InstancedMesh(
+    new TorusGeometry(3.8, 0.035, 8, 48),
+    lit,
+    ribs,
+  );
+  for (let k = 0; k < ribs; k += 1) {
+    const at = new Matrix4().makeTranslation(
+      m((tunnel.x0 + tunnel.x1) / 2),
+      2,
+      m(tunnel.z0) + 2 + k * 4,
+    );
+    rib.setMatrixAt(k, at);
+    tubes.setMatrixAt(k, at);
+  }
+  for (const ring of [rib, tubes]) ring.frustumCulled = false;
+  root.add(rib, tubes);
   const tube = new Mesh(new CylinderGeometry(4, 4, length, 16, 1, true), glow);
   tube.rotation.x = Math.PI / 2;
   tube.position.set(
@@ -40,7 +74,7 @@ export function buildNorth(): North {
   );
   const floor = new Mesh(
     new PlaneGeometry(m(tunnel.x1 - tunnel.x0), length),
-    new MeshStandardMaterial({ color: "#1b2a3a" }),
+    scanned("concrete", { across: 2, colour: "#33404f", deep: 0.4 }),
   );
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(tube.position.x, 0.02, tube.position.z);

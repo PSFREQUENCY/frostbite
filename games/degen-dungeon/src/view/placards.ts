@@ -1,12 +1,6 @@
-import {
-  Group,
-  InstancedMesh,
-  Matrix4,
-  PlaneGeometry,
-  Quaternion,
-  Vector3,
-} from "three";
+import { Group, InstancedMesh, Matrix4, PlaneGeometry, Vector3 } from "three";
 
+import type { Gathered } from "./crowd-people.ts";
 import { hash } from "./hash.ts";
 import { whole } from "./kit/kit.ts";
 import { kitMaterial } from "./kit/material.ts";
@@ -15,21 +9,22 @@ import { pictureOf } from "./signs/pen.ts";
 import { words } from "./signs/print.ts";
 
 // What a loud crowd holds up: sheets of card on staves, written on in marker by whoever holds them, no two next to each other the same,
-// swaying as they shout. Two in three have one; a champion's parade has cheers on theirs.
+// in both their hands and going up and down with them. Two in three have one; a champion's parade has cheers on theirs.
 export interface Placards {
-  // The one held by somebody standing at `at`, facing `way`; `tip` if they were knocked over, by `lean`.
+  // The one in the hands of whoever was just added to a crowd, facing `way`. `down`: how far it has come down with them as they fall (0 up in
+  // their hands, 1 flat on the ground); `low`: hanging from one hand, for they are listening.
   put(
     index: number,
-    at: { readonly lift: number; readonly x: number; readonly z: number },
-    tip: Quaternion | null,
-    lean: number,
+    holder: Pick<Gathered, "hand">,
     way: number,
-    seconds: number,
+    down: number,
+    low?: boolean,
   ): void;
   readonly root: Group;
   settle(): void;
   show(loud: boolean, cheering: boolean): void;
 }
+export const holdsSign = (index: number): boolean => index % 3 !== 2;
 const sayings = [
   [
     ["FREE FROST", "#c22a22"],
@@ -94,12 +89,12 @@ const sheet = (kind: number, [text, ink]: readonly [string, string]) =>
   });
 
 const matrix = new Matrix4();
-const turn = new Quaternion();
-const sway = new Quaternion();
-const forward = new Vector3(0, 0, 1);
-const up = new Vector3(0, 1, 0);
-const at3 = new Vector3();
-const one = new Vector3(1, 1, 1);
+const lower = new Vector3();
+const high = new Vector3();
+const across = new Vector3();
+const along = new Vector3();
+const out = new Vector3();
+const upward = new Vector3(0, 1, 0);
 
 export function buildPlacards(): Placards {
   const root = new Group();
@@ -127,25 +122,27 @@ export function buildPlacards(): Placards {
   const used = new Array<number>(kinds).fill(0);
   let held = 0;
   return {
-    put(index, at, tip, lean, way, seconds) {
-      if (index % 3 === 2) return;
+    put(index, holder, way, down, low = false) {
+      if (!holdsSign(index)) return;
       const kind = Math.floor(hash(index, 4, 11) * kinds);
       const slot = used[kind] ?? 0;
       if (slot >= each) return;
-      const beat = Math.sin(seconds * 6.3 + index * 1.3);
-      turn
-        .setFromAxisAngle(up, way)
-        .multiply(sway.setFromAxisAngle(forward, beat * 0.09));
-      // Up in their right hand, a little before them.
-      at3
-        .set(-0.24, 1.66 + 0.05 * beat + hash(index, 9, 4) * 0.2, 0.2)
-        .applyAxisAngle(up, way);
-      if (tip !== null) {
-        turn.premultiply(tip);
-        at3.applyQuaternion(tip).multiplyScalar(1 - lean * 0.1);
-      }
-      at3.add(sum.set(at.x, at.lift, at.z));
-      matrix.compose(at3, turn, one);
+      holder.hand("R", high);
+      out.set(Math.sin(way), 0, Math.cos(way));
+      // Along the stave: from the lower hand through the upper, straight up from the one that has it, or going over with whoever falls.
+      if (low || down > 0) along.copy(upward).lerp(out, down * 0.98);
+      else
+        along
+          .subVectors(high, holder.hand("L", lower))
+          .normalize()
+          .lerp(upward, 0.35);
+      along.normalize();
+      across.crossVectors(along, out).normalize();
+      if (across.lengthSq() < 0.5) across.set(Math.cos(way), 0, -Math.sin(way));
+      out.crossVectors(across, along);
+      matrix
+        .makeBasis(across, along, out)
+        .setPosition(high.addScaledVector(along, low ? 0.02 : 0.12));
       faces[kind]?.setMatrixAt(slot, matrix);
       staves.setMatrixAt(held, matrix);
       used[kind] = slot + 1;
@@ -171,4 +168,3 @@ export function buildPlacards(): Placards {
     },
   };
 }
-const sum = new Vector3();

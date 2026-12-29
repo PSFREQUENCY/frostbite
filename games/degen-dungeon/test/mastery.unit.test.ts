@@ -68,7 +68,7 @@ describe("the lit Dash route", () => {
       for (let k = 0; k < folk.length; k += 1) route.show(2, 1.5);
       expect(route.root.visible).toBe(true);
       const ribbon = route.root.getObjectByName("dash-ribbon");
-      const signs = route.root.getObjectByName("dash-signs");
+      const signs = route.root.getObjectByName("crowd-signs")?.children[0];
       if (
         !(ribbon instanceof InstancedMesh) ||
         !(signs instanceof InstancedMesh)

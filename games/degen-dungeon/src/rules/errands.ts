@@ -19,8 +19,9 @@ export const errandSites: readonly Spot[] = [
     label: "A dropped wallet",
     node: "wallet",
     on: 1 << 1,
-    x: 16_800,
-    z: 18_000,
+    // In the gutter, where the crowd stood.
+    x: 16_500,
+    z: 18_550,
   },
   {
     errand: "pearl",

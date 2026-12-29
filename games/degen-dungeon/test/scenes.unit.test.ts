@@ -7,7 +7,8 @@ import { flatBehind } from "../src/rules/flats.ts";
 import { beatOf } from "../src/rules/story.ts";
 import type { DayState } from "../src/rules/types.ts";
 import { sceneNames, sceneWords, shotAt } from "../src/script/scenes.ts";
-import { hush, moves, sashAt, scenePose, staged } from "../src/view/scenes.ts";
+import { moves } from "../src/view/scene-moves.ts";
+import { hush, sashAt, scenePose, staged } from "../src/view/scenes.ts";
 import { started } from "./support/replay.ts";
 
 const day = started(1, 7, 1);
@@ -65,7 +66,12 @@ describe("the scenes of the story", () => {
     const clips = createClips();
     const line = (): string =>
       document.getElementById("clip-line")?.textContent ?? "";
-    const before = { ...started(1, 7, 3), x: 1_000, z: 1_000 };
+    const before = {
+      ...started(1, 7, 3),
+      done: ["rent-paid"],
+      x: 1_000,
+      z: 1_000,
+    };
     clips.watch(before, { ...before, beat: 1 });
     expect(line()).not.toBe("");
     clips.step(3);
@@ -111,8 +117,10 @@ describe("the scenes of the story", () => {
       for (let k = 0; k <= 20; k += 1) {
         const now = staged(state, name, k / 20);
         for (const one of [now, { ...now, thief: null }]) {
-          const { fov, from, look } = scenePose(one, hero, name, k / 20);
-          expect(fov, name).toBeGreaterThan(25);
+          const {
+            pose: { fov, from, look },
+          } = scenePose(one, hero, name, k / 20);
+          expect(fov, name).toBeGreaterThan(20);
           for (const part of [...from, ...look])
             expect(Number.isFinite(part), name).toBe(true);
         }

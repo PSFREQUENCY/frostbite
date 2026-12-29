@@ -1,5 +1,6 @@
 // One day in Nakasato, as the rules hold it. Everything is a whole number or a name, so a replay ends exactly where the player did.
 import type { Flat } from "./flats.ts";
+import type { Air } from "./skate.ts";
 
 export type Ride =
   | "bike"
@@ -72,7 +73,7 @@ export interface DayState {
   readonly cause: Cause | null;
   // A beat cop on a scooter, out at two stars.
   readonly cop: Point | null;
-  // The heroes who have joined today, two at most (a crew is three with the lead). 10 is Bit, the robot.
+  // The heroes who have joined today, two at most (a crew is three with the lead). 11 is Bit, the robot.
   readonly crew: readonly number[];
   // Whether the offer the seed decides is a scam today.
   readonly crooked: boolean;
@@ -215,6 +216,10 @@ export interface DayState {
   readonly tillAt: number;
   readonly line: Train | null;
   readonly skated: number;
+  // On a board (`skate.ts`): how fast it rolls (tenths of a centimetre a tick), which of the sixteen ways, and its time in the air off a lip.
+  readonly roll: number;
+  readonly rollDir: number;
+  readonly air: Air | null;
   readonly thiefLeg: number;
   readonly frozen: readonly Frost[];
   readonly peakFrozen: number;

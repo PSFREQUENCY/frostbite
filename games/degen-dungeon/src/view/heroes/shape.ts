@@ -9,7 +9,7 @@ import {
 import { bytesOf } from "../bytes.ts";
 import packed from "./data/cast.json" with { type: "json" };
 
-// The ten heroes and Bit, as they were sculpted (`art/heroes/`, the way Floe Run's are): each one solid worked out from round shapes that melt together,
+// The ten sculpted heroes and Bit, as they were sculpted (`art/heroes/`, the way Floe Run's are): each one solid worked out from round shapes that melt together,
 // with its paint and its bones worked out from the same shapes. They are kept as text (the frame may load no files) and opened once.
 export type CreatureName = keyof typeof packed;
 

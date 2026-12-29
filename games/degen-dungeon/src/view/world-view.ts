@@ -1,6 +1,5 @@
 import { Scene } from "three";
 
-import { storming } from "../rules/day.ts";
 import { risen } from "../rules/machine.ts";
 import { type DayState } from "../rules/types.ts";
 import {
@@ -13,10 +12,11 @@ import {
 import { buildAirdrop } from "./airdrop.ts";
 import { buildBoards } from "./boards.ts";
 import type { ClipKind } from "../script/clips.ts";
-import { isScene } from "../script/scenes.ts";
+import { isScene, shotAt } from "../script/scenes.ts";
 import { createRig } from "./camera.ts";
 import { buildChasers } from "./chasers.ts";
-import { clipPose } from "./clips.ts";
+import { createDirector } from "./director.ts";
+import { moodOf } from "./fans.ts";
 import { frameOf, opening } from "./cine.ts";
 import { buildCity, metres } from "./city.ts";
 import { moverOf } from "./bumps.ts";
@@ -38,13 +38,14 @@ import { createAfloat } from "./afloat.ts";
 import { buildArrows } from "./arrows.ts";
 import { shade } from "./shade.ts";
 import { buildNorth } from "./north.ts";
+import { createPortrait, type Portrait } from "./portrait.ts";
 import { buildRides } from "./rides.ts";
-import { createRiding } from "./riding.ts";
+import { createWheels } from "./wheels.ts";
 import { buildSaucers } from "./saucers.ts";
 import { buildWeatherFx } from "./weather-fx.ts";
 import { buildFlats } from "./flats.ts";
 import { buildShadow, createRing, ring } from "./ring.ts";
-import { hush, sashAt, scenePose, staged } from "./scenes.ts";
+import { cheersIn, hush, sashAt, staged } from "./scenes.ts";
 import { createFacing, intentFor, roomFor } from "./shot.ts";
 import type { Stage } from "./stage.ts";
 import { buildStatue } from "./statues.ts";
@@ -65,6 +66,7 @@ export interface WorldView {
   ): void;
   jump(): void; // a hop, for the screen only
   opening(seconds: number): string | null;
+  readonly portrait: Portrait;
   turntable(hero: number, locked: boolean, seconds: number, dt: number): void;
   write(message: string): void;
   yaw(): number;
@@ -82,7 +84,8 @@ export function createWorldView(stage: Stage): WorldView {
   const rides = buildRides();
   const statue = buildStatue();
   const town = buildTown();
-  const riding = createRiding(rides, town);
+  const riding = createWheels(rides, town, rides.root);
+  const director = createDirector();
   const saucers = buildSaucers();
   const skies = buildWeatherFx();
   const moon = buildMoon();
@@ -109,9 +112,8 @@ export function createWorldView(stage: Stage): WorldView {
     skies.root,
     flats.root,
     shadow,
-    ...cast.map(({ root }) => root),
-    ...forms.map(({ root }) => root),
-    ...chasers.actors.map(({ root }) => root),
+    director.light,
+    ...[...cast, ...forms, ...chasers.actors].map(({ root }) => root),
   );
   shade(scene);
   const past = createNewbie(scene);
@@ -131,9 +133,7 @@ export function createWorldView(stage: Stage): WorldView {
   const arrows = buildArrows();
   scene.add(arrows.root);
   const facing = createFacing();
-  let era = 0;
-  let [clock, jumped] = [0, -9];
-  let [open, sampled] = [0.5, -1];
+  let [clock, jumped, open, sampled, era] = [0, -9, 0.5, -1, 0];
   const hideAll = (): void => {
     for (const { root } of [...cast, ...forms]) root.visible = false;
     chasers.hide();
@@ -210,27 +210,18 @@ export function createWorldView(stage: Stage): WorldView {
       );
       city.night(dark);
       skies.show(state.weather, at.x, at.z, seconds, scene);
-      town.show(
-        state,
-        at.x,
-        at.z,
-        heading,
-        seconds,
-        dt,
-        riding.track(state, at, seconds, dt),
-      );
+      const drawn = riding.track(state, at, seconds, dt);
       const on = riding.where(state, at);
+      // The shot first, for everyone to keep out of.
+      const shot = director.shoot(real, state, on, clip, seconds);
+      const cut = scened === null ? 0 : shotAt(scened, part).index;
+      const mood = moodOf(state, scened, cut);
+      town.show(state, at.x, at.z, heading, seconds, dt, drawn);
       city.mark(state, seconds);
       north.show(state.gate > 0, seconds);
       const mover = moverOf(state, at.x, at.z, heading);
-      crowd.show(gatheringOf(state), seconds, mover, state.frozen);
-      airdrop.fall(
-        storming(state),
-        seconds,
-        at.x,
-        at.z,
-        [0, 0.4, 0.6, 0.9][state.tools] ?? 0,
-      );
+      crowd.show(gatheringOf(state), seconds, mover, state.frozen, mood);
+      airdrop.over(state, at, seconds);
       statue.pose(risen(state), seconds, dt);
       visionDepth.value +=
         ((state.looking ? 1 : 0) - visionDepth.value) * Math.min(1, dt * 4);
@@ -239,10 +230,14 @@ export function createWorldView(stage: Stage): WorldView {
       const since = up ? (seconds - jumped) / 1.8 : seconds - jumped;
       const lead = placeCast(castFor(cast, forms, state), state, on, {
         boarding: riding.boarding(state, at, seconds),
+        gone: riding.gone(),
+        handle: riding.handle(state, at, seconds),
         air: at.hold === null && !wet ? airAt(since) : -1,
+        cheer: cheersIn(scened, cut),
         dt,
         hop: at.hold === null && !wet ? hopAt(since) * (up ? 2.4 : 1) : 0,
         seconds,
+        skate: riding.skate(state, on, seconds, dt),
         way: wet ? "swim" : wayOf(state.gait, at.hold),
       });
       moon.wear(up ? (lead ?? null) : null, crownOf(state.hero));
@@ -250,7 +245,7 @@ export function createWorldView(stage: Stage): WorldView {
       town.root.visible = !up;
       moon.show(at.x, at.z, seconds, state.tick);
       saucers.show(state, seconds, up);
-      people.show(state, at, seconds, dt);
+      people.show(state, at, seconds, dt, mood);
       arrows.show(at, questAt(state), idle.step(state, dt), seconds);
       riding.show(state, at, seconds);
       chasers.show(state, at, seconds, dt, scened === null);
@@ -262,13 +257,16 @@ export function createWorldView(stage: Stage): WorldView {
       const room = roomFor(state, open);
       const rising = town.lantern(seconds);
       flats.show(state, scened === "climb-in" ? sashAt(part) : 0);
-      if (scened !== null)
-        rig.set(scenePose(state, on, scened, part), state.flat === null);
-      else if (clip !== null && !isScene(clip.kind))
-        rig.set(clipPose(clip.kind, on, part));
+      if (shot !== null) rig.set(shot);
       else if (rising === null) {
         const going = at.hold !== null || (state.dir >= 0 && !state.talk);
-        rig.aim(intentFor(state, closeUp), face ?? on, dt, going, room);
+        rig.aim(
+          intentFor(state, closeUp),
+          face ?? riding.seen(on),
+          dt,
+          going,
+          room,
+        );
       } else {
         const [x, y, z] = rising;
         rig.aim("follow", { heading, x, y: y - 1.6, z }, dt, false, room);
@@ -277,6 +275,7 @@ export function createWorldView(stage: Stage): WorldView {
     },
     jump() {
       jumped = clock;
+      riding.jump();
     },
     opening(seconds) {
       const frame = frameOf(opening, seconds);
@@ -288,6 +287,7 @@ export function createWorldView(stage: Stage): WorldView {
       show(seconds);
       return frame.caption;
     },
+    portrait: createPortrait(stage, cast),
     turntable(hero, locked, seconds, dt) {
       idleAt(seconds, ring.x, ring.z);
       grown(1);

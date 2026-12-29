@@ -41,7 +41,7 @@ export const venueTalks: Readonly<
   },
   "do-skate": {
     answers: ["Grab a board", "Leave"],
-    say: "Drop in, carve the bowl, grind the rail. Grab a board off the rack and skate five seconds round the park. Fall down, get up, that is the whole sport.",
+    say: "A bowl, three half pipes, three hills and two rails. Hold a way between two walls and you go higher each time. Skate five seconds for the day. Fall down, get up.",
   },
   "do-track": {
     answers: ["Cut a track, 50", "Leave"],

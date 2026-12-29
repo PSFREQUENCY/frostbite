@@ -179,11 +179,7 @@ export function furnish(kind: VenueKind, at: Place, props: Props): Inside {
       lit(put("pill", [0, -16, 5], [5, 1.4, 0.3], "#ff3b3b", true));
       return inside;
     case "skate":
-      stand("skatefloor", 0, 0);
-      for (const side of [-1, 1]) {
-        stand("quarterpipe", 0, side * 14.4, undefined, side > 0 ? Math.PI : 0);
-        stand("grindrail", side * 12, 0, undefined, Math.PI / 2);
-      }
+      // (All of it is `skate-ground.ts`'s, laid where the rules have it.)
       return inside;
     case "park":
       // The green itself is `venues.ts`\'s (`ground/grass.ts`); benches face its pond.

@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { goalFor, questLineOf } from "../src/page/words.ts";
 import { questAt } from "../src/quest.ts";
-import { invasionTick } from "../src/rules/invasion.ts";
+import { aboardFloor, nightTick } from "../src/rules/constants.ts";
+import { beams, invasionTick } from "../src/rules/invasion.ts";
 import { spotNamed } from "../src/rules/places.ts";
 import { crewWanted, questOf, questsOn } from "../src/rules/story.ts";
 import type { DayState } from "../src/rules/types.ts";
@@ -13,16 +14,18 @@ const told = ["speech", "wallet-found"];
 describe("the way to the next thing to do", () => {
   it("leads through the first two days and the last, quest by quest, each to its own place", () => {
     const first = started(1, 7, 1);
+    // (The rent comes first while it is owed and there is enough for it.)
+    const second = { ...started(1, 7, 2), done: ["rent-paid"] };
     const days: readonly (readonly [string, DayState, string | null])[] = [
       ["speech", first, "frost"],
       ["wallet", { ...first, done: ["speech"] }, "wallet"],
       ["wallet", { ...first, done: told }, "pearl"],
       ["paper", { ...first, done: [...told, "wallet-returned"] }, "faucet"],
-      ["gig", { ...started(1, 7, 2), parcel: "faucet" }, "faucet"],
-      ["gig", started(1, 7, 2), null],
-      ["ride", { ...started(1, 7, 2), gigs: 1 }, null],
-      ["trade", { ...started(1, 7, 2), gigs: 1, rides: 1 }, "chart"],
-      ["dash", { ...started(1, 7, 6), beat: 1 }, "dash"],
+      ["gig", { ...second, parcel: "faucet" }, "faucet"],
+      ["gig", second, null],
+      ["ride", { ...second, gigs: 1 }, null],
+      ["trade", { ...second, gigs: 1, rides: 1 }, "chart"],
+      ["dash", { ...started(1, 7, 6), beat: 1, done: ["rent-paid"] }, "dash"],
       ["crew", { ...started(1, 7, 7), crew: [] }, null],
     ];
     for (const [quest, day, place] of days) {
@@ -73,5 +76,54 @@ describe("the way to the next thing to do", () => {
     expect(ways.slice(0, -1).every((at) => at !== null)).toBe(true);
     for (const state of [...states, { flyUntil: 900 }, { beamed: 3 }])
       expect(goalFor({ ...day, ...state })).not.toMatch(/undefined/u);
+  });
+
+  it("says and shows what is urgent in its own place: aboard, locked out, owing at nightfall, broke, on a train or a board", () => {
+    const [ship] = beams;
+    if (ship === undefined) throw new Error("no saucers");
+    const day: DayState = { ...started(1, 7, 3), talk: null, tick: 90 };
+    const deck = { ...day, floor: aboardFloor, x: ship.x, z: ship.z };
+    const [empty, laden] = [deck, { ...deck, bag: 3 }].map((one) => ({
+      at: questAt(one),
+      line: goalFor(one),
+    }));
+    // With something to offer, to the envoy; with nothing, the pad down.
+    expect(laden?.at).not.toEqual(empty?.at);
+    expect([empty?.line, laden?.line]).toEqual([
+      expect.stringMatching(/beam down/u),
+      expect.stringMatching(/envoy/u),
+    ]);
+    const landlord = spotNamed("landlord-7");
+    const bed = spotNamed("home-7");
+    const till = spotNamed("till-7");
+    const at = (more: Partial<DayState>) => {
+      const to = questAt({ ...day, ...more });
+      return to === null ? null : { x: to.x, z: to.z };
+    };
+    const of = (spot: typeof bed) =>
+      spot === undefined ? null : { x: spot.x, z: spot.z };
+    expect(at({ done: ["evicted"], drain: 9 })).toEqual(of(landlord));
+    expect(at({ drain: 9 })).toEqual(of(bed));
+    const late = {
+      ...started(1, 7, 2),
+      pocket: 0,
+      talk: null,
+      tick: nightTick - 30,
+    };
+    expect(at({ ...late, pocket: 9_000 })).toEqual(of(landlord));
+    // The till first, if there is something in it and the pocket is short.
+    expect(at({ ...late, tillAt: 0 })).toEqual(of(till));
+    expect(at({ ...late, tillAt: nightTick })).toEqual(of(landlord));
+    const line = (more: Partial<DayState>) => goalFor({ ...day, ...more });
+    const lines = [
+      { done: ["evicted"] },
+      { done: ["repossessed"] },
+      { ride: "board" as const, skated: 0 },
+      { line: { from: 0, to: 3, until: 900 } as never },
+      { elevator: { to: 20 } as never },
+      late,
+    ].map(line);
+    expect(new Set(lines).size).toBe(lines.length);
+    for (const one of lines) expect(one).not.toMatch(/undefined|NaN/u);
   });
 });

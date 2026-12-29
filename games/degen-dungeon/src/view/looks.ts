@@ -1,4 +1,4 @@
-// How each body looks: the ten heroes in the order of the rules' `heroes`, then Bit, the tux, the beat cop, Max's Vests, and the town's
+// How each body looks: the eleven heroes in the order of the rules' `heroes`, then Bit, the tux, the beat cop, Max's Vests, and the town's
 // crowd. Every look is an original design; the colours are a draft for the owner.
 
 export type Face =
@@ -78,6 +78,7 @@ export const heroLooks: readonly Look[] = [
   look("unicorn", 1.7, ["#f5f0ff", "#b48cff", "#f5f0ff", "#ffd166"], {
     tail: "#ff8fd8",
   }),
+  look("person", 1.8, ["#f3f1ee", "#f0402c", "#f0c53a", "#d9a520"]),
 ];
 export const bitLook = look("robot", 1.4, [
   "#c7d2e0",

@@ -808,4 +808,18 @@ def rowboat():
     return k
 
 
-MAKERS = {f.__name__: f for f in (aboard, auctionframe, backdoor, canister, cellardoor, chestfreezer, dropbox, faucet, fusebox, glowsticks, horseshoe, icepillar, lampflyer, lockers, loosenote, lootsack, note, noticeboard, parcels, pizzabox, postbox, rebrandbooth, ropeposts, rowboat, safe, sitecrane, snowpile, stoop, tripod, vacuumstand, yacht)}
+def microphone():
+    """A speaker's microphone on its stand: a heavy round foot, a thin pole with its clutch, and the head on a short neck, its cable down to the ground."""
+    k = Kit("microphone")
+    k.turn([(0, 0), (0.15, 0), (0.155, 0.008), (0.145, 0.022), (0.03, 0.034), (0, 0.034)], (0, 0, 0), IRON, around=28)
+    k.tube([(0, 0.03, 0), (0, 0.86, 0)], 0.012, CHROME, 10)
+    k.tube([(0, 0.84, 0), (0, 0.94, 0)], 0.019, BLACK, 12)
+    k.tube([(0, 0.92, 0), (0, 1.27, 0)], 0.008, CHROME, 8)
+    k.tube([(0, 1.26, 0), (0, 1.33, -0.02), (0, 1.36, -0.06)], 0.014, BLACK, 10, curve=5)
+    k.tube([(0, 1.335, 0.03), (0, 1.385, -0.09)], [0.017, 0.022], BLACK, 14)
+    k.ball((0.034, 0.034, 0.036), (0, 1.4, -0.122), finish("#8f959c", 0.35, 0.9, weave="cloth"), around=16)
+    k.tube([(0, 1.33, 0.035), (0.03, 1.1, 0.05), (0.018, 0.7, 0.02), (0.03, 0.3, 0.03), (0.09, 0.03, 0.1), (0.3, 0.008, 0.35), (0.5, 0.008, 0.9)], 0.005, BLACK, 6, curve=6)
+    return k
+
+
+MAKERS = {f.__name__: f for f in (microphone, aboard, auctionframe, backdoor, canister, cellardoor, chestfreezer, dropbox, faucet, fusebox, glowsticks, horseshoe, icepillar, lampflyer, lockers, loosenote, lootsack, note, noticeboard, parcels, pizzabox, postbox, rebrandbooth, ropeposts, rowboat, safe, sitecrane, snowpile, stoop, tripod, vacuumstand, yacht)}

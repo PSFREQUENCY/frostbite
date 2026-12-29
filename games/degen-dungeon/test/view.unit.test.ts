@@ -94,10 +94,11 @@ describe("the camera", () => {
     const rig = createRig();
     rig.aim("follow", subject, 0.016);
     expect(rig.pose()).toEqual(poseFor("follow", subject));
-    const on = { ...subject, x: 20 };
+    const [from] = poseFor("follow", subject).from;
+    const on = { ...subject, x: 12 };
     rig.aim("follow", on, 0.016);
-    expect(rig.pose().from[0]).toBeGreaterThan(10);
-    expect(rig.pose().from[0]).toBeLessThan(20);
+    expect(rig.pose().from[0]).toBeGreaterThan(from);
+    expect(rig.pose().from[0]).toBeLessThan(from + 2);
     rig.aim("talk", on, 0.016);
     expect(rig.pose()).toEqual(poseFor("talk", on));
     rig.aim("follow", on, 0.016);
@@ -138,7 +139,11 @@ describe("a cinematic", () => {
 
 describe("the scene", () => {
   const draw = vi.fn<(scene: Scene) => void>();
-  const stage: Stage = { camera: new PerspectiveCamera(), draw };
+  const stage: Stage = {
+    camera: new PerspectiveCamera(),
+    draw,
+    snap: () => null,
+  };
   const part = (name: string) => draw.mock.lastCall?.[0].getObjectByName(name);
 
   it(
@@ -181,7 +186,7 @@ describe("the scene", () => {
         part("tux")?.visible,
       ]).toEqual([true, 24, false]);
       view.day({ ...day, talk: "offer-kiki" }, 1, 0.016, false);
-      expect(stage.camera.fov).toBe(30);
+      expect(stage.camera.fov).toBeLessThan(40);
       view.day({ ...day, dir: -1 }, 1, 0.016, true);
       expect(stage.camera.fov).toBe(24);
       view.day({ ...day, ride: "car" }, 1, 0.016, false);

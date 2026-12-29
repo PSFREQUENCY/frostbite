@@ -5,7 +5,7 @@ import { onLand, wallBeside } from "../rules/world.ts";
 import { turnTo } from "./camera.ts";
 import { storey, storeyAt } from "./flat-height.ts";
 import { hillAt } from "./hill.ts";
-import { liftOf, ollieOf } from "./lift.ts";
+import { liftOf } from "./lift.ts";
 import { roofAt } from "./lots.ts";
 import { climbAcross, seatHeight } from "./letters.ts";
 
@@ -140,11 +140,7 @@ export function createClimber(): Climber {
       shown += Math.max(-step, Math.min(step, target - shown));
       const y = ground + shown;
       if (wall === null || shown <= 0)
-        return glide(
-          { ground, heading, hold: null, x, y: y + ollieOf(state), z },
-          dt,
-          letter,
-        );
+        return glide({ ground, heading, hold: null, x, y, z }, dt, letter);
       const reach = (wall.gap / 100 - hugGap) * Math.min(1, shown / hugBy);
       // Up a letter, the body keeps to the stroke it climbs.
       const across =

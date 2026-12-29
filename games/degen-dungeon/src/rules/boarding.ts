@@ -1,3 +1,4 @@
+import { still } from "./skate.ts";
 import { storeys } from "./climb.ts";
 import { borrowHeat } from "./constants.ts";
 import { valetBay } from "./deal.ts";
@@ -44,5 +45,6 @@ export function stepOff(day: Draft): null {
     ].slice(-6);
   day.ride = "foot";
   day.rideId = "";
+  Object.assign(day, still);
   return null;
 }

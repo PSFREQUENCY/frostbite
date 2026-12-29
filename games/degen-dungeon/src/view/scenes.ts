@@ -9,117 +9,16 @@ import { thiefStart } from "../rules/errands.ts";
 import type { DayState, Point } from "../rules/types.ts";
 import { shotAt, type SceneName } from "../script/scenes.ts";
 import { heightOf } from "./actor.ts";
-import type { Pose, Subject } from "./camera.ts";
+import type { Pose, Subject, Vec } from "./camera.ts";
+import { fans, speaksTo } from "./fans.ts";
+import { type Move, moves } from "./scene-moves.ts";
 import { hillAt } from "./hill.ts";
 import { standAt } from "./stand.ts";
 
-// The story's scenes, as shots round whoever they are about: the hero, a person at their place, the thief on the run, or where the next
-// quest is. A shot is a move of the camera in that one's own frame (metres ahead of them, up, and to their right, where ahead of anyone
-// but the hero and the thief is toward the hero), looking at a height on them (or a little ahead of them), through a lens. What everyone does meanwhile is `staged`:
+// The story's scenes, as shots round whoever they are about: the hero, a person at their place, somebody in the crowd, the thief on the
+// run, or where the next quest is (`scene-moves.ts` has the moves). What everyone does meanwhile is `staged`:
 // the day as it is drawn for a moment of the scene, with the hero, the thief or the crowd somewhere they were or are about to be. The rules' day stands
 // still all the while.
-type On = "goal" | "hero" | "thief" | (string & {});
-type At = readonly [ahead: number, up: number, right: number];
-interface Move {
-  readonly fov: number;
-  readonly from: At;
-  // How high on them the camera looks, and how far ahead of them.
-  readonly look: number;
-  readonly past?: number;
-  readonly on: On;
-  readonly to: At;
-}
-const shot = (
-  on: On,
-  from: At,
-  to: At,
-  look: number,
-  fov: number,
-  past = 0,
-): Move => ({ fov, from, look, on, past, to });
-// A face, filling the frame, the camera creeping in; and two together, from the side.
-const face = (on: On, side = 1): Move =>
-  shot(on, [2.5, 1.65, 0.9 * side], [2.1, 1.6, 0.6 * side], 1.5, 32);
-const pair = (on: On, side = 1): Move =>
-  shot(on, [1.4, 1.7, 4 * side], [0.6, 1.5, 3.2 * side], 1.25, 36, 0.8);
-const round = (on: On, side = 1): Move =>
-  shot(on, [3.6, 1.2, 2.4 * side], [1, 2.6, 5.4 * side], 1.1, 42);
-const low = (on: On): Move => shot(on, [5, 0.5, 1.6], [3.4, 0.6, 1.2], 1.1, 44);
-
-export const moves: Readonly<Record<SceneName, readonly Move[]>> = {
-  beach: [
-    shot("hero", [-3, 1.8, 1], [-5, 2.6, 1.4], 1.4, 55, 14),
-    face("hero"),
-    shot("hero", [5, 1.4, 2], [15, 8, 6], 1.2, 50),
-  ],
-  // Whoever was waiting stands to the left of what it was about, the hero facing them: from beyond them, all of it in the frame.
-  beat: [
-    shot("goal", [1.5, 1.9, -5.2], [1.3, 1.7, -4.3], 1.1, 44, 1.2),
-    face("hero", -1),
-    round("hero"),
-  ],
-  "climb-in": [
-    shot("hero", [-4.4, 1.9, 2.2], [-3.4, 1.8, 1.4], 1.3, 42),
-    shot("hero", [3.4, 1.5, 1.2], [3.1, 1.5, 0.7], 1, 58),
-  ],
-  "dash-off": [
-    low("hero"),
-    shot("hero", [-2.4, 1.7, 0.7], [-3.4, 2.4, 1], 1.4, 55, 10),
-  ],
-  "dash-over": [low("hero"), round("hero", -1)],
-  "gig-done": [pair("hero"), face("hero")],
-  "gig-on": [pair("hero", -1), low("hero")],
-  joined: [face("mate"), round("hero")],
-  next: [shot("goal", [17, 11, 7], [8.5, 3.8, 3], 1.2, 48)],
-  paper: [
-    shot("hero", [1.5, 1.5, 0.5], [1.1, 1.35, 0.3], 1, 34),
-    face("hero", -1),
-  ],
-  "purse-caught": [
-    shot("thief", [4.6, 0.9, 1.3], [3.6, 1.1, 1.1], 1.2, 44),
-    pair("hero"),
-    round("hero"),
-  ],
-  "purse-returned": [face("rosa"), pair("rosa")],
-  "ride-done": [low("hero"), round("hero")],
-  "ride-on": [
-    shot("hero", [4, 0.6, 2.6], [5.5, 0.8, 3.4], 1.4, 50),
-    round("hero", -1),
-  ],
-  sleep: [
-    shot("hero", [2.6, 1.5, 1.2], [3, 2, 1.6], 1, 44),
-    shot("hero", [3, 2.2, 1.6], [4.4, 3.4, 2.4], 0.8, 50),
-  ],
-  snatch: [
-    face("rosa"),
-    shot("rosa", [3.4, 1.3, -2.6], [3, 1.2, -2.2], 1.2, 42),
-    shot("thief", [5.2, 0.7, 1.4], [4, 0.9, 1.1], 1.1, 46),
-    face("rosa", -1),
-  ],
-  speech: [
-    shot("frost", [30, 8, -5], [14, 3.6, -3], 1.8, 42),
-    face("frost"),
-    shot("frost", [-2.6, 3.1, 1.2], [-3.4, 3.6, -1], 1.6, 52, 14),
-    face("hero"),
-  ],
-  "speech-done": [
-    shot("frost", [-3, 4, 2], [-4, 6, -2], 1.2, 55, 16),
-    face("frost", -1),
-    shot("wallet", [3, 1.4, 1], [1.7, 0.7, 0.5], 0.05, 40),
-  ],
-  trade: [face("hero"), round("hero", -1)],
-  tunnel: [
-    low("hero"),
-    shot("hero", [2.6, 1.5, 0.8], [3.4, 1.7, 1], 1.4, 50, -6),
-    shot("hero", [-3, 1.8, 0.8], [-4, 2, 0.4], 1.4, 58, 12),
-  ],
-  "wallet-found": [
-    shot("hero", [1.6, 1.3, 0.6], [1.2, 1.2, 0.4], 0.95, 36),
-    face("hero", -1),
-  ],
-  "wallet-returned": [face("pearl"), face("pearl", -1)],
-};
-
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 const smooth = (t: number): number => t * t * (3 - 2 * t);
 const between = (a: Point, b: Point, t: number): Point => ({
@@ -151,9 +50,22 @@ export function staged(
     case "beat":
       return { ...state, beat: Math.max(0, state.beat - 1), talk: "beat" };
     case "speech-done":
-      return index > 1
+      return index > 2
         ? state
         : { ...state, done: state.done.filter((id) => id !== "speech") };
+    // She is still there to give it back to, and has plenty to say about it.
+    case "purse-returned":
+      return {
+        ...state,
+        done: state.done.filter((id) => id !== "purse-returned"),
+        talk: "rosa",
+      };
+    case "wallet-returned":
+      return {
+        ...state,
+        done: state.done.filter((id) => id !== "wallet-returned"),
+        talk: "pearl",
+      };
     // He tugs it off her arm and is away down the street.
     case "snatch": {
       const door = spotNamed("rosa") ?? thiefStart;
@@ -224,74 +136,114 @@ export function hush(scene: Object3D, name: SceneName | null): void {
   }
 }
 
+// When the hero cannot help but cheer: the last shot of a thing well done.
+export const cheersIn = (name: SceneName | null, index: number): boolean =>
+  (name === "beat" && index === 2) ||
+  (name === "dash-over" && index === 1) ||
+  (name === "purse-caught" && index === 2) ||
+  (name === "trade" && index === 1) ||
+  (name === "beach" && index === 2);
+
 // How far up the sash is, at a moment of climbing in.
 export const sashAt = (through: number): number => {
   const { index, part } = shotAt("climb-in", through);
   return index === 0 ? smooth(Math.min(1, part * 1.4)) : 1;
 };
 
-// Where a scene's camera is, for where the hero is drawn.
-export function scenePose(
+// Whoever a shot is on: where they are, and the way they face.
+export function subjectOf(
   state: DayState,
   hero: Subject,
-  name: SceneName,
-  through: number,
-): Pose {
-  const { index, part } = shotAt(name, through);
-  const move = moves[name][index] ?? face("hero");
+  on: Move["on"],
+  name: SceneName | null,
+): Subject {
   const toHero = (x: number, z: number): Subject => ({
     heading: Math.atan2(hero.z - z, hero.x - x),
     x,
     y: hillAt(x, z),
     z,
   });
-  const find = (): Subject => {
-    if (move.on === "hero") return hero;
-    if (move.on === "mate")
-      return {
-        ...hero,
-        x: hero.x + Math.sin(hero.heading) * 1.7 - Math.cos(hero.heading) * 0.5,
-        z: hero.z - Math.cos(hero.heading) * 1.7 - Math.sin(hero.heading) * 0.5,
-      };
-    if (move.on === "thief") {
-      const { thief } = state;
-      return thief === null
-        ? hero
-        : {
-            heading: name === "snatch" ? 0 : hero.heading,
-            x: thief.x / 100,
-            y: 0,
-            z: thief.z / 100,
-          };
-    }
-    if (move.on === "goal") {
-      const at = name === "beat" ? beatOf(state)?.at : questAt(state);
-      return at === undefined || at === null
-        ? hero
-        : toHero(at.x / 100, at.z / 100);
-    }
-    const spot = spotNamed(move.on);
-    if (spot === undefined) return hero;
-    if (move.on === "wallet") return toHero(spot.x / 100, spot.z / 100);
-    const { x, z } = standAt(spot);
-    const seen = toHero(x, z);
-    // Frost speaks to the whole street, east of the steps.
-    return move.on === "frost" ? { ...seen, heading: -0.25 } : seen;
-  };
-  const { heading, x, y, z } = find();
+  if (on === "hero") return hero;
+  if (on === "mate")
+    return {
+      ...hero,
+      x: hero.x + Math.sin(hero.heading) * 1.7 - Math.cos(hero.heading) * 0.5,
+      z: hero.z - Math.cos(hero.heading) * 1.7 - Math.sin(hero.heading) * 0.5,
+    };
+  if (on === "thief") {
+    const { thief } = state;
+    return thief === null
+      ? hero
+      : {
+          heading: name === "snatch" ? 0 : hero.heading,
+          x: thief.x / 100,
+          y: 0,
+          z: thief.z / 100,
+        };
+  }
+  if (on === "goal") {
+    const at = name === "beat" ? beatOf(state)?.at : questAt(state);
+    return at === undefined || at === null
+      ? hero
+      : toHero(at.x / 100, at.z / 100);
+  }
+  const spot = spotNamed(
+    on === "frost" || on.startsWith("fan-") ? "frost" : on,
+  );
+  if (spot === undefined) return hero;
+  if (on === "wallet") return toHero(spot.x / 100, spot.z / 100);
+  const { x, z } = standAt(spot);
+  const fan = fans.find(({ id }) => id === on);
+  // Somebody in the crowd looks up at Frost; Frost speaks to all of them.
+  if (fan !== undefined)
+    return {
+      heading: Math.atan2(z - fan.z, x - fan.x),
+      x: fan.x,
+      y: hillAt(fan.x, fan.z),
+      z: fan.z,
+    };
+  const seen = toHero(x, z);
+  return on === "frost" ? { ...seen, heading: speaksTo } : seen;
+}
+
+// One move at a moment of it (0 to 1): the pose, and the face it is on.
+export function movePose(
+  move: Move,
+  { heading, x, y, z }: Subject,
+  part: number,
+  tall: number,
+): { readonly face: Vec; readonly pose: Pose } {
   // Taller or shorter than most, a hero is looked at from higher or lower, and from further off.
-  const size =
-    move.on === "hero" ? Math.max(0.8, heightOf(state.hero) / 1.75) : 1;
+  const size = move.on === "hero" ? Math.max(0.8, tall / 1.75) : 1;
   const [cos, sin] = [Math.cos(heading), Math.sin(heading)];
   const t = smooth(part);
-  const [front, up, right] = [0, 1, 2].map(
+  const [a = 0, u = 0, r = 0] = [0, 1, 2].map(
     (axis) => mix(move.from[axis] ?? 0, move.to[axis] ?? 0, t) * size,
   );
-  const [a, u, r] = [front ?? 0, up ?? 0, right ?? 0];
   const past = move.past ?? 0;
   return {
-    fov: move.fov,
-    from: [x + cos * a - sin * r, y + u, z + sin * a + cos * r],
-    look: [x + cos * past, y + move.look * size, z + sin * past],
+    face: [x, y + Math.max(0.6, move.look) * size, z],
+    pose: {
+      fov: move.fov,
+      from: [x + cos * a - sin * r, y + u, z + sin * a + cos * r],
+      look: [x + cos * past, y + move.look * size, z + sin * past],
+    },
   };
+}
+// Where a scene's camera would like to be, for where the hero is drawn.
+export function scenePose(
+  state: DayState,
+  hero: Subject,
+  name: SceneName,
+  through: number,
+): { readonly face: Vec; readonly pose: Pose } {
+  const { index, part } = shotAt(name, through);
+  const move = moves[name][index] ?? moves.next[0];
+  if (move === undefined) throw new Error(`no shot in ${name}`);
+  return movePose(
+    move,
+    subjectOf(state, hero, move.on, name),
+    part,
+    heightOf(state.hero),
+  );
 }

@@ -141,7 +141,7 @@ describe("the crowd as people", () => {
   });
 
   it(
-    "stands each of the crowd where they are put, facing their way, tipped over if knocked, a little taller or shorter",
+    "stands each of the crowd where they are put, facing their way, square to a slope they ride, a little taller or shorter",
     () => {
       const eye = new Vector3(100, 0, 100);
       const crowd = gather(8, eye);
@@ -151,28 +151,21 @@ describe("the crowd as people", () => {
         (who) => folk[kindOfWho(who)] === "ama",
       );
       const doing = { at: 0, move: "stamp" as const };
-      crowd.add(
-        amas[0] ?? 0,
-        1,
-        0,
-        2,
-        Math.PI / 2,
-        null,
-        1.05,
-        "#5beac6",
-        doing,
-      );
+      crowd.add(amas[0] ?? 0, 1, 0, 2, Math.PI / 2, 1.05, "#5beac6", doing);
       crowd.add(
         amas[1] ?? 0,
         3,
         0.2,
         4,
         0,
-        new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), 1.4),
         1,
         "#ff5d5d",
         { at: 0, move: "cheer" },
+        new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), 1.4),
       );
+      // Whatever they hold is in their hand, where they stand: up, cheering.
+      const hand = crowd.hand("R", new Vector3());
+      expect(Math.hypot(hand.x - 3, hand.z - 4)).toBeLessThan(2.4);
       crowd.settle();
       const first = crowd.company.group.getObjectByName("company-0");
       if (!(first instanceof InstancedMesh)) throw new Error("no crowd");
@@ -188,9 +181,9 @@ describe("the crowd as people", () => {
         0.3,
       );
       // Right in front of the camera they are the finer make of themselves; and there is only room for so many.
-      crowd.add(amas[0] ?? 0, 100, 0, 101, 0, null, 1, "#5beac6", doing);
+      crowd.add(amas[0] ?? 0, 100, 0, 101, 0, 1, "#5beac6", doing);
       for (let k = 0; k < 20; k += 1)
-        crowd.add(k, 5, 0, 5, 0, null, 1, "#5beac6", doing);
+        crowd.add(k, 5, 0, 5, 0, 1, "#5beac6", doing);
       crowd.settle();
       const feet = crowd.company.group.getObjectByName("crowd-feet");
       expect(feet instanceof InstancedMesh ? feet.count : 0).toBeLessThan(9);

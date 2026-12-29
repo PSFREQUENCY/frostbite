@@ -38,6 +38,7 @@ export function clipPose(
   kind: Exclude<ClipKind, SceneName>,
   { heading, x, y, z }: Subject,
   part: number,
+  tall = 1.72,
 ): Pose {
   const t = part * part * (3 - 2 * part);
   const round = (
@@ -53,9 +54,21 @@ export function clipPose(
   });
   switch (kind) {
     case "orbit":
-      return round(heading + Math.PI * (0.6 + t * 0.9), 4.6, 1.9, 1.2, 40);
+      return round(
+        heading + Math.PI * (0.6 + t * 0.9),
+        4.6,
+        1.9,
+        tall * 0.66,
+        40,
+      );
     case "push":
-      return round(heading + 0.5, 3.6 - t * 2.2, 1.5, 1.1, 34 - t * 8);
+      return round(
+        heading + 0.5,
+        3.6 - t * 1.9,
+        tall * 0.88,
+        tall * (0.68 + 0.1 * t),
+        34 - t * 6,
+      );
     case "crane":
       return round(heading + Math.PI + 0.4, 3 + t * 6, 0.8 + t * 8, 1, 50);
     case "show":

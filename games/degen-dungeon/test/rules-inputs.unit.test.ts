@@ -22,7 +22,7 @@ describe("starting a day", () => {
     const wrong: Readonly<Record<string, number | string>>[] = [
       { day: 0, hero: 1 },
       { day: 8, hero: 1 },
-      { day: 1, hero: 10 },
+      { day: 1, hero: 11 },
       { day: 1.5, hero: 1 },
       { day: 1, hero: "7" },
     ];

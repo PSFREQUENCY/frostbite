@@ -1,10 +1,12 @@
-import { Group, Quaternion, Vector3 } from "three";
+import { Group } from "three";
 
 import { block, lots } from "../rules/constants.ts";
 import { createBumps, type Mover } from "./bumps.ts";
+import { buildBags } from "./carried.ts";
 import { gather, walks, type Gathered } from "./crowd-people.ts";
 import { hash } from "./hash.ts";
 import { hillAt } from "./hill.ts";
+import { inShot } from "./lens.ts";
 import { lanes, stepRound, type Solid } from "./pavement.ts";
 import { dexLot, stairs } from "./podium.ts";
 
@@ -114,15 +116,15 @@ export function wayRound(
 
 // How many are drawn at most, nearest first.
 const most = 64;
-const tipAxis = new Vector3();
 
 export function buildWalkers(): Walkers {
   const root = new Group();
   root.name = "walkers";
   // Made the first time the streets are shown, as making them takes a moment.
   let made: Gathered | null = null;
-  const placed = createBumps(people);
-  const tipQ = new Quaternion();
+  const bumps = createBumps(people);
+  const bags = buildBags(most);
+  root.add(bags.mesh);
   const spots = Array.from({ length: people }, () => ({ gap: 0, x: 0, z: 0 }));
   return {
     root,
@@ -140,12 +142,17 @@ export function buildWalkers(): Walkers {
             ? [180, 180]
             : [hero.x, hero.z]
           : [near.x, near.z];
+      // They walk round a hero who is standing still.
+      const around =
+        hero === null || hero.moving
+          ? standing
+          : [...standing, { r: 0.45, x: hero.x, z: hero.z }];
       // Where everybody is now, before any is drawn, so the nearest can be found.
       walkers.forEach((walker, index) => {
         const [x, z] = wayRound(
           walker.box,
-          walker.phase + walker.speed * seconds,
-          standing,
+          walker.phase + walker.speed * (seconds - bumps.late(index, seconds)),
+          around,
         );
         const spot = spots[index];
         if (spot !== undefined)
@@ -170,62 +177,59 @@ export function buildWalkers(): Walkers {
         .slice(0, shown);
       for (const { index } of nearest) {
         const spot = spots[index];
-        if (spot === undefined) continue;
-        const at = placed(index, spot.x, spot.z, seconds, hero);
-        const tip =
-          at.tip === null || at.tip.lean === 0
-            ? null
-            : tipQ.setFromAxisAngle(
-                tipAxis.set(at.tip.z, 0, -at.tip.x).normalize(),
-                at.tip.lean,
-              );
+        if (spot === undefined || inShot(spot.x, spot.z)) continue;
         const coat =
           coats[Math.floor(hash(index, 1, 7) * coats.length)] ?? "#ffffff";
-        const tall = 0.94 + hash(index, 5, 7) * 0.12;
         const walker = walkers[index];
-        if (walker !== undefined) {
-          const [, , heading] = round(
-            walker.box,
-            walker.phase + walker.speed * seconds,
-          );
-          const turn = Math.PI / 2 - heading + (walker.speed < 0 ? Math.PI : 0);
-          const doing = {
-            at: (seconds + walker.phase) * Math.abs(walker.speed) * 0.8,
-            move: walks[index % walks.length] ?? "walkEasy",
-          };
-          crowd.add(
-            index,
-            at.x,
-            at.lift + hillAt(at.x, at.z),
-            at.z,
-            turn,
-            tip,
-            tall,
-            coat,
-            at.tip === null ? doing : { at: 0, move: "standEasy" },
-          );
-          continue;
-        }
         // One of a pair: the left one talks with their hands, the right one listens and laughs now and then.
         const talker = (index - walkers.length) % 2 === 0;
-        const move = talker
-          ? "answer"
-          : Math.sin(seconds * 0.4 + index) > 0.7
-            ? "laugh"
-            : "standEasy";
-        crowd.add(
+        const since = seconds - bumps.late(index, seconds);
+        const going =
+          walker === undefined
+            ? {
+                doing: {
+                  at: seconds + index,
+                  move: talker
+                    ? ("answer" as const)
+                    : Math.sin(seconds * 0.4 + index) > 0.7
+                      ? ("laugh" as const)
+                      : ("standEasy" as const),
+                },
+                turn: talker ? Math.PI / 2 : -Math.PI / 2,
+              }
+            : {
+                doing: {
+                  at: (since + walker.phase) * Math.abs(walker.speed) * 0.8,
+                  move: walks[index % walks.length] ?? "walkEasy",
+                },
+                turn:
+                  Math.PI / 2 -
+                  round(walker.box, walker.phase + walker.speed * since)[2] +
+                  (walker.speed < 0 ? Math.PI : 0),
+              };
+        const now = bumps.place(
           index,
-          at.x,
-          at.lift + hillAt(at.x, at.z),
-          at.z,
-          talker ? Math.PI / 2 : -Math.PI / 2,
-          tip,
-          tall,
-          coat,
-          { at: seconds + index, move },
+          { ...going, x: spot.x, z: spot.z },
+          seconds,
+          hero,
+          walker !== undefined,
         );
+        const drawn = crowd.add(
+          index,
+          now.x,
+          hillAt(now.x, now.z),
+          now.z,
+          now.turn,
+          0.94 + hash(index, 5, 7) * 0.12,
+          coat,
+          now.doing,
+        );
+        // One in four has been to the shops.
+        if (drawn && walker !== undefined && hash(index, 8, 3) < 0.25)
+          bags.put(index, crowd, hillAt(now.x, now.z), now.turn);
       }
       crowd.settle();
+      bags.settle();
     },
   };
 }

@@ -14,8 +14,9 @@ import { topFloor } from "./haus.ts";
 // (S, who signs as Satoshi); the dragon flies, low at first and then high, longer at each level (`flight.ts`); the miner digs anywhere and now and then turns up a gem; the ice giant
 // breathes frost that freezes whoever is close ahead; the wizard blinks a few metres; the dog and the cat see with frost vision, the cat
 // for longer; the bull charges; the bear's strength stops the tux and the beat cop in their tracks; and the unicorn's shimmer cools a
-// star of heat. A draft for the owner.
+// star of heat; and the guest's thanks go round the street, worth standing to him and calm to everybody. A draft for the owner.
 export type Power =
+  | "appreciate"
   | "blink"
   | "breath"
   | "charge"
@@ -37,6 +38,7 @@ export const powers: readonly Power[] = [
   "charge",
   "strength",
   "shimmer",
+  "appreciate",
 ];
 
 export const powerOf = (hero: number): Power => powers[hero] ?? "vision";
@@ -121,6 +123,10 @@ export function usePower(day: Draft): string | null {
   if (missed !== null) return missed;
   day.powerAt = day.tick;
   switch (power) {
+    case "appreciate":
+      day.rep += 5 * level;
+      day.fomo = Math.max(0, day.fomo - 10 * level);
+      return null;
     case "sense":
     case "charge":
       day.boostUntil = day.tick + 45 * level;

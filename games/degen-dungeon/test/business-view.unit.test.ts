@@ -9,7 +9,7 @@ import { folk } from "../src/view/folk.ts";
 import { buildChasers } from "../src/view/chasers.ts";
 import { createClimber } from "../src/view/climbing.ts";
 import { buildClues } from "../src/view/clues.ts";
-import { beamTop, deckHeight, liftOf, ollieOf } from "../src/view/lift.ts";
+import { beamTop, deckHeight, liftOf } from "../src/view/lift.ts";
 import { buildLofts } from "../src/view/lofts.ts";
 import { buildSaucers, floatTime } from "../src/view/saucers.ts";
 import { buildTrain } from "../src/view/train.ts";
@@ -45,16 +45,6 @@ describe("the hero carried", () => {
     expect(liftOf({ ...day, floor: aboardFloor, talk: "visit" })).toBe(beamTop);
   });
 
-  it("pops an ollie every two and a half seconds while a board rolls", () => {
-    const board = { ...started(1, 7, 2), dir: 0, ride: "board" as const };
-    expect(ollieOf({ ...board, tick: 7 })).toBeGreaterThan(0.2);
-    expect(ollieOf({ ...board, tick: 40 })).toBe(0);
-    expect(ollieOf({ ...board, dir: -1, tick: 7 })).toBe(0);
-    expect(ollieOf({ ...board, ride: "scooter", tick: 7 })).toBe(0);
-    expect(ollieOf({ ...board, talk: "do-skate", tick: 7 })).toBe(0);
-    expect(ollieOf({ ride: "board" })).toBe(0);
-  });
-
   it("is shown up there by the climber, easing up and back down", () => {
     const climber = createClimber();
     const top = riding(lineTicks / 2);
@@ -66,8 +56,6 @@ describe("the hero carried", () => {
     for (let frame = 0; frame < 10; frame += 1)
       shown = climber.follow(off, top.x / 100, top.z / 100, 0, 0.1);
     expect(shown.y).toBeCloseTo(-0.13);
-    const board = { ...off, dir: 0, ride: "board" as const, tick: 7 };
-    expect(climber.follow(board, 180, 180, 0, 0.1).y).toBeGreaterThan(0.2);
   });
 });
 

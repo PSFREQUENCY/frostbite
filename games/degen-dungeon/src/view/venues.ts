@@ -17,6 +17,7 @@ import { cornerOf } from "./lots.ts";
 import { towerOf } from "./tower-designs.ts";
 import { murals } from "./prints.ts";
 import { createProps, type Handle } from "./props.ts";
+import { buildSkateGround } from "./skate-ground.ts";
 import { furnish, openAir, tint } from "./venue-kits.ts";
 import { buildDex } from "./dex.ts";
 import { podium } from "./podium.ts";
@@ -81,6 +82,7 @@ export function buildVenues(): Venues {
           z: cz,
         }),
       );
+    if (venue.kind === "skate") root.add(buildSkateGround());
     if (openAir(venue)) {
       const art = murals();
       const mural = new Mesh(
@@ -88,7 +90,11 @@ export function buildVenues(): Venues {
         art === null ? toon("#3a3f47") : matte({ map: art }),
       );
       mural.name = "mural-wall";
-      mural.position.set(cx, 1.5, cz - out * 19.5);
+      // (The skate park's is along its west side, out of the way of the camera.)
+      if (venue.kind === "skate") {
+        mural.position.set(cx - 21.4, 1.5, cz + 4);
+        mural.rotation.y = Math.PI / 2;
+      } else mural.position.set(cx, 1.5, cz - out * 19.5);
       group.add(mural);
     }
     root.add(group);

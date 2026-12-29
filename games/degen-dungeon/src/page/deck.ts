@@ -17,11 +17,13 @@ import {
   type Hand,
   type Prompt,
 } from "./prompts.ts";
-import { goalFor } from "./words.ts";
+import { nudgeFor } from "./nudges.ts";
+import { createSpeech, likesCalm } from "./speech.ts";
 
 // The controls, on the picture itself: big buttons for what can be done right here (talk, climb, get in), a quiet row of every way of
-// moving under them, each drawn as its key and pressed as well as read; and over them the hero's own box, who says what to do and which
-// button does it as they wake, as they find themselves on a wall, a roof or in the sea, and after nine seconds of nothing. On a touch
+// moving under them, each drawn as its key and pressed as well as read; and over them the hero's own box, their face, their name and
+// their words coming out in their own voice, who says what to do next as each step comes up (`nudges.ts`), as they wake, and as they find
+// themselves on a wall, a roof or in the sea; and says it again after nine seconds of nothing, with the keys that do it. On a touch
 // screen the round buttons are the controls (`touch.css`), and only the box shows.
 export interface Deck {
   render(
@@ -32,8 +34,18 @@ export interface Deck {
   ): void;
 }
 const linger = 7;
+// How long a line stays once it is all out (seconds: some, and more for every letter), and how long till a step not taken is said again.
+const stays = (line: string): number => 2.2 + line.length * 0.035;
+const again = 70;
+const faceSize = 128;
 
-export function createDeck(stage: HTMLElement, hands: Hands): Deck {
+export function createDeck(
+  stage: HTMLElement,
+  hands: Hands,
+  // Draws the hero's face, saying whether it could; and speaks a line in somebody's voice.
+  face: (hero: number, pen: CanvasRenderingContext2D) => boolean = () => false,
+  speak: (speaker: string, said: string) => void = () => undefined,
+): Deck {
   const page = stage.ownerDocument;
   const make = (tag: "div" | "p", name: string): HTMLElement => {
     const made = page.createElement(tag);
@@ -46,7 +58,18 @@ export function createDeck(stage: HTMLElement, hands: Hands): Deck {
   const said = make("p", "coach-said");
   const keys = make("div", "coach-keys");
   coach.setAttribute("aria-live", "polite");
-  coach.append(who, said, keys);
+  const portrait = page.createElement("canvas");
+  portrait.className = "coach-face";
+  portrait.width = faceSize;
+  portrait.height = faceSize;
+  portrait.hidden = true;
+  // (A picture of who is named beside it: nothing to read out.)
+  portrait.setAttribute("aria-hidden", "true");
+  const words = make("div", "coach-words");
+  words.append(who, said, keys);
+  coach.append(portrait, words);
+  const speech = createSpeech(said);
+  const calm = likesCalm();
   const hot = make("div", "deck-hot");
   const always = make("div", "deck-always");
   deck.append(coach, hot, always);
@@ -105,8 +128,24 @@ export function createDeck(stage: HTMLElement, hands: Hands): Deck {
   };
 
   const idle = createIdle();
-  let place = "";
-  let since = 0;
+  let [place, since] = ["", 0];
+  // The step last spoken of and what is being said now; how long ago it was begun, how long it has been all out (-1 with nothing said), whether
+  // it is help for somebody lost, and whose face is in the box.
+  let [told, saying] = ["", ""];
+  let [spoken, stood, drawnFace] = [0, -1, -1];
+  let helping = false;
+  const say = (day: DayState, line: string, touch: boolean): void => {
+    speech.begin(line, hand, touch, calm);
+    [spoken, stood] = [0, 0];
+    who.textContent = speakerOf(day);
+    if (drawnFace !== day.hero) {
+      const pen = portrait.getContext("2d");
+      const drew = pen !== null && face(day.hero, pen);
+      portrait.hidden = !drew;
+      drawnFace = drew ? day.hero : -1;
+    }
+    speak(speakerOf(day), said.textContent ?? "");
+  };
   return {
     render(day, dt, lifts, waking) {
       const quiet = idle.step(day, dt);
@@ -132,17 +171,28 @@ export function createDeck(stage: HTMLElement, hands: Hands): Deck {
       since = now === place ? since + dt : 0;
       place = now;
       const lost = quiet >= patience;
-      const line =
-        waking ??
-        (lost
-          ? goalFor(day)
-          : now !== "foot" && since < linger
-            ? noteFor(day)
-            : null);
-      coach.hidden = line === null;
-      if (line === null) return;
-      who.textContent = speakerOf(day);
-      if (said.textContent !== line) said.textContent = line;
+      const next = nudgeFor(day);
+      spoken += dt;
+      // One voice, and one thing at a time: waking, where they have got to, and then the next step as it comes up.
+      const arrived =
+        now !== "foot" && since < linger && !lost ? noteFor(day) : null;
+      const note = waking ?? arrived;
+      if (note !== null) {
+        if (saying !== note) say(day, (saying = note), touch);
+        helping = false;
+      } else if (next.id !== told || (stood < 0 && (lost || spoken > again))) {
+        told = next.id;
+        saying = next.said;
+        helping = lost;
+        say(day, saying, touch);
+      } else if (saying !== "" && helping && !lost) stood = -1;
+      if (stood >= 0 && speech.step(dt)) {
+        stood += dt;
+        if (note === null && !lost && stood > stays(said.textContent ?? ""))
+          stood = -1;
+      }
+      coach.hidden = stood < 0;
+      if (coach.hidden) return;
       keys.hidden = !lost || touch;
       if (lost && !touch)
         row(keys, [

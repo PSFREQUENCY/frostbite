@@ -4,6 +4,8 @@
 export interface Hero {
   readonly borough: number;
   readonly charm: number;
+  // A guest from a partner of the game (`view/heroes/guest.ts`): played, but never met as a recruit.
+  readonly guest: boolean;
   // Slip is not on offer until the Great Airdrop has been played.
   readonly hidden: boolean;
   readonly kind: string;
@@ -26,9 +28,11 @@ const hero = (
     number,
   ],
   hidden = false,
+  guest = false,
 ): Hero => ({
   borough,
   charm,
+  guest,
   hidden,
   kind,
   muscle,
@@ -49,7 +53,11 @@ export const heroes: readonly Hero[] = [
   hero("Rally", "bull", 4, [3, 5, 1, 4, 2]),
   hero("Dip", "bear", 0, [1, 4, 2, 3, 5]),
   hero("Slip", "unicorn", 5, [5, 2, 1, 5, 2], true),
+  hero("Sid", "appreciator", 4, [4, 3, 2, 4, 2], false, true),
 ];
+
+// The guest's number.
+export const guest = heroes.findIndex((one) => one.guest);
 
 export const statNames = [
   "speed",

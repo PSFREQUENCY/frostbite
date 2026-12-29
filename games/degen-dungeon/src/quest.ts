@@ -104,6 +104,13 @@ function questPlace(day: DayState, quest: Quest): Point | null {
   }
 }
 
+// Whether the rent comes before the story: it is owed, and there is enough for it in the pocket and the shop's till.
+export const rentFirst = (day: DayState): boolean =>
+  rentDue(day) &&
+  !evicted(day) &&
+  day.dash === 0 &&
+  day.pocket + tillOf(day) >= rentOf(day);
+
 export function questAt(day: DayState): Point | null {
   if (day.ended) return null;
   // The purse snatcher, while he runs.
@@ -125,8 +132,12 @@ export function questAt(day: DayState): Point | null {
   if (day.drain > 0 || day.fake) return evicted(day) ? landlord : bed;
   if (invading(day)) return saucerGoal(day) ?? home;
   if (day.gate > 0) return { x: tunnelMouth.x, z: waterline };
-  // In the last two minutes before nightfall, unpaid rent comes before the story.
-  if (rentDue(day) && day.tick >= nightTick - 120 * ticksPerSecond) return home;
+  // Unpaid rent comes before the story once it can be paid, and in the last two minutes before nightfall whether it can or not.
+  if (
+    rentFirst(day) ||
+    (rentDue(day) && day.tick >= nightTick - 120 * ticksPerSecond)
+  )
+    return home;
   const stage = stageOf(day);
   if (stage !== null)
     return stage.trial === "car" && !motors.some((ride) => ride === day.ride)

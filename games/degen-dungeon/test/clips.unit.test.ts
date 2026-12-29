@@ -115,7 +115,11 @@ describe("the cinematic clips", () => {
       }
       expect(clipPose("sky", subject, 1).look[1]).toBeGreaterThan(30);
       const draw = vi.fn<(scene: Scene) => void>();
-      const stage: Stage = { camera: new PerspectiveCamera(), draw };
+      const stage: Stage = {
+        camera: new PerspectiveCamera(),
+        draw,
+        snap: () => null,
+      };
       const view = createWorldView(stage);
       view.day({ ...day, x: 1_000, z: 2_000 }, 1, 0.016, false, {
         kind: "push",

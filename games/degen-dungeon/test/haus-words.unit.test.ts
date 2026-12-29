@@ -75,6 +75,6 @@ describe("the words of Haus De Savage", () => {
     expect(
       noteFor(day({ floor: 20, keycard: true, x: haus.x, z: haus.z - 500 })),
     ).toContain("Your penthouse");
-    expect(questAt(day({ dhJob: 2 }))).toEqual(drops[1]);
+    expect(questAt(day({ dhJob: 2, done: ["rent-paid"] }))).toEqual(drops[1]);
   });
 });

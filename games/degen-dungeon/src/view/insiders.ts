@@ -14,6 +14,7 @@ import { venues } from "../rules/venues.ts";
 import { centreOf } from "../rules/world.ts";
 import { bazaarPlans } from "./bazaar.ts";
 import { createBumps, type Mover } from "./bumps.ts";
+import { buildBags } from "./carried.ts";
 import { hallPlans, type Plan } from "./insider-plans.ts";
 import { placeOf, there } from "./insider-poses.ts";
 import { gather, walks, type Gathered } from "./crowd-people.ts";
@@ -21,6 +22,7 @@ import type { Doing as Movement } from "./people/crowd/company.ts";
 import { pumpPeriod, shopPlans, streetPlans } from "./shop-plans.ts";
 import { sharedKit, whole, type KitName } from "./kit/kit.ts";
 import { hillAt } from "./hill.ts";
+import { inShot } from "./lens.ts";
 
 // The people inside the landmarks, the Underground Bazaar, the walk-in shops and on the streets (`insider-plans.ts`, `bazaar.ts` and
 // `shop-plans.ts` say who and where), drawn only in the places near the hero, the nearest first: real people made coarse for a crowd
@@ -64,6 +66,9 @@ const anchors = new Map(
 );
 // How many are drawn at most, of each of the kinds.
 const most = 96;
+// How long a skater pushes, and how long till they push again (seconds).
+const pushes = 1.9;
+const rolls = 5.9;
 const dances = ["groove", "danceEasy", "danceLight", "swing"] as const;
 // What a person in a place is doing, as one of the crowd's movements.
 const movementOf = (plan: Plan, kind: number, seconds: number): Movement => {
@@ -82,7 +87,13 @@ const movementOf = (plan: Plan, kind: number, seconds: number): Movement => {
     // Halfway down a squat is as near to sitting on a stool as a standing body comes.
     case "sit":
       return { at: 0.5, move: "squats" };
-    case "skate":
+    // Two pushes along the ground, and then they ride.
+    case "skate": {
+      const turn = ((t % rolls) + rolls) % rolls;
+      return turn < pushes && plan.rolls !== true
+        ? { at: turn, move: "push" }
+        : { at: turn - pushes, move: "glide" };
+    }
     case "ride":
       return { at: t, move: "standSteady" };
     case "stand":
@@ -91,12 +102,21 @@ const movementOf = (plan: Plan, kind: number, seconds: number): Movement => {
 };
 
 const matrix = new Matrix4();
-const part = new Matrix4();
-const turn = new Matrix4();
 const spin = new Quaternion();
-const tip = new Quaternion();
-const axis = new Vector3();
-const at = new Vector3();
+const held = new Vector3();
+const up = new Vector3(0, 1, 0);
+const flat = new Quaternion();
+const slope = new Quaternion();
+const normal = new Vector3();
+const slopeAt = (x: number, z: number): Quaternion => {
+  const e = 0.2;
+  normal.set(
+    hillAt(x - e, z) - hillAt(x + e, z),
+    2 * e,
+    hillAt(x, z - e) - hillAt(x, z + e),
+  );
+  return slope.setFromUnitVectors(up, normal.normalize());
+};
 const one = new Vector3(1, 1, 1);
 
 export function buildInsiders(): Insiders {
@@ -110,10 +130,11 @@ export function buildInsiders(): Insiders {
     root.add(made);
     return made;
   };
-  const bags = kit("bag", "insider-bags");
+  const bags = buildBags(most);
+  root.add(bags.mesh);
   const boards = kit("board", "insider-boards");
   const paint = new Color();
-  const placed = createBumps(people.length);
+  const bumps = createBumps(people.length);
   // Made the first time anybody is near, as making them takes a moment.
   let made: Gathered | null = null;
   return {
@@ -133,7 +154,7 @@ export function buildInsiders(): Insiders {
       const here = people.flatMap((plan, index) => {
         if (!active.has(plan.place) || !there(plan, seconds, pumpPeriod))
           return [];
-        const where = placeOf(plan, seconds);
+        const where = placeOf(plan, seconds - bumps.late(index, seconds));
         return [
           { gap: Math.hypot(where.x - hx, where.z - hz), index, plan, where },
         ];
@@ -145,74 +166,70 @@ export function buildInsiders(): Insiders {
       }
       const crowd = made;
       let inside = 0;
-      let bagged = 0;
       let boarded = 0;
       for (const { index, plan, where } of here.sort((a, b) => a.gap - b.gap)) {
         if (crowd === null || inside >= most) break;
+        if (inShot(where.x, where.z)) continue;
         inside += 1;
         // Only people on the hero's floor can be bumped into.
-        const ground =
+        const near =
           Math.abs(where.y - plan.y) < 0.01 &&
           plan.doing !== "ride" &&
           plan.y < 2;
-        const moved = placed(
+        const now = bumps.place(
           index,
-          where.x,
-          where.z,
+          {
+            doing: movementOf(
+              plan,
+              index % walks.length,
+              seconds - bumps.late(index, seconds),
+            ),
+            turn: where.face,
+            x: where.x,
+            z: where.z,
+          },
           seconds,
-          ground ? mover : null,
-        );
-        const lean = moved.tip?.lean ?? 0;
-        tip.setFromAxisAngle(
-          axis.set(moved.tip?.z ?? 0, 0, -(moved.tip?.x ?? 0)).normalize(),
-          lean,
+          near ? mover : null,
+          plan.pace !== 0,
         );
         const skating = plan.doing === "skate";
-        const y =
-          where.y +
-          moved.lift +
-          (skating ? 0.125 : 0) +
-          (plan.y === 0 ? hillAt(where.x, where.z) : 0);
-        crowd.add(
+        const ground = plan.y === 0 ? hillAt(where.x, where.z) : 0;
+        const y = where.y + ground + (skating ? 0.125 : 0);
+        // On a board they are square to whatever slope is under it.
+        const tilted =
+          skating && ground > 0.05 ? slopeAt(where.x, where.z) : flat;
+        const drawn = crowd.add(
           index,
-          moved.x,
+          now.x,
           y,
-          moved.z,
-          where.face,
-          lean > 0 ? tip : null,
+          now.z,
+          now.turn,
           1,
           plan.coat,
-          movementOf(plan, index % walks.length, seconds),
+          now.doing,
+          tilted,
         );
-        spin.setFromAxisAngle(axis.set(0, 1, 0), where.face);
-        matrix.compose(at.set(moved.x, y, moved.z), tip.multiply(spin), one);
-        if (plan.bag && bagged < most) {
-          part.makeTranslation(0.36, 0.74, 0.05);
-          bags.setMatrixAt(bagged, turn.multiplyMatrices(matrix, part));
-          bags.setColorAt(
-            bagged,
-            paint.set(
-              ["#d84a86", "#e8b23a", "#2fa58a"][index % 3] ?? "#ffd166",
+        if (!drawn) continue;
+        if (plan.bag) bags.put(index, crowd, y, now.turn);
+        if (skating && boarded < most) {
+          boards.setMatrixAt(
+            boarded,
+            matrix.compose(
+              held.set(where.x, where.y + ground, where.z),
+              spin.setFromAxisAngle(up, where.face).premultiply(tilted),
+              one,
             ),
           );
-          bagged += 1;
-        }
-        if (skating && boarded < most) {
-          part.makeTranslation(0, -0.125, 0);
-          boards.setMatrixAt(boarded, turn.multiplyMatrices(matrix, part));
           boards.setColorAt(boarded, paint.set("#ff7a1a"));
           boarded += 1;
         }
       }
       crowd?.settle();
-      for (const [kit, drawn] of [
-        [bags, bagged],
-        [boards, boarded],
-      ] as const) {
-        kit.count = drawn;
-        kit.instanceMatrix.needsUpdate = true;
-        if (kit.instanceColor !== null) kit.instanceColor.needsUpdate = true;
-      }
+      bags.settle();
+      boards.count = boarded;
+      boards.instanceMatrix.needsUpdate = true;
+      if (boards.instanceColor !== null)
+        boards.instanceColor.needsUpdate = true;
     },
   };
 }

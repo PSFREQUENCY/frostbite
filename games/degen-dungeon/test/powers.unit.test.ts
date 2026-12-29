@@ -49,7 +49,7 @@ const findRoof = (): { readonly x: number; readonly z: number } => {
 
 describe("the heroes' powers", () => {
   it("give every hero their own, a level for each top skill mastered today up to three, cooling for twenty seconds", () => {
-    expect(powers).toHaveLength(10);
+    expect(powers).toHaveLength(11);
     expect([powerOf(0), powerOf(3), powerOf(7), powerOf(8)]).toEqual([
       "sense",
       "breath",

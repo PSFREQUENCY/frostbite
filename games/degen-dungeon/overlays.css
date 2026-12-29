@@ -115,8 +115,8 @@
 }
 .coin-pop {
   position: absolute;
-  left: 2.6rem;
-  top: 1.4rem;
+  left: 1.2rem;
+  top: calc(100% + 0.1rem);
   font-weight: 800;
   pointer-events: none;
   animation: coin-rise 1.4s ease-out forwards;
@@ -145,6 +145,13 @@
     monospace;
   pointer-events: none;
 }
+/* (Beside the map on the picture, not over it or the readouts.) */
+@media not (pointer: coarse) {
+  .receipt {
+    right: 10.4rem;
+    top: 6.4rem;
+  }
+}
 .receipt p {
   margin: 0;
 }
@@ -159,7 +166,7 @@
 @keyframes coin-rise {
   to {
     opacity: 0;
-    transform: translateY(-2.2rem);
+    transform: translateY(0.8rem);
   }
 }
 

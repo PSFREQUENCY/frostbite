@@ -18,6 +18,7 @@ import {
 import { statue } from "./machine.ts";
 import { moved } from "./move.ts";
 import { spotNamed } from "./places.ts";
+import { still } from "./skate.ts";
 import { ticked } from "./tick.ts";
 import type { DayState, Draft } from "./types.ts";
 import { centreOf, inSwapMeet } from "./world.ts";
@@ -142,6 +143,7 @@ export function startDay(
     tillAt: 0,
     line: null,
     skated: 0,
+    ...still,
     thiefLeg: 0,
     frozen: [],
     peakFrozen: 0,

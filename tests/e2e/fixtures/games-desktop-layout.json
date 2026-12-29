@@ -10680,6 +10680,13 @@
     },
     {
       "h": 0,
+      "name": "p#say-who.coach-who",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
       "name": "p#say",
       "w": 0,
       "x": 0,
@@ -10807,6 +10814,20 @@
     {
       "h": 0,
       "name": "div.coach",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "canvas.coach-face",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.coach-words",
       "w": 0,
       "x": 0,
       "y": 0
@@ -11291,6 +11312,13 @@
     },
     {
       "h": 0,
+      "name": "p#say-who.coach-who",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
       "name": "p#say",
       "w": 0,
       "x": 0,
@@ -11418,6 +11446,20 @@
     {
       "h": 0,
       "name": "div.coach",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "canvas.coach-face",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.coach-words",
       "w": 0,
       "x": 0,
       "y": 0

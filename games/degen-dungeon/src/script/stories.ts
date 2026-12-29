@@ -204,4 +204,24 @@ export const stories: readonly (readonly (readonly Words[])[])[] = [
       w("Tell the line about the fee."),
     ],
   ],
+  [
+    [
+      w("Someone sells your face on every corner. Find the first copy."),
+      w("Look at the copies by frost vision: each is missing something."),
+      w("Buy the last copy for 200 DUN and give it back to whoever drew it."),
+    ],
+    [
+      w("Find who can read an arrow: the wizard, or the dog with the nose."),
+      w("Follow the arrow's red feathers to Rug Row by frost vision."),
+      w("Shake hands with the archer, who was aiming at something worse."),
+    ],
+    [
+      w("A collector offers a fortune for the crown on your head.", [
+        "Not for sale",
+        "Lend it for a night",
+      ]),
+      w("Say thank you, out loud, to somebody who never hears it."),
+      w("Open your wall to everyone on the street who draws."),
+    ],
+  ],
 ];

@@ -1,3 +1,4 @@
+import { spotNamed } from "../src/rules/places.ts";
 import { describe, expect, it } from "vitest";
 
 import { candleTicks, drainPace } from "../src/rules/constants.ts";
@@ -115,13 +116,16 @@ describe("talks", () => {
     expect(answer({ ...mania, heat: 450 }, "maxx", 0)).toBe(
       "your wallet is locked",
     );
-    const at = { ...day, x: 18_000, z: 22_000 };
+    const maxx = spotNamed("maxx") ?? { x: 0, z: 0 };
+    const at = { ...day, x: maxx.x, z: maxx.z };
+    const { x, z } = spotNamed("fits") ?? { x: 0, z: 0 };
+    const fits = { x, z };
     expect(refusal(at, "act", { tick: 0 })).toBe(
       "MAXX is back after maintenance",
     );
-    expect(
-      refusal({ ...at, heat: 450, x: 10_500, z: 18_000 }, "act", { tick: 0 }),
-    ).toBe("your wallet is locked");
+    expect(refusal({ ...at, ...fits, heat: 450 }, "act", { tick: 0 })).toBe(
+      "your wallet is locked",
+    );
   });
 
   it("the Exchange floor buys small or all in, sells the whole bag, and keeps count of tops and paper hands", () => {

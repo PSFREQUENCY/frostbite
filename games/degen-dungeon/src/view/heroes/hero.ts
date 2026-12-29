@@ -1,6 +1,7 @@
 import { swimOn } from "./swim.ts";
 import { Group, Quaternion, Vector3 } from "three";
 
+import type { Limbs } from "../holding.ts";
 import { legReach, poseFor, type Way } from "../poses.ts";
 import { seatAngles, type Seat } from "../seat-pose.ts";
 import { type Doing, type Pose, poses } from "./acts.ts";
@@ -10,6 +11,8 @@ import { Feel } from "./feel.ts";
 import { Figure } from "./figure.ts";
 import { Gait } from "./gait.ts";
 import { goAbout } from "./going.ts";
+import { rested } from "../holding.ts";
+import { limbsOf } from "./figure-limbs.ts";
 import { Leg } from "./legs.ts";
 import type { CreatureName } from "./shape.ts";
 import { clamp, Dangle, settle, shortest, Spring } from "./springs.ts";
@@ -19,6 +22,10 @@ import { clamp, Dangle, settle, shortest, Spring } from "./springs.ts";
 // what it is like (breath, a blink, a habit), what hangs on it, and last its feet. On a ride it sits as the seat says, and up a wall or on
 // its knees it holds itself as `poses.ts` says. It is stood up to a height in metres and faces along its root's +z.
 export interface Rigged {
+  // Their arms and legs, for holding on to things (`holding.ts`).
+  readonly limbs?: Limbs;
+  // Whether its pictures are read, for one that has any to wait for.
+  readonly ready?: () => boolean;
   // How high the hips stand above the feet (metres).
   readonly hip: number;
   readonly root: Group;
@@ -151,6 +158,7 @@ export function rigged(
       beat,
     ]),
   );
+  const limbs = rested(limbsOf(figure, quad), size);
   root.scale.setScalar(size);
   const dangles = character.dangles.map((spec) => new Dangle(spec));
   const amounts = new Map<Pose, { k: number; since: number }>();
@@ -191,6 +199,7 @@ export function rigged(
   const much = (pose: Pose): number => amounts.get(pose)?.k ?? 0;
   return {
     hip: character.hip * size,
+    limbs,
     root,
     update(pace, dt, cheering, seat = null, way = "upright", air = -1) {
       time += dt;

@@ -96,7 +96,7 @@ export function clothsOf(hero: PersonId, tone: Tone, uniform?: Wear): Cloths {
       vertexColors: true,
     }),
     tone,
-    { ...twill, key: "jacket-twill" },
+    { ...twill, key: "jacket-twill", laid: true },
   );
   const woven = (bottom: string, top: string) => () => ({
     bottom: cloth(tone, "twill", bottom, { ...twill, sheen: 0.25 }),

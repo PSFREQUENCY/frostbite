@@ -17,6 +17,7 @@ import { buildLooked, type Actor } from "./actor.ts";
 import { doingOf, gather, type Gathered } from "./crowd-people.ts";
 import { painted } from "./signs/neon-board.ts";
 import { metres } from "./city.ts";
+import { inShot } from "./lens.ts";
 import { bandLooks, luxLook } from "./looks.ts";
 import { buildZuri } from "./zuri.ts";
 import { many, one, type Placed } from "./kit/kit.ts";
@@ -177,22 +178,20 @@ export function buildConcert(): Concert {
       ]),
     ),
   );
-  // Fresh posters for the show in lit frames along the pavement, where the flyer crew works.
+  // Fresh posters for the show in lit frames along the wall behind the flyer crew.
   const flyers = concertSites.find(({ id }) => id === "flyers");
   const poster = painted("LUX LIVE TONIGHT", "#ffd166", 0.68);
   for (let k = 0; k < 3; k += 1) {
-    const x = metres(flyers?.x ?? 0) - 3 + k * 3;
-    const z = metres(flyers?.z ?? 0) - 5;
+    const x = metres(flyers?.x ?? 0) - 11.4 + k * 2.2;
+    const z = metres(flyers?.z ?? 0) + 2.3;
     const stand = one("posterframe");
     stand.position.set(x, 0, z);
     root.add(stand);
-    // On both its sides, for people come by either way.
-    for (const back of [0, 1]) {
-      const sheet = new Mesh(new PlaneGeometry(1.16, 1.7), poster);
-      sheet.position.set(x, 1.36, z + (back === 0 ? 0.09 : -0.09));
-      sheet.rotation.y = back * Math.PI;
-      root.add(sheet);
-    }
+    // Toward the street.
+    const sheet = new Mesh(new PlaneGeometry(1.16, 1.7), poster);
+    sheet.position.set(x, 1.36, z - 0.09);
+    sheet.rotation.y = Math.PI;
+    root.add(sheet);
   }
   // Miss Mirinda on The Long Game's floor.
   const partner = concertSites.find(({ id }) => id === "partner");
@@ -230,13 +229,13 @@ export function buildConcert(): Concert {
         }
         const dancing = crowd;
         benches.slice(0, fanCount).forEach(([x, y, z], index) => {
+          if (inShot(x, z)) return;
           dancing.add(
             index,
             x,
             y + 0.2,
             z,
             Math.atan2(sx - x, front - z),
-            null,
             1,
             shirts[index % shirts.length] ?? "#ffffff",
             doingOf(

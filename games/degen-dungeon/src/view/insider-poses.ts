@@ -32,8 +32,11 @@ export function placeOf(
     const length = Math.max(1, Math.hypot(tx - plan.x, tz - plan.z));
     const run = (phase + (pace * seconds) / length) % 2;
     // Up and back along an aisle; an escalator only ever goes one way, and its riders start again at the bottom.
-    const part = doing === "ride" ? run % 1 : run < 1 ? run : 2 - run;
-    const back = doing !== "ride" && run >= 1;
+    const there = doing === "ride" ? run % 1 : run < 1 ? run : 2 - run;
+    // From wall to wall they are fastest at the bottom, and come back the way they went, without turning round.
+    const part =
+      plan.rolls === true ? (1 - Math.cos(there * Math.PI)) / 2 : there;
+    const back = doing !== "ride" && plan.rolls !== true && run >= 1;
     return {
       face: Math.atan2(
         (tx - plan.x) * (back ? -1 : 1),

@@ -36,6 +36,7 @@ export interface PowerFx {
 const sparks = 64;
 // How long the sparks of a use last (seconds), by power.
 export const lasting: Readonly<Record<Power, number>> = {
+  appreciate: 2.2,
   blink: 1,
   breath: 1.4,
   charge: 1,
@@ -188,7 +189,7 @@ export function buildPowerFx(): PowerFx {
           where.set(
             x + Math.cos(angle) * out,
             y +
-              (power === "shimmer"
+              (power === "shimmer" || power === "appreciate"
                 ? part * 3 * (0.3 + c)
                 : 1.5 + (c - 0.5) * 0.4),
             z + Math.sin(angle) * out,

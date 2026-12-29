@@ -13,7 +13,7 @@ import { roofAt } from "./lots.ts";
 // How high above the ground something carries the hero, in metres: the Green Line's lift up to the platform and the train along the
 // rails (`view/train.ts`), a saucer's beam, which takes a hero standing in it up toward the saucer and holds them under it while they
 // are aboard, the dragon's own wings, low at the power's first level and higher at each one after (`rules/flight.ts`), and Haus De
-// Savage's glass elevator and floors (`rules/haus.ts`). Null with nothing carrying them. On a skateboard rolling along, an ollie every two and a half seconds.
+// Savage's glass elevator and floors (`rules/haus.ts`). Null with nothing carrying them.
 export const flightHeights = [3, 10, 20] as const;
 export const deckHeight = 22.6;
 // A beam carries the hero up to the walk-in saucer's deck.
@@ -72,13 +72,3 @@ export function liftOf(
   if (beamed > 0) return beamTop * smooth(Math.min(1, beamed / beamWait));
   return null;
 }
-
-export const ollieOf = (
-  state: Pick<DayState, "ride"> &
-    Partial<Pick<DayState, "dir" | "talk" | "tick">>,
-): number => {
-  if (state.ride !== "board" || (state.dir ?? -1) < 0 || state.talk != null)
-    return 0;
-  const phase = ((state.tick ?? 0) % 75) / 15;
-  return phase < 1 ? 0.4 * Math.sin(phase * Math.PI) : 0;
-};

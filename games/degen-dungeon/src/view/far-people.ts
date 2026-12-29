@@ -65,7 +65,6 @@ export function createFarPeople(
           one.y,
           one.z,
           one.turn,
-          null,
           1,
           tops[person],
           {
