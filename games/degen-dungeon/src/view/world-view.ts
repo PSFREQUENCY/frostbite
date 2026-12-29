@@ -28,7 +28,6 @@ import { castFor, placeCast } from "./lead.ts";
 import { wayOf } from "./poses.ts";
 import { buildLine } from "./line.ts";
 import { buildMoon } from "./moon.ts";
-import { dress, kept, loadModels, type Models } from "./models/load.ts";
 import { shaderTime, visionDepth } from "./models/shaders.ts";
 import { createNewbie } from "./newbie.ts";
 import { createPeople } from "./npcs.ts";
@@ -65,10 +64,7 @@ export interface WorldView {
   yaw(): number;
 }
 
-export function createWorldView(
-  stage: Stage,
-  models?: Promise<Models>,
-): WorldView {
+export function createWorldView(stage: Stage): WorldView {
   const scene = new Scene();
   const light = buildLight();
   const city = buildCity();
@@ -114,11 +110,9 @@ export function createWorldView(
     ...forms.map(({ root }) => root),
     ...chasers.actors.map(({ root }) => root),
   );
-  const loaded = kept();
-  const past = createNewbie(scene, loaded);
+  const past = createNewbie(scene);
   const people = createPeople(scene, cast, forms);
   const spinRing = createRing(cast, shadow);
-  void models?.then((all) => dress(cast, all, loaded));
   // The camera keeps out of buildings, but over a roof lower than the hero it is in open sky (`climbing.ts`).
   let above = 0;
   const rig = createRig(
@@ -285,15 +279,9 @@ export function createWorldView(
   };
 }
 
-// The world on a page's canvas, or null where the browser has no WebGL 2 (the canvas is then hidden and the flat map is the game). Frost
-// Run's models load in the background and are put on as they arrive.
+// The world on a page's canvas, or null where the browser has no WebGL 2 (the canvas is then hidden and the flat map is the game).
 export function worldOn(canvas: HTMLCanvasElement): WorldView | null {
   const stage = createStage(canvas);
   canvas.hidden = stage === null;
-  return stage === null
-    ? null
-    : createWorldView(
-        stage,
-        loadModels().catch(() => new Map()),
-      );
+  return stage === null ? null : createWorldView(stage);
 }

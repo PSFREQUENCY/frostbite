@@ -9,8 +9,7 @@ import { flyingLine } from "../src/script/powers.ts";
 import { buildBody } from "../src/view/body.ts";
 import { flightHeights, liftOf } from "../src/view/lift.ts";
 import { heroLooks } from "../src/view/looks.ts";
-import { bendStride, bonesOf } from "../src/view/models/bend.ts";
-import { clipFor } from "../src/view/models/load.ts";
+import { actFor } from "../src/view/heroes/hero.ts";
 import { buildPowerFx, lasting } from "../src/view/power-fx.ts";
 import { intentFor } from "../src/view/shot.ts";
 import { started } from "./support/replay.ts";
@@ -44,7 +43,7 @@ describe("the dragon in the air", () => {
     );
     expect(liftOf({ ...flying, flyUntil: 3_000 })).toBeNull();
     expect(intentFor(flying, false)).toBe("sky");
-    expect(clipFor("fly", 0, -1, false)).toBe("Hover");
+    expect(actFor("fly", -1, false, false)).toBe("hover");
     expect(goalFor(flying)).toBe(flyingLine(10));
   });
 });
@@ -93,37 +92,6 @@ describe("a power at work", () => {
 });
 
 describe("knees and feet", () => {
-  it("bend a four-legged model's knees through its run, and leave a two-legged one's alone", () => {
-    const ram = new Group();
-    for (const name of [
-      "fleg.L",
-      "fleg.R",
-      "fshin.L",
-      "fshin.R",
-      "bleg.L",
-      "bleg.R",
-      "bshin.L",
-      "bshin.R",
-    ]) {
-      const bone = new Group();
-      bone.name = name;
-      ram.add(bone);
-    }
-    const bones = bonesOf(ram);
-    expect(bones.quadruped).toBe(true);
-    bendStride(bones, Math.PI / 2);
-    const knee = (name: string): number =>
-      ram.getObjectByName(name)?.rotation.x ?? 0;
-    expect(knee("bshin.L")).toBeCloseTo(1);
-    expect(knee("bshin.R")).toBeCloseTo(0.25);
-    const two = new Group();
-    const shin = new Group();
-    shin.name = "shin.L";
-    two.add(shin);
-    bendStride(bonesOf(two), Math.PI / 2);
-    expect(shin.rotation.x).toBe(0);
-  });
-
   it("give a body built in code feet that stay level and hands at its wrists", () => {
     const look = heroLooks[7];
     if (look === undefined) return;

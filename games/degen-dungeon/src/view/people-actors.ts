@@ -1,7 +1,7 @@
 import { Group } from "three";
 
 import type { Actor } from "./actor.ts";
-import type { Rigged } from "./models/load.ts";
+import type { Rigged } from "./heroes/hero.ts";
 import { buildCharacter, type Character } from "./people/body/character.ts";
 import { clock } from "./people/matter.ts";
 import type { PersonId } from "./people/town.ts";

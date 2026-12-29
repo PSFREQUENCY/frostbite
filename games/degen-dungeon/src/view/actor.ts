@@ -12,11 +12,12 @@ import {
   vestLook,
   type Look,
 } from "./looks.ts";
-import type { Rigged } from "./models/load.ts";
+import { rigged, type Rigged } from "./heroes/hero.ts";
+import { modelOf } from "./heroes/load.ts";
 import { asPerson } from "./people-actors.ts";
 
-// Someone on the island: the ten heroes, Bit, the tux, the beat cop and Max's Vests. Every one starts as a body built in code; a hero
-// with a Frost Run model puts it on once the models have loaded, and from then on its own clips move it. The root faces along +z.
+// Someone on the island: the ten heroes, Bit, the tux, the beat cop and Max's Vests. A hero is a sculpted
+// figure (`heroes/`) from the start; anyone else starts as a body built in code and becomes a real person as soon as there is time. The root faces along +z.
 export interface Actor {
   // Moves the body for a pace (centimetres a tick, 0 standing), the clock and the time since the last frame, and on foot for what it is
   // doing (`poses.ts`) and how far through a jump it is (-1 on the ground).
@@ -39,15 +40,28 @@ export interface Actor {
 
 export const heroCount = heroLooks.length;
 
-function actorOf(look: Look, name: string): Actor {
+function actorOf(
+  look: Look,
+  name: string,
+  dressed: Rigged | null = null,
+): Actor {
   const root = new Group();
   root.name = name;
-  const body: Body = buildBody(look);
-  root.add(body.root);
-  let model: Rigged | null = null;
+  let model: Rigged | null = dressed;
+  if (model !== null) root.add(model.root);
+  // The plain body, made only for somebody with nothing better to wear.
+  let plain: Body | null = null;
+  const body = (): Body => {
+    if (plain === null) {
+      plain = buildBody(look);
+      root.add(plain.root);
+    }
+    return plain;
+  };
+  if (model === null) body();
   let riding: Seat = null;
   return {
-    hip: () => (model === null ? body.hip : model.hip),
+    hip: () => (model === null ? body().hip : model.hip),
     move(
       pace,
       seconds,
@@ -57,7 +71,7 @@ function actorOf(look: Look, name: string): Actor {
       way = "upright",
       air = -1,
     ) {
-      if (model === null) body.pose(pace, seconds, talking, riding, way, air);
+      if (model === null) body().pose(pace, seconds, talking, riding, way, air);
       else model.update(pace, dt, cheering, riding, way, air);
     },
     root,
@@ -67,7 +81,7 @@ function actorOf(look: Look, name: string): Actor {
     wear(next) {
       if (model !== null) root.remove(model.root);
       model = next;
-      body.root.visible = false;
+      if (plain !== null) plain.root.visible = false;
       root.add(next.root);
     },
   };
@@ -81,8 +95,14 @@ export const buildLooked = (look: Look, name: string): Actor =>
     ? asPerson(look, name, actorOf(look, name))
     : actorOf(look, name);
 // A hero by number (10 is Bit, the robot).
-export const buildActor = (hero: number): Actor =>
-  actorOf(heroLooks[hero] ?? bitLook, `hero-${String(hero)}`);
+export const buildActor = (hero: number): Actor => {
+  const look = heroLooks[hero] ?? bitLook;
+  return actorOf(
+    look,
+    `hero-${String(hero)}`,
+    rigged(modelOf[hero] ?? "bit", look.height),
+  );
+};
 export const buildTux = (): Actor => buildLooked(tuxLook, "tux");
 export const buildCop = (): Actor => buildLooked(copLook, "cop");
 export const buildVest = (): Actor => buildLooked(vestLook, "vest");
