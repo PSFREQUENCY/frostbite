@@ -352,12 +352,29 @@ clips.ts`; the view keeps its own 30-second clock as the day waits), and The Lon
 - **Controllers.** `page/pad.ts`, polled from `page/controls.ts`, turns a standard controller's presses into the game's keys and carries
   a highlight across the card's and the book's buttons.
 
+### The look round (real people, a futuristic city, Blender heroes)
+
+- **Crowds.** `view/people/crowd/` is the 3D people kit's crowd in strict TypeScript (`steps.ts` bakes every movement into a half-float
+  picture, `figures.ts` makes a coarse figure, `company.ts` draws one kind in one call). `view/crowd-people.ts` makes the four kinds
+  once (about 4,000 triangles each) and shares them: the riot and parties (`crowd.ts`), walkers (`walkers.ts`, the nearest sixteen of
+  each kind), the people in places (`insiders.ts`, twenty-four of each), the Dash's spectators (`dash-route.ts`), the concert's fans
+  (`concert.ts`) and the far people at the places (`far-people.ts`).
+- **People actors.** `view/people-actors.ts`: any `buildLooked` look with a person's face (and the cop, the tux, the Vests, the thief)
+  starts as the code body and wears a full kit person in its colours (`people/body/cloths.ts` takes a uniform), one built every fifth
+  of a second at most.
+- **City.** `view/skyline.ts` + `tower-designs.ts` + `loft.ts` (swept towers and bridges), `glass.ts` (curtain wall, the reflected
+  sky, shell and neon), `moon-tower.ts`, `sky-dome.ts`, `facades.ts` (the low walls), `trees.ts`; `prints.ts` paints the streets and
+  their grain and the hologram charts. Core heights rose in `lots.ts`; `lots.ts` no longer builds the towers.
+- **Heroes.** `art/heroes/` (`beast.py` grows a body with the Skin modifier, `heads.py`, `cast.py`, `robot.py`, `pack.py` keeps
+  normals as bytes) makes `view/models/hero-packed.ts` (about 1.6 MB of text). `models/load.ts` loads both sets; `models/fur.ts`
+  grows the shells, turns cloth into sheen fabric and gives everything the sky to reflect.
+
 ## What is left to polish
 
-1. Art: a Blender pass for Omen, Chip, Mint, Rally, Dip, Slip and Bit to match Frost Run's four; modelled kits for the landmarks (they
-   are boxes, columns and domes today); the Liquidity Bell, the Chart rollercoaster and the hill. Only the four townspeople nearest the
-   hero are kit people: walkers, crowds and the riot are still simple instanced figures (the kit's `crowd/` would draw hundreds that
-   dance), and Omen, the one human hero, is still the code-built body. Lines that name a key do not yet name a controller's button.
+1. Art: modelled kits for the landmarks (they are boxes, columns and domes today); the Liquidity Bell, the Chart rollercoaster and the
+   hill. The statues come to life and the band keep their code-built bodies until they move. Frost Run's four keep their own looks.
+   A quality ladder for phones (shells, crowd counts, pixel ratio stepped by frame time) is the next step for frame rate; nobody has
+   measured it on a phone yet. Lines that name a key do not yet name a controller's button.
 2. The arcade's cabinets and the landmarks' activities are choices with a clip, not playable mini-games; the clips are camera moves
    round the hero, not authored animation.
 3. More scams on the plan's list as offers (the double-your-DUN screen is in; wrong number and the look-alike locker are not).

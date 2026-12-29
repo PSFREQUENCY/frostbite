@@ -1,28 +1,35 @@
 import {
   BoxGeometry,
-  CapsuleGeometry,
   Color,
   Group,
   InstancedMesh,
   Matrix4,
   MeshBasicMaterial,
-  MeshToonMaterial,
-  SphereGeometry,
 } from "three";
 
 import { dashArch, stages } from "../rules/course.ts";
 import type { Point } from "../rules/types.ts";
 import { onStreet } from "../rules/world.ts";
 import { metres } from "./city.ts";
-import { toonSteps } from "./textures.ts";
+import { gather, type Gathered } from "./crowd-people.ts";
+import type { MoveName } from "./people/body/moves.ts";
 
 // The Degen Dash's route, lit through the city once a ticket is handed to Miss Mirinda and the run is on: a ribbon of light along the
 // streets from her arch through every gate and back, the leg to the next gate pulsing gold, and the city's people packed along both
-// sides of it like a marathon, cheering, some with signs held high. It reads the day and decides nothing.
+// sides of it like a marathon, cheering, some with signs held high: real people made coarse for a crowd (`crowd-people.ts`), the nearest
+// of each kind drawn. It reads the day and decides nothing.
 export interface DashRoute {
   readonly root: Group;
-  show(dash: number, seconds: number): void;
+  // `near` is where the nearest of the crowd are drawn round (metres).
+  show(
+    dash: number,
+    seconds: number,
+    near?: { readonly x: number; readonly z: number },
+  ): void;
 }
+// How many of each of the four kinds are drawn at most, and what they do: cheer, jump and wave.
+const each = 16;
+const cheers: readonly MoveName[] = ["cheer", "hop", "jacks", "waveGlad"];
 
 // The street way from one place to the next (centimetres): along one axis then the other, by whichever corner keeps to the streets, or
 // straight across for the short hops between a wall and a roof.
@@ -59,7 +66,6 @@ const shirts = [
   "#c9b6ff",
   "#3fae6b",
 ];
-const skins = ["#f1c9a5", "#c99a73", "#8a5a3a", "#5a3a2a", "#e0b08a"];
 
 export function buildDashRoute(): DashRoute {
   const root = new Group();
@@ -131,32 +137,23 @@ export function buildDashRoute(): DashRoute {
     matrix.makeRotationY(turn).setPosition(x, 0.05, z);
     ribbon.setMatrixAt(index, matrix);
   });
-  const bodies = new InstancedMesh(
-    new CapsuleGeometry(0.26, 0.9, 4, 8),
-    new MeshToonMaterial({ color: "#ffffff", gradientMap: toonSteps }),
-    people.length,
-  );
-  bodies.name = "dash-crowd";
-  const heads = new InstancedMesh(
-    new SphereGeometry(0.2, 10, 8),
-    new MeshToonMaterial({ color: "#ffffff", gradientMap: toonSteps }),
-    people.length,
-  );
   const signs = new InstancedMesh(
     new BoxGeometry(0.9, 0.55, 0.05),
     new MeshBasicMaterial({ color: "#ffffff" }),
-    people.length,
+    each * 4,
   );
-  people.forEach((_, index) => {
-    bodies.setColorAt(index, new Color(shirts[index % shirts.length]));
-    heads.setColorAt(index, new Color(skins[index % skins.length]));
-    signs.setColorAt(index, new Color(shirts[(index + 3) % shirts.length]));
-  });
-  root.add(ribbon, bodies, heads, signs);
+  signs.name = "dash-signs";
+  root.add(ribbon, signs);
+  // Made the first time a run is on, as making them takes a moment.
+  let crowd: Gathered | null = null;
   const lit = new Color();
   return {
     root,
-    show(dash, seconds) {
+    show(
+      dash,
+      seconds,
+      near = { x: metres(dashArch.x), z: metres(dashArch.z) },
+    ) {
       root.visible = dash > 0;
       if (dash <= 0) return;
       // The leg to the next gate pulses gold toward it; the rest of the way glows turquoise, the legs already run dimly.
@@ -170,18 +167,61 @@ export function buildDashRoute(): DashRoute {
       });
       if (ribbon.instanceColor !== null)
         ribbon.instanceColor.needsUpdate = true;
-      // The crowd bounces on its toes, arms and signs up.
-      people.forEach(({ face, phase, sign, x, z }, index) => {
-        const hop = Math.abs(Math.sin(seconds * 5 + phase)) * 0.18;
-        matrix.makeTranslation(x, 0.71 + hop, z);
-        bodies.setMatrixAt(index, matrix);
-        matrix.makeTranslation(x, 1.42 + hop, z);
-        heads.setMatrixAt(index, matrix);
-        matrix.makeRotationY(face).setPosition(x, sign ? 2.1 + hop : -10, z);
-        signs.setMatrixAt(index, matrix);
-      });
-      for (const mesh of [bodies, heads, signs])
-        mesh.instanceMatrix.needsUpdate = true;
+      // The crowd cheers, jumps and waves, the nearest of each kind drawn, some with their signs up.
+      if (crowd === null) {
+        crowd = gather(each * 4);
+        crowd.company.group.name = "dash-crowd";
+        root.add(crowd.company.group);
+      }
+      const drawn = crowd;
+      const counts = [0, 0, 0, 0];
+      let held = 0;
+      people
+        .map((one, index) => ({
+          gap: Math.hypot(one.x - near.x, one.z - near.z),
+          index,
+          one,
+        }))
+        .sort((a, b) => a.gap - b.gap)
+        .forEach(({ index, one: { face, phase, sign, x, z } }) => {
+          const kind = index % 4;
+          const slot = counts[kind] ?? 0;
+          if (slot >= each) return;
+          counts[kind] = slot + 1;
+          drawn.put(
+            slot * 4 + kind,
+            x,
+            0,
+            z,
+            face,
+            null,
+            0.95 + (phase % 1) * 0.1,
+            shirts[index % shirts.length] ?? "#ffffff",
+            {
+              at: seconds + phase,
+              move: cheers[(index >> 2) % cheers.length] ?? "cheer",
+            },
+          );
+          if (!sign) return;
+          matrix
+            .makeRotationY(face)
+            .setPosition(
+              x,
+              2.2 + Math.abs(Math.sin(seconds * 5 + phase)) * 0.1,
+              z,
+            );
+          signs.setMatrixAt(held, matrix);
+          signs.setColorAt(
+            held,
+            lit.set(shirts[(index + 3) % shirts.length] ?? "#ffffff"),
+          );
+          held += 1;
+        });
+      drawn.company.show(counts);
+      drawn.company.settle();
+      signs.count = held;
+      signs.instanceMatrix.needsUpdate = true;
+      if (signs.instanceColor !== null) signs.instanceColor.needsUpdate = true;
     },
   };
 }

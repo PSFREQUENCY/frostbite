@@ -9,7 +9,7 @@ import {
 import type { PersonId } from "../town.ts";
 import { hairOf } from "../hair/hair.ts";
 import type { Tone } from "../palette.ts";
-import { clothsOf, sewn } from "./cloths.ts";
+import { clothsOf, sewn, type Wear } from "./cloths.ts";
 import { faceOf, lookNames } from "./face.ts";
 import { type Hands, handsOf } from "./hands.ts";
 import { createMotion, type MotionInput } from "./motion.ts";
@@ -56,6 +56,8 @@ export interface CharacterOptions {
   readonly detail: number;
   readonly hairAmount: number;
   readonly tone: Tone;
+  // A uniform instead of their own clothes (the beat cop's, a Vest's).
+  readonly wear?: Wear;
 }
 
 const jacketParts = new Set(["jacket", "jacketKnit", "jacketMetal"]);
@@ -78,7 +80,7 @@ export function buildCharacter(
   const gold = { value: 0 };
   const galaxy = { value: 0 };
   const skins = skinsOf(person, tone, { gold });
-  const cloths = clothsOf(hero, tone);
+  const cloths = clothsOf(hero, tone, options.wear);
   const stuffs: Readonly<Record<string, MeshStandardMaterial | undefined>> = {
     ...sewn(tone),
     ...cloths,

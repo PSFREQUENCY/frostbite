@@ -21,6 +21,7 @@ import { hillAt } from "./hill.ts";
 import { clerkLooks, placeLooks } from "./looks.ts";
 import { createRayView } from "./ray-view.ts";
 import { standAt } from "./stand.ts";
+import { createFarPeople, type Far } from "./far-people.ts";
 import { createTownsfolk } from "./townsfolk.ts";
 import { buildWallet } from "./wallet.ts";
 
@@ -111,6 +112,7 @@ export function createPeople(
 ) {
   const made = new Map<string, Actor>();
   const folk = createTownsfolk(scene);
+  const farPeople = createFarPeople(scene);
   const dash = createDashView(scene);
   const ray = createRayView(scene, forms);
   const wallet = buildWallet();
@@ -174,6 +176,7 @@ export function createPeople(
         seconds,
         dt,
       );
+      const far: Far[] = [];
       people.forEach((spot, index) => {
         const { x, z } = standAt(spot);
         const near =
@@ -199,9 +202,22 @@ export function createPeople(
         actor.root.visible = true;
         // Up on a floor of Haus De Savage, they stand on it.
         actor.root.position.set(x, groundOf(spot, x, z), z);
-        // A real person stands here near the hero: the simple figure gives way, its speech bubble stays.
+        // A person's place shows a real person: near the hero the whole of them, further off the same person made coarse. Either way the
+        // simple figure gives way and its speech bubble stays.
+        const human = humans.has(spot.id);
         for (const child of actor.root.children)
-          if (child.name !== "bubbles") child.visible = !claimed.has(spot.id);
+          if (child.name !== "bubbles") child.visible = !human;
+        if (human && !claimed.has(spot.id))
+          far.push({
+            gap: Math.hypot(x - at.x, z - at.z),
+            id: spot.id,
+            still,
+            talking: state.talk === spot.id,
+            turn: Math.atan2(at.x - x, at.z - z),
+            x,
+            y: groundOf(spot, x, z),
+            z,
+          });
         const bubbles = actor.root.getObjectByName("bubbles");
         const wanted =
           goal !== null && Math.hypot(goal.x - spot.x, goal.z - spot.z) < 60;
@@ -217,6 +233,7 @@ export function createPeople(
         actor.root.rotation.y = Math.atan2(at.x - x, at.z - z);
         actor.move(0, seconds, dt, state.talk === spot.id);
       });
+      farPeople(far, seconds);
     },
   };
 }

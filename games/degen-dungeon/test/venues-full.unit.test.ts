@@ -83,9 +83,14 @@ describe("the people inside", () => {
 
   it("are drawn only near the hero, and cleared from a place the hero has left", () => {
     const insiders = buildInsiders();
-    const bodies = insiders.root.getObjectByName("insider-bodies");
-    const drawn = (): number =>
-      bodies instanceof InstancedMesh ? bodies.count : -1;
+    // How many people are drawn, of every kind.
+    const drawn = (): number => {
+      let all = 0;
+      insiders.root.getObjectByName("insider-people")?.traverse((part) => {
+        if (part instanceof InstancedMesh) all += part.count;
+      });
+      return all;
+    };
     const dex = venues.find(({ kind }) => kind === "bank");
     const inside: DayState = {
       ...started(1, 7, 2),

@@ -10,6 +10,7 @@ import {
 } from "./people/crowd/company.ts";
 import { close, figureOf, tufts } from "./people/crowd/figures.ts";
 import { onBeat } from "./people/crowd/numbers.ts";
+import { stepsOf } from "./people/crowd/steps.ts";
 import type { PersonId } from "./people/town.ts";
 
 // The opening riot, the Moon Night party and a champion's parade as people (`people/crowd/`): the four townspeople made coarse enough for
@@ -34,9 +35,25 @@ const numbers: Readonly<
   ],
 };
 const still: MoveName = "standEasy";
+// How each of the four walks (in the order of the kinds), and what people do stopped on a corner (`walkers.ts`).
+export const walks: readonly MoveName[] = [
+  "walkEasy",
+  "walkSteady",
+  "walkLight",
+  "walkGlad",
+];
+const corner: readonly MoveName[] = [
+  "answer",
+  "laugh",
+  "squats",
+  "standSteady",
+  "danceLight",
+];
 export const crowdMoves: readonly MoveName[] = [
   ...new Set([
     still,
+    ...walks,
+    ...corner,
     ...Object.values(numbers).flatMap((pairs) => pairs.flat()),
   ]),
 ];
@@ -137,12 +154,16 @@ export interface Gathered {
     doing: Doing,
   ): void;
 }
+// The four kinds, made once and shared by every crowd: the riot and the parties, and the walkers on the pavements.
+let kinds: readonly Kind[] | null = null;
+const kindsOnce = (): readonly Kind[] => {
+  kinds ??= (["ama", "kojo", "dayo", "rosa"] as const)
+    .map(kindOf)
+    .map((kind) => ({ ...kind, steps: stepsOf(kind.packed, crowdMoves) }));
+  return kinds;
+};
 export function gather(count: number): Gathered {
-  const company = createCompany(
-    count,
-    (["ama", "kojo", "dayo", "rosa"] as const).map(kindOf),
-    crowdMoves,
-  );
+  const company = createCompany(count, kindsOnce(), crowdMoves);
   return {
     company,
     put(index, x, y, z, facing, tip, tall, top, doing) {

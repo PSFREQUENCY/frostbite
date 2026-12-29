@@ -83,9 +83,14 @@ describe("a city that looks alive", () => {
 
   it("draws a place's people only while the hero is near it", () => {
     const insiders = buildInsiders();
-    const bodies = insiders.root.getObjectByName("insider-bodies");
-    const drawn = (): number =>
-      bodies instanceof InstancedMesh ? bodies.count : -1;
+    // How many people are drawn, of every kind.
+    const drawn = (): number => {
+      let all = 0;
+      insiders.root.getObjectByName("insider-people")?.traverse((part) => {
+        if (part instanceof InstancedMesh) all += part.count;
+      });
+      return all;
+    };
     const bodega = rooms.findIndex(({ kind }) => kind === "bodega");
     const [x, z, reach] = anchorOf(roomPlace(bodega));
     expect(reach).toBe(40);

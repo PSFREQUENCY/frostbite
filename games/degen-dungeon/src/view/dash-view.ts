@@ -53,7 +53,7 @@ export function createDashView(scene: Scene): DashView {
       course.root.visible = true;
       course.show(state, seconds);
       parade.show(state, at, seconds);
-      route.show(state.dash, seconds);
+      route.show(state.dash, seconds, at);
       const goal = goalOf(state);
       const key =
         state.zuri === null

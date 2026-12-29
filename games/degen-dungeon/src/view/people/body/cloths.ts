@@ -78,7 +78,13 @@ export interface Cloths {
   readonly top: MeshStandardMaterial;
 }
 
-export function clothsOf(hero: PersonId, tone: Tone): Cloths {
+// A uniform over whatever someone usually wears: a top and trousers in colours of its own.
+export interface Wear {
+  readonly bottom: string;
+  readonly top: string;
+}
+
+export function clothsOf(hero: PersonId, tone: Tone, uniform?: Wear): Cloths {
   const jacket = matter(
     new MeshPhysicalMaterial({
       clearcoat: 0.2,
@@ -112,6 +118,12 @@ export function clothsOf(hero: PersonId, tone: Tone): Cloths {
       top: cloth(tone, "waffle", "#3fd0c9", waffle),
     }),
   };
+  if (uniform !== undefined)
+    return {
+      bottom: cloth(tone, "twill", uniform.bottom, { ...twill, sheen: 0.2 }),
+      jacket,
+      top: cloth(tone, "waffle", uniform.top, waffle),
+    };
   return { jacket, ...wear[hero]() };
 }
 

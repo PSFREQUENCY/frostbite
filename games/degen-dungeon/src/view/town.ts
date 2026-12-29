@@ -200,7 +200,10 @@ export function buildTown(): Town {
       shops.show(x, z, dt);
       working.show(x, z, seconds, day.done);
       parked.show(day, x, z, heading, seconds, hidden);
-      walkers.show(seconds, 1 - dark * 0.6, moverOf(day, x, z, heading));
+      walkers.show(seconds, 1 - dark * 0.6, moverOf(day, x, z, heading), {
+        x,
+        z,
+      });
       traffic.show(seconds, along, dark, x, z);
       venues.show(seconds, dark, x, z);
       lanterns.show(dark, seconds, sent);

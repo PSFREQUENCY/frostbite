@@ -75,6 +75,8 @@ const fragmentShader = /* glsl */ `
 export interface Kind {
   readonly figure: BufferGeometry;
   readonly packed: PackedPerson;
+  // Its movements already written in a picture, to share between crowds; worked out here if not.
+  readonly steps?: Steps;
 }
 export interface Doing {
   readonly at: number;
@@ -92,8 +94,8 @@ export interface Company {
     doing: Doing,
     colour: string,
   ): void;
-  // How many of them are drawn.
-  show(count: number): void;
+  // How many of them are drawn: as many in all, shared out among the kinds, or so many of each kind.
+  show(count: number | readonly number[]): void;
   settle(): void;
 }
 
@@ -111,9 +113,9 @@ export function createCompany(
     uSun: { value: new Color("#ffe2bd") },
     uSunWay: { value: new Vector3(-0.4, 0.8, 0.5) },
   };
-  const drawn = kinds.map(({ figure, packed }, kind) => {
+  const drawn = kinds.map(({ figure, packed, steps: written }, kind) => {
     const many = Math.max(1, Math.ceil((count - kind) / kinds.length));
-    const steps: Steps = stepsOf(packed, moves);
+    const steps: Steps = written ?? stepsOf(packed, moves);
     const shape = new BufferGeometry();
     for (const [name, attribute] of Object.entries(figure.attributes))
       shape.setAttribute(name, attribute);
@@ -174,13 +176,11 @@ export function createCompany(
     },
     show(shown) {
       drawn.forEach(({ mesh }, kind) => {
-        mesh.count = Math.max(
-          0,
-          Math.min(
-            mesh.instanceMatrix.count,
-            Math.ceil((shown - kind) / drawn.length),
-          ),
-        );
+        const wanted =
+          typeof shown === "number"
+            ? Math.ceil((shown - kind) / drawn.length)
+            : (shown[kind] ?? 0);
+        mesh.count = Math.max(0, Math.min(mesh.instanceMatrix.count, wanted));
       });
     },
   };

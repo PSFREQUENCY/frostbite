@@ -64,11 +64,17 @@ describe("the lit Dash route", () => {
     route.show(2, 1.5);
     expect(route.root.visible).toBe(true);
     const ribbon = route.root.getObjectByName("dash-ribbon");
-    const crowd = route.root.getObjectByName("dash-crowd");
-    if (!(ribbon instanceof InstancedMesh) || !(crowd instanceof InstancedMesh))
-      throw new Error("no ribbon or crowd");
+    const signs = route.root.getObjectByName("dash-signs");
+    if (!(ribbon instanceof InstancedMesh) || !(signs instanceof InstancedMesh))
+      throw new Error("no ribbon or signs");
     expect(ribbon.count).toBeGreaterThan(200);
-    expect(crowd.count).toBeGreaterThan(100);
+    // The nearest of the crowd are drawn, sixteen of each kind, some holding up signs.
+    let crowd = 0;
+    route.root.getObjectByName("dash-crowd")?.traverse((part) => {
+      if (part instanceof InstancedMesh) crowd += part.count;
+    });
+    expect(crowd).toBe(64);
+    expect(signs.count).toBeGreaterThan(5);
     // The first tile is on the first leg (run already), dim; some tile on the second leg glows gold.
     const colour = (index: number): number[] => {
       const values = ribbon.instanceColor?.array ?? [];

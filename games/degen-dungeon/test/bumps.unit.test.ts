@@ -129,19 +129,26 @@ describe("bumping into people", () => {
     };
     const walkers = buildWalkers();
     walkers.show(1, 1, null);
-    const torsos = meshOf(walkers.root, "walker-torsos");
+    // The nearest of the first kind is drawn first: watch them, where they are.
+    const torsos = meshOf(walkers.root, "company-0");
     const before = first(torsos);
     expect(before.up).toBeCloseTo(1);
-    // Run into the first walker: a moment later they lie on the pavement, and after a while they are up again.
+    const near = { x: before.at.x, z: before.at.z };
+    // Run into them: a moment later they lie on the pavement, and after a while they are up again.
     walkers.show(
       1,
       1,
       hero({ running: true, x: before.at.x - 0.2, z: before.at.z }),
     );
-    walkers.show(2, 1, null);
+    walkers.show(2, 1, null, near);
     expect(first(torsos).up).toBeLessThan(0.3);
-    walkers.show(9, 1, null);
+    walkers.show(9, 1, null, near);
     expect(first(torsos).up).toBeCloseTo(1);
+    // At night the streets are emptier, and with nobody about nothing is drawn.
+    walkers.show(9, 0.5, null, near);
+    expect(torsos?.count).toBe(8);
+    walkers.show(9, 0, null);
+    expect(walkers.root.visible).toBe(false);
     const crowd = buildCrowd();
     crowd.show("riot", 1, null);
     const bodies = meshOf(crowd.root, "company-0");

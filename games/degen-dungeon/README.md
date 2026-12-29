@@ -21,7 +21,9 @@ of one hero. DUN is in-game credit only.
   you are out: a DUN a second on day one, a DUN more a second each day after, up to a 3,000 DUN till; its screen shows the till live.
   Short of the rent, Pip and the beacon send you to the laptop first, and in the last two minutes before nightfall the rent comes first.
 - **Pick a hero** on the 3D ring: ten of them, each with five stats and a story of their own. Volt, Nib, Lumen and Hrimm are Frost Run's
-  own models; Omen, Chip, Mint, Rally, Dip and Slip (hidden until the Great Airdrop) are built in code.
+  own models; Omen, Chip, Mint, Rally, Dip and Slip (hidden until the Great Airdrop), and Bit the robot, are Blender models made for this
+  game (`art/heroes/`): one continuous body each that bends at real shoulders, elbows, wrists, hips, knees and ankles, fur grown in
+  shells that move with it, clothes with a sheen, belt, collar and cuffs, ridged horns, cloven or single hooves, paws with claws.
 - **The seven days.** The FREE FROST riot morning, a first day of honest hustle, the mania, the winter (it opens on the morning of the
   drain and ends in the Great Airdrop), Launch Day, Moon Night, and the morning after. Billboards, light, snow and crowds change with
   each era (the riot morning and the hustle share one, and so do Moon Night and its morning after).
@@ -213,11 +215,23 @@ of one hero. DUN is in-game credit only.
   with the 3D people kit: Ama (a shopkeeper with a big cloud of coils), Kojo (broad, bearded, in locs), Dayo (young, in a neon hoodie)
   and Rosa (small, quick and silver-haired, the Rosa of ADOR's door). They turn to look you in the eye, wave as you come up, talk with
   their lips while their talk is up, and, left alone, laugh, shrug, peek or yawn. Their walks and gestures are recordings of real
-  movement (see Ownership). Further off, the city's simple figures stand in for them. The ride stands show their rides. Each story beat
+  movement (see Ownership). Further off, the same four made coarse stand in for them, so walking up only sharpens them. The ride
+  stands show their rides. Each story beat
   has someone waiting with what it is about: the shiny frame's beat is an auction in the Meme Market, easels of gilt frames under an
   AUCTION sign; others get an arcade cabinet, a fuse box and a spool of wire, a miner's lamp by a carved rock, a couch, a club's door,
   a snow pile and a shovel, a notice board, a camera, crates and buckets, a rowboat and a rod, a bench, a pawn window or the
   Exchange's chart. The beacon's column still shows the way from afar.
+- **A futuristic, curvy city:** every tower set back in a lot is a piece of architecture swept in code: a rounded square twisting a
+  quarter turn, a waisted drum in a white diagrid that opens out at the top, a glass sail that bows out and back, a core carrying
+  cantilevered pods, a blade tapering to a needle. Glass curtain walls reflect a city sky (lit pane by pane at night), with white fins
+  and neon crowns; glass sky bridges cross The Exchange and Neon Row; Moon Tower is three glass lobes twisting round each other with a
+  halo for the moon. The low buildings have real walls (render or brick, windows set back in frames), the streets worn asphalt, stone
+  kerbs and pavers, the palms and conifers painted fronds and needles, Ticker Square holographic charts, and the sky a dome.
+- **Real people everywhere:** the FREE FROST riot, the parties, the parade, the walkers on every pavement and the pairs talking on the
+  corners, the people inside the landmarks, shops and bazaar, the Degen Dash's spectators and the concert's fans are the four
+  townspeople made coarse for a crowd, drawn all at once and dancing on the beat (only the nearest are drawn, so a city of them costs
+  what a street does); the beat cop, the man in the tux, the Vests, the purse snatcher, the band, Lux, the gang and the bazaar's
+  sellers become real people in their own colours as they come out.
 - **Knock it off the shelf:** brush past a corner store's or a station's aisle and what you touch tumbles to the floor (running, you
   clear more of it). A moment later a stock clerk comes out from the back, picks each thing up and puts it back where it was.
 - **Climb any building's wall:** from the pavement beside one (Climb on a phone, R on a keyboard), a storey at a time up to three, and
@@ -321,6 +335,10 @@ once and can never be changed, so look over the whole set before signing.
 ## Ownership
 
 The game's author owns it; the platform games team reviews every game before it is merged.
+
+The heroes made for this game (`src/view/models/hero-packed.ts`) are built in Blender by `art/heroes/` (`python3 art/heroes/cast.py`,
+`python3 art/heroes/robot.py`, then `python3 art/heroes/pack.py`; set `HEROES_OUT` for where the models go); its `lib.py`, `anim.py`
+and `pack.py` are adapted from Floe Run's `art/blender/`. The city, its skyline, its textures and its trees are made in code.
 
 The townspeople (`src/view/people/`, made by `art/people/` with `python3 art/people/build.py <name> --out src/view/people/data` and
 MakeHuman's data through MPFB) are shaped from MakeHuman's CC0 base mesh and targets; their movements are from the CMU Graphics Lab

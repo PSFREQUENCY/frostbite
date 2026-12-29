@@ -13,6 +13,7 @@ import {
   type Look,
 } from "./looks.ts";
 import type { Rigged } from "./models/load.ts";
+import { asPerson } from "./people-actors.ts";
 
 // Someone on the island: the ten heroes, Bit, the tux, the beat cop and Max's Vests. Every one starts as a body built in code; a hero
 // with a Frost Run model puts it on once the models have loaded, and from then on its own clips move it. The root faces along +z.
@@ -72,16 +73,20 @@ function actorOf(look: Look, name: string): Actor {
   };
 }
 
-// Anyone else with a look of their own (the band, the singer).
+// Anyone else with a look of their own (the band, the singer): a person becomes a real person as soon as there is time
+// (`people-actors.ts`); anyone else keeps the body built in code.
+const human = new Set(["cap", "person", "shades"]);
 export const buildLooked = (look: Look, name: string): Actor =>
-  actorOf(look, name);
+  human.has(look.face)
+    ? asPerson(look, name, actorOf(look, name))
+    : actorOf(look, name);
 // A hero by number (10 is Bit, the robot).
 export const buildActor = (hero: number): Actor =>
   actorOf(heroLooks[hero] ?? bitLook, `hero-${String(hero)}`);
-export const buildTux = (): Actor => actorOf(tuxLook, "tux");
-export const buildCop = (): Actor => actorOf(copLook, "cop");
-export const buildVest = (): Actor => actorOf(vestLook, "vest");
-export const buildThief = (): Actor => actorOf(thiefLook, "thief");
+export const buildTux = (): Actor => buildLooked(tuxLook, "tux");
+export const buildCop = (): Actor => buildLooked(copLook, "cop");
+export const buildVest = (): Actor => buildLooked(vestLook, "vest");
+export const buildThief = (): Actor => buildLooked(thiefLook, "thief");
 // A statue come to life, for a hero wearing its mask.
 export const buildForm = (statue: number): Actor =>
   actorOf(formLooks[statue] ?? vestLook, `form-${String(statue)}`);

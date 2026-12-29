@@ -1,7 +1,5 @@
 import {
   BoxGeometry,
-  CapsuleGeometry,
-  Color,
   ConeGeometry,
   DoubleSide,
   Group,
@@ -17,6 +15,7 @@ import {
 import { concertSites, showTick, stage } from "../rules/concert.ts";
 import type { DayState } from "../rules/types.ts";
 import { buildLooked, type Actor } from "./actor.ts";
+import { doingOf, gather, type Gathered } from "./crowd-people.ts";
 import { painted } from "./boards.ts";
 import { metres } from "./city.ts";
 import { bandLooks, luxLook } from "./looks.ts";
@@ -42,6 +41,17 @@ const toon = (color: string): MeshToonMaterial =>
   new MeshToonMaterial({ color, gradientMap: toonSteps });
 const glow = (color: string): MeshBasicMaterial =>
   new MeshBasicMaterial({ color });
+
+// How many fans are drawn at most, and what they wear.
+const fanCount = 96;
+const shirts = [
+  "#ff5d5d",
+  "#5beac6",
+  "#ffd166",
+  "#6aa8ff",
+  "#ff6fb5",
+  "#c9b6ff",
+] as const;
 
 export function buildConcert(): Concert {
   const root = new Group();
@@ -106,24 +116,12 @@ export function buildConcert(): Concert {
     seats.setMatrixAt(index, matrix);
   });
   root.add(seats);
-  // The crowd on the benches.
-  const fans = new InstancedMesh(
-    new CapsuleGeometry(0.2, 0.62, 4, 8),
-    toon("#ffffff"),
-    benches.length,
-  );
+  // The crowd on the benches, front rows first: real people made coarse for a crowd (`crowd-people.ts`), made the first time the show
+  // is on.
+  const fans = new Group();
   fans.name = "concert-crowd";
-  benches.forEach((_, index) =>
-    fans.setColorAt(
-      index,
-      new Color(
-        ["#ff5d5d", "#5beac6", "#ffd166", "#6aa8ff", "#ff6fb5", "#c9b6ff"][
-          index % 6
-        ],
-      ),
-    ),
-  );
   root.add(fans);
+  let crowd: Gathered | null = null;
   // The band and Lux, with her two buns.
   const band: Actor[] = bandLooks.map((look, index) =>
     buildLooked(look, `band-${String(index)}`),
@@ -210,17 +208,33 @@ export function buildConcert(): Concert {
       fans.visible = on;
       for (const beam of beams) beam.visible = on;
       if (on) {
-        // Everyone dances: bodies bob on the beat, Lux turns and throws her arms up, the beams sweep.
+        // Everyone dances to the beat, a row a breath behind the row in front; Lux turns and throws her arms up, the beams sweep.
         const beat = Math.abs(Math.sin(seconds * 4.2));
-        benches.forEach(([x, y, z], index) => {
-          matrix.makeTranslation(
+        if (crowd === null) {
+          crowd = gather(fanCount);
+          fans.add(crowd.company.group);
+        }
+        const dancing = crowd;
+        benches.slice(0, fanCount).forEach(([x, y, z], index) => {
+          dancing.put(
+            index,
             x,
-            y + 0.6 + beat * (index % 3 === 0 ? 0.2 : 0.1),
+            y + 0.2,
             z,
+            Math.atan2(sx - x, front - z),
+            null,
+            1,
+            shirts[index % shirts.length] ?? "#ffffff",
+            doingOf(
+              "party",
+              seconds,
+              Math.floor(index / 12) * 0.12,
+              index % 2 === 1,
+              false,
+            ),
           );
-          fans.setMatrixAt(index, matrix);
         });
-        fans.instanceMatrix.needsUpdate = true;
+        dancing.company.settle();
         lux.move(live ? 9 : 0, seconds, dt, false, live);
         lux.root.rotation.y = live ? Math.sin(seconds * 1.7) * 0.9 : 0;
         lux.root.position.y = 1.2 + (live ? beat * 0.12 : 0);
