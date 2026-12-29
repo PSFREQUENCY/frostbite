@@ -1,10 +1,10 @@
 // How a body on foot holds every joint, by what it is doing: upright (standing, walking or running, by its pace), crouched low with bent
 // knees, crawling on hands and knees, climbing a wall hand over hand, or hanging on one; a jump tucks the legs and throws the arms up.
 // Angles are radians in the code-built body's own sense (`body.ts`): a leg or an arm turned negative swings forward, a knee bends
-// positive and an elbow negative, the spine leans forward positive, and the neck looks down positive. The models bend their bones by the
-// same numbers (`models/bend.ts`).
+// positive and an elbow negative, the spine leans forward positive, and the neck looks down positive. The heroes bend their bones by the
+// same numbers (`heroes/hero.ts`).
 export type Way =
-  "climb" | "crawl" | "crouch" | "fly" | "hang" | "sit" | "upright";
+  "climb" | "crawl" | "crouch" | "fly" | "hang" | "sit" | "swim" | "upright";
 
 export interface Leg {
   readonly hip: number;
@@ -210,7 +210,7 @@ export function poseFor(
   const ground =
     way === "crouch"
       ? crouch(pace, seconds)
-      : way === "crawl"
+      : way === "crawl" || way === "swim"
         ? crawl(pace, seconds)
         : way === "climb"
           ? climb(seconds)

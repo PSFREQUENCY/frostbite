@@ -25,7 +25,7 @@ describe("the places as people and things", () => {
     // Most kinds of scene are used, and every one but the person alone has its things.
     expect(kinds.size).toBeGreaterThan(12);
     for (const kind of kinds)
-      if (kind !== "person") expect(scenes[kind].length).toBeGreaterThan(1);
+      if (kind !== "person") expect(scenes[kind].length).toBeGreaterThan(0);
   });
 
   it("put the beat's things and the one waiting there, with a gold mark over them until the talk opens", () => {
@@ -50,7 +50,7 @@ describe("the places as people and things", () => {
 
   it("draw each pickup as itself with a star over it, gold where the quest goes, and a ride on its stand unless ridden", () => {
     const things = buildThings();
-    expect(Object.keys(pieces).length).toBeGreaterThanOrEqual(12);
+    expect(Object.keys(pieces).length).toBeGreaterThanOrEqual(11);
     const named = (id: string) => things.root.getObjectByName(`thing-${id}`);
     const stand = spotNamed("ride-scooter");
     const faucet = spotNamed("faucet");

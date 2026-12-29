@@ -2,6 +2,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { EquirectangularReflectionMapping } from "three";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { createBag, packOf } from "../src/page/bag.ts";
@@ -9,10 +10,14 @@ import { handsFor, wireButtons } from "../src/page/hands.ts";
 import { createSteer, worldHeading } from "../src/page/steer.ts";
 import type { DayState } from "../src/rules/types.ts";
 import type { Choice } from "../src/session.ts";
-import { painted } from "../src/view/boards.ts";
 import { buildLanterns } from "../src/view/lanterns.ts";
-import { lanternPaper, murals, posters, streets } from "../src/view/prints.ts";
-import { facade, shopfronts } from "../src/view/textures.ts";
+import { holoChart, lanternPaper, murals } from "../src/view/prints.ts";
+import { buildCity } from "../src/view/city.ts";
+import { facade, wallFinish } from "../src/view/facades.ts";
+import { reflectedSky, skins } from "../src/view/glass.ts";
+import { painted } from "../src/view/signs/neon-board.ts";
+import { posters } from "../src/view/signs/posters.ts";
+import { shopfronts } from "../src/view/signs/storefronts.ts";
 import { started } from "./support/replay.ts";
 
 // A 2D context that accepts every drawing call and counts the words written, so painting can run without a real canvas.
@@ -27,7 +32,9 @@ beforeAll(() => {
           ? () => gradient
           : key === "fillText"
             ? (text: string) => void written.push(text)
-            : () => undefined,
+            : key === "measureText"
+              ? (text: string) => ({ width: text.length * 50 })
+              : () => undefined,
       set: () => true,
     },
   );
@@ -43,12 +50,26 @@ beforeAll(() => {
 
 describe("the painted city", () => {
   it("paints window bays, shop fronts, posters, streets, murals, signs and a lantern's message", () => {
+    // Brick where the wall is red enough, render where it is not; the bays lit by night, with or without a neon trim.
     expect(facade(1, "#8c4a36", "#ff3df2", false)).not.toBeNull();
+    expect(facade(2, "#dfe9f2", null, false)).not.toBeNull();
     expect(facade(1, "#8c4a36", null, true)).not.toBeNull();
+    expect(facade(3, "#2a2350", "#ff3df2", true)).not.toBeNull();
+    expect(wallFinish()).not.toBeNull();
+    expect(holoChart()).not.toBeNull();
+    expect(buildCity().root.getObjectByName("ticker")).toBeDefined();
+    expect(reflectedSky()?.mapping).toBe(EquirectangularReflectionMapping);
+    const city = skins();
+    expect(
+      [city.glass.map, city.glass.roughnessMap, city.glass.emissiveMap].every(
+        (one) => one !== null,
+      ),
+    ).toBe(true);
+    city.night(1);
+    expect(city.glass.emissiveIntensity).toBeCloseTo(1.2);
     expect(shopfronts(false)).not.toBeNull();
     expect(shopfronts(true)).not.toBeNull();
     expect(posters()).not.toBeNull();
-    expect(streets()).not.toBeNull();
     expect(murals()).not.toBeNull();
     expect(painted("GM", "#5beac6").emissiveMap).not.toBeNull();
     expect(lanternPaper("to the moon and back again soon")).not.toBeNull();

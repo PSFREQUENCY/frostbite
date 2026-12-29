@@ -1,5 +1,6 @@
 import { halfLong, halfWide, letters, peak } from "../rules/mountain.ts";
-import { podiumAt } from "./dex.ts";
+import { streetLevel } from "./ground/layout.ts";
+import { podiumAt } from "./podium.ts";
 
 // The lie of Mount WAGMI's land (`rules/mountain.ts` keeps where it can be walked, and has no heights): from the end of The Old Floe's
 // middle street the ground rises to a ridge just behind the sign, where the letters stand on a flat terrace, and past the ridge it falls
@@ -62,4 +63,5 @@ export const caveFloor = (x: number): number =>
 export const hillAt = (x: number, z: number): number =>
   x >= 1_200 && x <= 1_420
     ? caveFloor(x)
-    : (podiumAt(x, z) ?? (x <= foot || outOf(x, z) >= 1 ? 0 : landAt(x, z)));
+    : (podiumAt(x, z) ??
+      (x <= foot || outOf(x, z) >= 1 ? streetLevel(x, z) : landAt(x, z)));

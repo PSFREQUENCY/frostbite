@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { noteFor } from "../src/page/hud.ts";
 import { goalFor, talkOf } from "../src/page/words.ts";
 import { cluesOf, questAt } from "../src/quest.ts";
 import {
@@ -177,6 +178,10 @@ describe("the skate park", () => {
       6,
     ]);
     expect(why(done, "do-skate")).toBe("you have skated today");
+    // Acting on the board steps off it, even standing on the park's own spot, and never opens a talk that holds the hero still.
+    const off = step(at(done, "venue-5-2"), "act");
+    expect([off.ride, off.talk]).toEqual(["foot", null]);
+    expect(noteFor(board)).toContain("steps off");
   });
 
   it("counts only skating inside the park, and a board is taken on foot", () => {

@@ -1,5 +1,4 @@
 import {
-  BoxGeometry,
   Color,
   ExtrudeGeometry,
   Group,
@@ -17,6 +16,7 @@ import { letters, scaffold, signFace, signThick } from "../rules/mountain.ts";
 import { hash } from "./hash.ts";
 import { letterHeight, outlines, topOf } from "./letters.ts";
 import { canvasOf } from "./textures.ts";
+import { softBox } from "./kit/matte.ts";
 
 // The WAGMI sign on Mount WAGMI's ridge (`rules/mountain.ts`): five tall block letters of white-painted sheet, panel by panel and
 // weathered at the foot, each ten metres tall (about six heroes) and standing on the terrace facing the city, held up from behind by a
@@ -166,7 +166,7 @@ function buildScaffold(ground: number): InstancedMesh {
     );
   }
   const wood = new InstancedMesh(
-    new BoxGeometry(1, 1, 1),
+    softBox(1, 1, 1),
     new MeshStandardMaterial({ flatShading: true, roughness: 0.9 }),
     boards.length,
   );

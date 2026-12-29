@@ -1,5 +1,6 @@
 import { eras } from "./calendar.ts";
 import { dashArch, dashCar, dashDesk } from "./course.ts";
+import { kerbAt as side } from "./kerbs.ts";
 import { insideAt, rooms } from "./rooms.ts";
 import { days, type Spot } from "./spot.ts";
 import type { Point } from "./types.ts";
@@ -41,13 +42,13 @@ const drop = (where: Point, id: string, label: string) =>
   ({ ...where, id: `drop-${id}`, kind: "drop", label }) as const;
 
 export const sites: readonly Spot[] = [
-  { ...at(4, -1_000, 0), id: "faucet", kind: "faucet", label: "The Faucet" },
-  gig(at(4, 1_500, 0), "exchange", "Courier desk", 200, "drop-marina"),
-  gig(at(3, 2_500, 0), "neon", "Arcade parts", 180, "drop-exchange"),
-  gig(at(8, -4_000, 0), "street", "Dispatch", 220, "drop-shaft"),
-  drop(at(1, 0, 4_000), "marina", "Yacht club door"),
-  drop(at(4, -3_000, 0), "exchange", "Trading floor"),
-  drop(at(7, 2_500, 0), "shaft", "Mine office"),
+  { ...side(4, -1_000, 0), id: "faucet", kind: "faucet", label: "The Faucet" },
+  gig(side(4, -2_000, 500), "exchange", "Courier desk", 200, "drop-marina"),
+  gig(side(3, 2_500, 0), "neon", "Arcade parts", 180, "drop-exchange"),
+  gig(side(8, -4_000, 0), "street", "Dispatch", 220, "drop-shaft"),
+  drop(side(1, 0, 4_000), "marina", "Yacht club door"),
+  drop(side(4, 0, -2_500), "exchange", "Trading floor"),
+  drop(side(7, 2_500, 0), "shaft", "Mine office"),
   offer(at(5, -4_500, 0), "kiki", "Kiki", {
     cost: 400,
     crooked: true,
@@ -101,21 +102,23 @@ export const sites: readonly Spot[] = [
     on: eras(5),
   }),
   {
-    ...at(1, 2_500, 0),
+    // Moored at the marina's quay, east of the dock.
+    x: 20_500,
+    z: 150,
     id: "loot-yacht",
     kind: "loot",
     label: "Unwatched yacht",
     value: 300,
   },
   {
-    ...at(5, 0, -4_500),
+    ...side(5, 0, -4_500),
     id: "loot-stall",
     kind: "loot",
     label: "Market stall",
     value: 240,
   },
   {
-    ...at(4, 0, 3_000),
+    ...side(4, 0, 3_000),
     id: "loot-vault",
     kind: "loot",
     label: "MAXX side door",
@@ -129,30 +132,37 @@ export const sites: readonly Spot[] = [
     label: "Hideout freezer",
   },
   {
-    ...at(0, 2_500, 0),
+    ...side(0, 2_500, 0),
     id: "tool-magnet",
     kind: "tool",
-    label: "Landfill crane",
+    label: "Building site crane",
     tool: 1,
   },
   {
-    ...at(8, 2_500, 0),
+    // On the forecourt of the Silky station on Gig Street's south avenue (`rooms.ts`).
+    x: 35_100,
+    z: 23_360,
     id: "tool-vacuum",
     kind: "tool",
-    label: "Car wash",
+    label: "Gas station vacuum",
     tool: 2,
   },
   {
-    ...at(4, 0, -4_500),
+    ...side(4, 0, -4_500),
     id: "word-a",
     kind: "word",
     label: "A scrap of paper",
   },
-  { ...at(4, 5_500, 0), id: "word-b", kind: "word", label: "A torn flyer" },
-  { ...at(4, 0, 5_000), id: "word-c", kind: "word", label: "A takeout menu" },
-  { ...at(4, 0, -5_500), id: "locker", kind: "locker", label: "A dead locker" },
+  { ...side(4, 5_500, 0), id: "word-b", kind: "word", label: "A torn flyer" },
+  { ...side(4, 0, 5_000), id: "word-c", kind: "word", label: "A takeout menu" },
   {
-    ...at(6, -4_500, 0),
+    ...side(4, 0, -5_500),
+    id: "locker",
+    kind: "locker",
+    label: "A dead locker",
+  },
+  {
+    ...side(6, -4_500, 0),
     hidden: true,
     id: "plug",
     kind: "plug",

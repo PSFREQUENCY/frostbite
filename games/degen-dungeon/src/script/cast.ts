@@ -52,6 +52,12 @@ export const tells: Readonly<Record<string, string>> = {
 
 export const recruitLine = (name: string): string =>
   `${name} could use a crew. Team up?`;
+// With the crew full, who would head home for the newcomer.
+export const swapLine = (name: string, leaving: string): string =>
+  `${name} could use a crew, but yours is full: ${leaving} would head home. Team up anyway?`;
+// A beat that waits for the right crewmate: who can help, by name.
+export const helperLine = (names: readonly string[]): string =>
+  ` ${names.join(" or ")} can: ask them to join your crew.`;
 
 // How a day ended, for the card after it.
 export const endings = {

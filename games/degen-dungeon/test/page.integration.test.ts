@@ -119,8 +119,9 @@ describe("the page's keys, pause and sound", () => {
     press("Enter");
     await settle(100);
     expect(running()).toBe(true);
-    // A night at home before the first morning's goals are done keeps the player on day one, which starts with nothing.
-    expect(text("score")).toBe("0");
+    // A day played to its end moves the story on, quests done or not: day two starts with its own pocket.
+    expect(text("score")).toBe("300");
+    expect(stored.progress).toMatchObject({ day: 2 });
   }, 40_000);
 
   it("pauses when the tab is hidden during a run", async () => {
@@ -155,16 +156,22 @@ describe("the page's keys, pause and sound", () => {
       best: 7,
       day: 1,
       dream: 0,
+      earned: {},
       fate: 0,
       hero: 7,
+      hover: false,
       idCard: false,
+      keycard: false,
       loft: 0,
       loops: 0,
       machine: false,
       owed: false,
+      repo: false,
+      skills: 0,
       seen: false,
       slip: false,
       sound: { effects: false, music: false, volume: 0.2 },
+      track: 0,
       wish: 0,
       won: false,
     });

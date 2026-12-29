@@ -4,17 +4,25 @@ import { invading, peaceable } from "../rules/invasion.ts";
 import { heroes } from "../rules/heroes.ts";
 import { echoAt, recklessOn } from "../rules/machine.ts";
 import { evicted, lateFee, rentDue, rentOf } from "../rules/lofts.ts";
-import { nightTick, ticksPerSecond } from "../rules/constants.ts";
+import { aboardFloor, nightTick, ticksPerSecond } from "../rules/constants.ts";
 import { priceAt } from "../rules/market.ts";
 import { spotNamed } from "../rules/places.ts";
 import { lastDay, moonNight } from "../rules/calendar.ts";
-import { questDone, questOf, questsOn, type Quest } from "../rules/story.ts";
+import {
+  crewWanted,
+  questDone,
+  questOf,
+  questsOn,
+  type Quest,
+} from "../rules/story.ts";
 import { motors, type DayState, type Weather } from "../rules/types.ts";
 import {
   echoPlaces,
   echoTells,
   offers,
+  helperLine,
   recruitLine,
+  swapLine,
   tells,
 } from "../script/cast.ts";
 import { drivingLine, trialLines } from "../script/dash.ts";
@@ -35,6 +43,7 @@ import { hungryLine } from "../script/food.ts";
 import { starving } from "../rules/food.ts";
 import { stories } from "../script/stories.ts";
 import { skateTicks, tillOf } from "../rules/business.ts";
+import { floorName, jobLine, liftLine, repoLine } from "../script/haus.ts";
 
 // The words the page puts beside the picture: the rank's name, Pip's line for what the day is about, and what a talk says with the answers
 // it offers. None of it changes the rules.
@@ -80,6 +89,14 @@ export function dashLine(day: DayState): string | null {
 // saucers, the open tunnel, a Degen Dash on, a trip back.
 function urgentLine(day: DayState): string | null {
   if (day.line !== null) return lineLine(boroughs[day.line.to] ?? "");
+  if (day.floor === aboardFloor)
+    return peaceable(day) || day.bag > 0
+      ? "You are aboard! Walk the deck, and offer the envoy what you brought."
+      : "You are aboard! Walk the deck, try the star stall, and step on the green pad to beam down.";
+  if (day.elevator !== null) return liftLine(day.elevator.to);
+  if (day.done.includes("repossessed") && day.tick < 30 * ticksPerSecond)
+    return repoLine;
+  if (day.dhJob > 0) return jobLine(day.dhJob);
   if (flying(day))
     return flyingLine(Math.ceil((day.flyUntil - day.tick) / ticksPerSecond));
   if (day.ride === "board" && !day.done.includes("did-skate"))
@@ -109,6 +126,9 @@ function urgentLine(day: DayState): string | null {
 }
 
 // What one of today's quests asks: the street days' own lines, a hero's beat, the dream, the party, the last door, the tunnel.
+// A crewmate's name: one of the heroes, or Bit.
+export const mateName = (mate: number): string => heroes[mate]?.name ?? "Bit";
+
 export function questLineOf(day: DayState, quest: Quest): string {
   if (quest === "beach") return tunnelLine;
   if (!quest.startsWith("beat-")) return questLines[quest] ?? told;
@@ -116,7 +136,9 @@ export function questLineOf(day: DayState, quest: Quest): string {
   if (day.day === moonNight)
     return beat === 0 ? (dreams[day.hero]?.line ?? told) : finale.party;
   if (day.day === lastDay) return finale.genesis;
-  return stories[day.hero]?.[day.day - 3]?.[beat]?.line ?? told;
+  const line = stories[day.hero]?.[day.day - 3]?.[beat]?.line ?? told;
+  const wanted = beat === day.beat ? crewWanted(day) : [];
+  return wanted.length === 0 ? line : line + helperLine(wanted.map(mateName));
 }
 
 // What the quest the hero is on asks; once all three are done, that the day's story is told (and on the first morning, home to bed).
@@ -173,12 +195,19 @@ export function talkOf(
         .replace("{hint}", day.done.includes("concert-show") ? danceHint : "")
         .replace("{price}", String(priceAt(day.seed, day.day, day.tick)))
         .replace("{time}", clockText(day.dashTime))
-        .replace("{par}", clockText(dashPar)),
+        .replace("{par}", clockText(dashPar))
+        .replace("{floor}", floorName(day.floor)),
     };
   const spot = spotNamed(id);
   const scam = spot?.kind === "offer" && (spot.crooked ?? day.crooked);
   const tell = scam && canTell(day) ? ` ${tells[id] ?? ""}` : "";
-  const say = offers[id] ?? recruitLine(spot?.label ?? "Someone");
+  const leaving = day.crew.length >= 2 ? day.crew[0] : undefined;
+  const name = spot?.label ?? "Someone";
+  const say =
+    offers[id] ??
+    (leaving === undefined
+      ? recruitLine(name)
+      : swapLine(name, mateName(leaving)));
   const newbie =
     id === "echo-wake"
       ? `${echoTells[recklessOn(day) ? "reckless" : "careful"]} `

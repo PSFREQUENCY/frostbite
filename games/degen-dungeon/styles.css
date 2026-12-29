@@ -6,6 +6,9 @@
 @import "touch.css";
 @import "pick.css";
 @import "badges.css";
+@import "badge-book.css";
+@import "deal.css";
+@import "deck.css";
 @import "medal.css";
 @import "meters.css";
 
@@ -221,4 +224,76 @@ button:focus-visible {
 
 .score {
   flex-wrap: wrap;
+}
+
+/* The seven story days (`src/page/days.ts`): a pip each, the day played filling as its clock runs, the seventh with a flag. */
+.days {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.72rem;
+}
+.day {
+  position: relative;
+  width: 1.9rem;
+  height: 1.15rem;
+  border: 1px solid rgb(120 230 255 / 0.55);
+  border-radius: 0.35rem;
+  overflow: hidden;
+  background: rgb(10 14 40 / 0.7);
+  text-align: center;
+  line-height: 1.1rem;
+  color: #cfefff;
+}
+.day b {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(90deg, #38e8ff, #ff5d9e);
+  opacity: 0.55;
+}
+.day span {
+  position: relative;
+  font-weight: 700;
+}
+.day[data-state="done"] b {
+  background: #56f5a6;
+}
+.day[data-state="today"] {
+  border-color: #ffd166;
+  box-shadow: 0 0 0.5rem rgb(255 209 102 / 0.6);
+}
+.day[data-state="ahead"] {
+  opacity: 0.5;
+}
+.day:nth-of-type(7) span::after {
+  content: " ⚑";
+}
+.days-left {
+  margin-left: 0.3rem;
+  color: #ffd166;
+  font-weight: 700;
+}
+
+/* On a computer the days have a row of their own, whatever the width of the letters in the row above. */
+@media (pointer: fine) {
+  .bar .days {
+    flex: 0 0 100%;
+  }
+}
+
+/* The tune picker under the sound panel (`src/page/sound-kit.ts`). */
+.tunes {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+}
+.tunes select {
+  min-block-size: 2.75rem;
+  border-radius: 0.4rem;
+  font: inherit;
 }

@@ -1,9 +1,7 @@
-import { Mesh, MeshStandardMaterial, type Material } from "three";
+import { MeshStandardMaterial, type Material } from "three";
 import { describe, expect, it } from "vitest";
 
 import { effects, track } from "../src/audio.ts";
-import { loadModels, modelOf, rigged } from "../src/view/models/load.ts";
-import { modelNames } from "../src/view/models/packed.ts";
 import {
   aurora,
   frostIce,
@@ -21,33 +19,7 @@ const fakeShader = () => ({
     "#include <common>\n#include <begin_vertex>\n#include <project_vertex>",
 });
 
-describe("Frost Run's heroes", () => {
-  it("load from their packed text, stand at the height asked, and play their clips by what the hero does", async () => {
-    const models = await loadModels();
-    expect([...models.keys()].sort()).toEqual([...modelNames].sort());
-    expect(modelOf.slice(0, 4)).toEqual([
-      "hero-volt",
-      "hero-nib",
-      "hero-lumen",
-      "hero-hrimm",
-    ]);
-    const volt = models.get("hero-volt");
-    if (volt === undefined) throw new Error("no Volt");
-    expect(volt.clips.map(({ name }) => name)).toEqual(
-      expect.arrayContaining(["Idle", "Run", "Win"]),
-    );
-    const one = rigged(volt, 1.7);
-    one.update(0, 0.1, false);
-    one.update(14, 0.1, false);
-    one.update(0, 0.1, true);
-    expect(one.root.children).toHaveLength(1);
-    let meshes = 0;
-    one.root.traverse((part) => {
-      if (part instanceof Mesh) meshes += 1;
-    });
-    expect(meshes).toBeGreaterThan(0);
-  }, 30_000);
-
+describe("what things are finished in", () => {
   it("finish their materials in the shader: holo, spirit, pulse, ice, water and aurora", () => {
     for (const finish of [holo, spirit, frostIce, water, aurora]) {
       const material = new MeshStandardMaterial();

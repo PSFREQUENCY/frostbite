@@ -49,8 +49,8 @@ describe("the neon meters", () => {
       need: 1,
       text: "top",
     });
-    // On day one the skills cannot be mastered yet, and with nothing sold the shop stays off.
-    expect(ids({ ...started(1, 7, 1), tick: 0 })).not.toContain("skills");
+    // Skills count from day one (mastered for good); with nothing sold the shop stays off.
+    expect(ids({ ...started(1, 7, 1), tick: 0 })).toContain("skills");
     expect(ids({ ...started(1, 7, 1), tick: 0 })).not.toContain("shop");
   });
 

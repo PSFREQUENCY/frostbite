@@ -1,14 +1,22 @@
 import { nightTick, ticksPerSecond, waterline } from "./rules/constants.ts";
 import { dashCar } from "./rules/course.ts";
 import { stageOf } from "./rules/dash.ts";
-import { beams, invading, peaceable } from "./rules/invasion.ts";
+import { beams, deckIndexAt, invading, peaceable } from "./rules/invasion.ts";
+import { envoyAt, padAt } from "./rules/saucer-deck.ts";
 import { tillOf } from "./rules/business.ts";
 import { eraOf, invasionEra } from "./rules/calendar.ts";
 import { evicted, lateFee, rentDue, rentOf } from "./rules/lofts.ts";
 import { echoAt } from "./rules/machine.ts";
 import { openTo, spotNamed, spots, type Spot } from "./rules/places.ts";
-import { beatOf, questOf, tunnelMouth, type Quest } from "./rules/story.ts";
+import {
+  beatOf,
+  crewWanted,
+  questOf,
+  tunnelMouth,
+  type Quest,
+} from "./rules/story.ts";
 import { motors, type DayState, type Point } from "./rules/types.ts";
+import { drops } from "./rules/deal.ts";
 
 // Where the next thing to do is, for the glow on the map and the beacon in the city: home while the balance drains (the terminal is
 // there), the beach once the oldest tunnel is open, the next gate on a Degen Dash (the Dash car before the drive), the newbie on a trip
@@ -81,8 +89,18 @@ function questPlace(day: DayState, quest: Quest): Point | null {
       );
     case "beach":
       return { x: tunnelMouth.x, z: waterline };
-    default:
-      return beatOf(day)?.at ?? null;
+    default: {
+      // A beat that needs a crewmate first: the nearest of those who can help, until one of them joins.
+      const wanted = crewWanted(day);
+      const helper =
+        wanted.length === 0
+          ? null
+          : nearestWhere(
+              day,
+              (spot) => spot.kind === "recruit" && wanted.includes(spot.hero),
+            );
+      return helper ?? beatOf(day)?.at ?? null;
+    }
   }
 }
 
@@ -90,6 +108,12 @@ export function questAt(day: DayState): Point | null {
   if (day.ended) return null;
   // The purse snatcher, while he runs.
   if (day.thief !== null) return day.thief;
+  // Aboard a saucer the way is about its deck: whoever asks, with something to offer them, or else the pad back down.
+  const ship = beams[deckIndexAt(day)];
+  if (ship !== undefined) {
+    const to = peaceable(day) || day.bag > 0 ? envoyAt : padAt;
+    return { x: ship.x + to.x, z: ship.z + to.z };
+  }
   // Home is the bed, or the landlord first while the hero is locked out or owes the rent (the shop's till first, if the pocket is short
   // and the shop has sold something).
   const landlord = spotNamed(`landlord-${String(day.hero)}`) ?? null;
@@ -108,6 +132,8 @@ export function questAt(day: DayState): Point | null {
     return stage.trial === "car" && !motors.some((ride) => ride === day.ride)
       ? dashCar
       : stage;
+  // A Diamond Hands job taken: where it is handed over.
+  if (day.dhJob > 0) return drops[day.dhJob - 1] ?? home;
   if (day.loop > 0) {
     const echo = echoAt(day);
     return echo !== null && !day.done.includes(echo.id) ? echo : home;

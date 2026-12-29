@@ -31,7 +31,7 @@ export function buildNorth(): North {
     transparent: true,
   });
   const length = m(tunnel.z1 - tunnel.z0);
-  const tube = new Mesh(new CylinderGeometry(4, 4, length, 12, 1, true), glow);
+  const tube = new Mesh(new CylinderGeometry(4, 4, length, 16, 1, true), glow);
   tube.rotation.x = Math.PI / 2;
   tube.position.set(
     m((tunnel.x0 + tunnel.x1) / 2),

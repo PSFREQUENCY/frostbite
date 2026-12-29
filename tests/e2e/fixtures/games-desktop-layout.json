@@ -10424,5 +10424,1227 @@
       "x": 0,
       "y": 0
     }
+  ],
+  "degen-dungeon@1280x800": [
+    {
+      "h": 78,
+      "name": "div.bar",
+      "w": 1256,
+      "x": 12,
+      "y": 8
+    },
+    {
+      "h": 17,
+      "name": "p#status",
+      "w": 241,
+      "x": 12,
+      "y": 37
+    },
+    {
+      "h": 28,
+      "name": "p.score",
+      "w": 675,
+      "x": 593,
+      "y": 17
+    },
+    {
+      "h": 20,
+      "name": "strong#score",
+      "w": 11,
+      "x": 645,
+      "y": 21
+    },
+    {
+      "h": 20,
+      "name": "strong#best",
+      "w": 11,
+      "x": 725,
+      "y": 21
+    },
+    {
+      "h": 20,
+      "name": "strong#heat",
+      "w": 84,
+      "x": 808,
+      "y": 21
+    },
+    {
+      "h": 20,
+      "name": "strong#rank",
+      "w": 59,
+      "x": 924,
+      "y": 21
+    },
+    {
+      "h": 20,
+      "name": "strong#fomo",
+      "w": 11,
+      "x": 1068,
+      "y": 21
+    },
+    {
+      "h": 0,
+      "name": "span#frozen-pill",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "strong#frozen",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 20,
+      "name": "strong#mood",
+      "w": 27,
+      "x": 1111,
+      "y": 21
+    },
+    {
+      "h": 20,
+      "name": "strong#weather",
+      "w": 87,
+      "x": 1169,
+      "y": 21
+    },
+    {
+      "h": 20,
+      "name": "ol#days.days",
+      "w": 1256,
+      "x": 12,
+      "y": 66
+    },
+    {
+      "h": 20,
+      "name": "li.day",
+      "w": 32,
+      "x": 12,
+      "y": 66
+    },
+    {
+      "h": 20,
+      "name": "li.day",
+      "w": 32,
+      "x": 49,
+      "y": 66
+    },
+    {
+      "h": 20,
+      "name": "li.day",
+      "w": 32,
+      "x": 86,
+      "y": 66
+    },
+    {
+      "h": 20,
+      "name": "li.day",
+      "w": 32,
+      "x": 124,
+      "y": 66
+    },
+    {
+      "h": 20,
+      "name": "li.day",
+      "w": 32,
+      "x": 161,
+      "y": 66
+    },
+    {
+      "h": 20,
+      "name": "li.day",
+      "w": 32,
+      "x": 198,
+      "y": 66
+    },
+    {
+      "h": 20,
+      "name": "li.day",
+      "w": 32,
+      "x": 235,
+      "y": 66
+    },
+    {
+      "h": 0,
+      "name": "li.days-left",
+      "w": 0,
+      "x": 277,
+      "y": 76
+    },
+    {
+      "h": 0,
+      "name": "aside#receipt.receipt",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 532,
+      "name": "div#stage.stage",
+      "w": 1256,
+      "x": 12,
+      "y": 94
+    },
+    {
+      "h": 0,
+      "name": "canvas#world",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 526,
+      "name": "canvas#screen",
+      "w": 1250,
+      "x": 15,
+      "y": 97
+    },
+    {
+      "h": 0,
+      "name": "div#stick.stick",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "aside#toast.toast",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div#meters.meters",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 54,
+      "name": "button#prev.turn",
+      "w": 136,
+      "x": 25,
+      "y": 333
+    },
+    {
+      "h": 54,
+      "name": "button#next.turn",
+      "w": 136,
+      "x": 1119,
+      "y": 333
+    },
+    {
+      "h": 0,
+      "name": "div#pick.pick",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#pick-name",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#pick-lines",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#pick-start",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#goal.goal",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div#talk.talk",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#say",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "input#wish-text",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "ol#answers",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div#clip.clip",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#clip-title.clip-title",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#clip-line.clip-line",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#clip-skip.clip-skip",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 44,
+      "name": "button#badges.badges",
+      "w": 136,
+      "x": 1121,
+      "y": 105
+    },
+    {
+      "h": 22,
+      "name": "span.badges-coin",
+      "w": 22,
+      "x": 1127,
+      "y": 116
+    },
+    {
+      "h": 17,
+      "name": "strong.badges-count",
+      "w": 9,
+      "x": 1154,
+      "y": 119
+    },
+    {
+      "h": 17,
+      "name": "span.badges-of",
+      "w": 23,
+      "x": 1168,
+      "y": 119
+    },
+    {
+      "h": 0,
+      "name": "p.badge-chase",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "section.badge-book",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "header.book-head",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "h2.book-title",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button.book-close",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "ul.book-list",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.deck",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.coach",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p.coach-who",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p.coach-said",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.coach-keys",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.deck-hot",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.deck-always",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "canvas.minimap",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 90,
+      "name": "div.foot",
+      "w": 1256,
+      "x": 12,
+      "y": 634
+    },
+    {
+      "h": 90,
+      "name": "div#sound",
+      "w": 288,
+      "x": 12,
+      "y": 634
+    },
+    {
+      "h": 90,
+      "name": "div.sound-panel",
+      "w": 288,
+      "x": 12,
+      "y": 634
+    },
+    {
+      "h": 36,
+      "name": "span.sound-panel__hint",
+      "w": 288,
+      "x": 12,
+      "y": 688
+    },
+    {
+      "h": 44,
+      "name": "label.tunes",
+      "w": 160,
+      "x": 316,
+      "y": 657
+    },
+    {
+      "h": 44,
+      "name": "select#tune",
+      "w": 115,
+      "x": 361,
+      "y": 657
+    },
+    {
+      "h": 48,
+      "name": "p#note",
+      "w": 480,
+      "x": 492,
+      "y": 655
+    },
+    {
+      "h": 44,
+      "name": "div.actions",
+      "w": 280,
+      "x": 988,
+      "y": 657
+    },
+    {
+      "h": 44,
+      "name": "button#start",
+      "w": 136,
+      "x": 988,
+      "y": 657
+    },
+    {
+      "h": 44,
+      "name": "button#pause",
+      "w": 136,
+      "x": 1132,
+      "y": 657
+    },
+    {
+      "h": 0,
+      "name": "button#act",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#look",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#ray",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#power",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#up",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#down",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#jump",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#run",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#duck",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#crawl",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#pack",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 20,
+      "name": "h2#earned-title",
+      "w": 1256,
+      "x": 12,
+      "y": 732
+    },
+    {
+      "h": 36,
+      "name": "ul#earned",
+      "w": 1256,
+      "x": 12,
+      "y": 756
+    },
+    {
+      "h": 800,
+      "name": "aside#bag.bag",
+      "w": 389,
+      "x": 1299,
+      "y": 0
+    },
+    {
+      "h": 20,
+      "name": "h2#bag-title",
+      "w": 352,
+      "x": 1319,
+      "y": 16
+    },
+    {
+      "h": 0,
+      "name": "div#bag-items",
+      "w": 352,
+      "x": 1319,
+      "y": 46
+    }
+  ],
+  "degen-dungeon@1440x900": [
+    {
+      "h": 78,
+      "name": "div.bar",
+      "w": 1416,
+      "x": 12,
+      "y": 8
+    },
+    {
+      "h": 17,
+      "name": "p#status",
+      "w": 241,
+      "x": 12,
+      "y": 37
+    },
+    {
+      "h": 28,
+      "name": "p.score",
+      "w": 675,
+      "x": 753,
+      "y": 17
+    },
+    {
+      "h": 20,
+      "name": "strong#score",
+      "w": 11,
+      "x": 805,
+      "y": 21
+    },
+    {
+      "h": 20,
+      "name": "strong#best",
+      "w": 11,
+      "x": 885,
+      "y": 21
+    },
+    {
+      "h": 20,
+      "name": "strong#heat",
+      "w": 84,
+      "x": 968,
+      "y": 21
+    },
+    {
+      "h": 20,
+      "name": "strong#rank",
+      "w": 59,
+      "x": 1084,
+      "y": 21
+    },
+    {
+      "h": 20,
+      "name": "strong#fomo",
+      "w": 11,
+      "x": 1228,
+      "y": 21
+    },
+    {
+      "h": 0,
+      "name": "span#frozen-pill",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "strong#frozen",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 20,
+      "name": "strong#mood",
+      "w": 27,
+      "x": 1271,
+      "y": 21
+    },
+    {
+      "h": 20,
+      "name": "strong#weather",
+      "w": 87,
+      "x": 1329,
+      "y": 21
+    },
+    {
+      "h": 20,
+      "name": "ol#days.days",
+      "w": 1416,
+      "x": 12,
+      "y": 66
+    },
+    {
+      "h": 20,
+      "name": "li.day",
+      "w": 32,
+      "x": 12,
+      "y": 66
+    },
+    {
+      "h": 20,
+      "name": "li.day",
+      "w": 32,
+      "x": 49,
+      "y": 66
+    },
+    {
+      "h": 20,
+      "name": "li.day",
+      "w": 32,
+      "x": 86,
+      "y": 66
+    },
+    {
+      "h": 20,
+      "name": "li.day",
+      "w": 32,
+      "x": 124,
+      "y": 66
+    },
+    {
+      "h": 20,
+      "name": "li.day",
+      "w": 32,
+      "x": 161,
+      "y": 66
+    },
+    {
+      "h": 20,
+      "name": "li.day",
+      "w": 32,
+      "x": 198,
+      "y": 66
+    },
+    {
+      "h": 20,
+      "name": "li.day",
+      "w": 32,
+      "x": 235,
+      "y": 66
+    },
+    {
+      "h": 0,
+      "name": "li.days-left",
+      "w": 0,
+      "x": 277,
+      "y": 76
+    },
+    {
+      "h": 0,
+      "name": "aside#receipt.receipt",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 632,
+      "name": "div#stage.stage",
+      "w": 1416,
+      "x": 12,
+      "y": 94
+    },
+    {
+      "h": 0,
+      "name": "canvas#world",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 626,
+      "name": "canvas#screen",
+      "w": 1410,
+      "x": 15,
+      "y": 97
+    },
+    {
+      "h": 0,
+      "name": "div#stick.stick",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "aside#toast.toast",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div#meters.meters",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 54,
+      "name": "button#prev.turn",
+      "w": 136,
+      "x": 25,
+      "y": 383
+    },
+    {
+      "h": 54,
+      "name": "button#next.turn",
+      "w": 136,
+      "x": 1279,
+      "y": 383
+    },
+    {
+      "h": 0,
+      "name": "div#pick.pick",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#pick-name",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#pick-lines",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#pick-start",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#goal.goal",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div#talk.talk",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#say",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "input#wish-text",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "ol#answers",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div#clip.clip",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#clip-title.clip-title",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#clip-line.clip-line",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#clip-skip.clip-skip",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 44,
+      "name": "button#badges.badges",
+      "w": 136,
+      "x": 1281,
+      "y": 105
+    },
+    {
+      "h": 22,
+      "name": "span.badges-coin",
+      "w": 22,
+      "x": 1287,
+      "y": 116
+    },
+    {
+      "h": 17,
+      "name": "strong.badges-count",
+      "w": 9,
+      "x": 1314,
+      "y": 119
+    },
+    {
+      "h": 17,
+      "name": "span.badges-of",
+      "w": 23,
+      "x": 1328,
+      "y": 119
+    },
+    {
+      "h": 0,
+      "name": "p.badge-chase",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "section.badge-book",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "header.book-head",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "h2.book-title",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button.book-close",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "ul.book-list",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.deck",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.coach",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p.coach-who",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p.coach-said",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.coach-keys",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.deck-hot",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.deck-always",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "canvas.minimap",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 90,
+      "name": "div.foot",
+      "w": 1416,
+      "x": 12,
+      "y": 734
+    },
+    {
+      "h": 90,
+      "name": "div#sound",
+      "w": 288,
+      "x": 12,
+      "y": 734
+    },
+    {
+      "h": 90,
+      "name": "div.sound-panel",
+      "w": 288,
+      "x": 12,
+      "y": 734
+    },
+    {
+      "h": 36,
+      "name": "span.sound-panel__hint",
+      "w": 288,
+      "x": 12,
+      "y": 788
+    },
+    {
+      "h": 44,
+      "name": "label.tunes",
+      "w": 160,
+      "x": 316,
+      "y": 757
+    },
+    {
+      "h": 44,
+      "name": "select#tune",
+      "w": 115,
+      "x": 361,
+      "y": 757
+    },
+    {
+      "h": 48,
+      "name": "p#note",
+      "w": 640,
+      "x": 492,
+      "y": 755
+    },
+    {
+      "h": 44,
+      "name": "div.actions",
+      "w": 280,
+      "x": 1148,
+      "y": 757
+    },
+    {
+      "h": 44,
+      "name": "button#start",
+      "w": 136,
+      "x": 1148,
+      "y": 757
+    },
+    {
+      "h": 44,
+      "name": "button#pause",
+      "w": 136,
+      "x": 1292,
+      "y": 757
+    },
+    {
+      "h": 0,
+      "name": "button#act",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#look",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#ray",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#power",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#up",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#down",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#jump",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#run",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#duck",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#crawl",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#pack",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 20,
+      "name": "h2#earned-title",
+      "w": 1416,
+      "x": 12,
+      "y": 832
+    },
+    {
+      "h": 36,
+      "name": "ul#earned",
+      "w": 1416,
+      "x": 12,
+      "y": 856
+    },
+    {
+      "h": 900,
+      "name": "aside#bag.bag",
+      "w": 389,
+      "x": 1459,
+      "y": 0
+    },
+    {
+      "h": 20,
+      "name": "h2#bag-title",
+      "w": 352,
+      "x": 1479,
+      "y": 16
+    },
+    {
+      "h": 0,
+      "name": "div#bag-items",
+      "w": 352,
+      "x": 1479,
+      "y": 46
+    }
   ]
 }

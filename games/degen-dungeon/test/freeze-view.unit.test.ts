@@ -118,9 +118,10 @@ describe("the freeze ray as it looks", () => {
     expect([ice.root.count, ice.root.visible]).toEqual([0, false]);
   });
 
-  it("holds the frozen still: one of the riot stops bouncing, and a frozen cop stops turning to follow the hero", () => {
+  it("holds the frozen still: one of the riot stops dancing, and a frozen cop stops turning to follow the hero", () => {
     const crowd = buildCrowd();
-    const bodies = named(crowd.root, "crowd-bodies");
+    crowd.show("riot", 1, null, []);
+    const bodies = named(crowd.root, "company-0");
     if (!(bodies instanceof InstancedMesh)) throw new Error("no crowd");
     const frost = [{ id: "crowd-0", until: 900 }];
     const at = (index: number): Vector3 => {
@@ -128,16 +129,21 @@ describe("the freeze ray as it looks", () => {
       bodies.getMatrixAt(index, matrix);
       return new Vector3().setFromMatrixPosition(matrix);
     };
+    // Which moment of their movement they are at, as the row of it they are drawn from.
+    const step = (): number => bodies.geometry.getAttribute("rows").getX(0);
     const stand = crowdAt("riot", 0);
+    const held: number[] = [];
     for (const seconds of [1.1, 1.37]) {
       crowd.show("riot", seconds, null, frost);
-      const still = new Vector3(metres(stand.x), 0.75, metres(stand.z));
+      const still = new Vector3(metres(stand.x), 0, metres(stand.z));
       expect(at(0).distanceTo(still)).toBeLessThan(1e-4);
+      held.push(step());
     }
+    expect(held[0]).toBe(held[1]);
     crowd.show("riot", 1.1, null, []);
-    const first = at(0).y;
+    const first = step();
     crowd.show("riot", 1.37, null, []);
-    expect(at(0).y).not.toBe(first);
+    expect(step()).not.toBe(first);
     const chasers = buildChasers();
     const [cop] = chasers.actors;
     if (cop === undefined) throw new Error("no cop");

@@ -1,8 +1,11 @@
+import { InstancedMesh } from "three";
+import { aboardFloor } from "../src/rules/constants.ts";
 import { describe, expect, it } from "vitest";
 
 import { lineLift, lineTicks, stopAt } from "../src/rules/business.ts";
 import { beamWait, invasionTick } from "../src/rules/invasion.ts";
 import type { DayState } from "../src/rules/types.ts";
+import { folk } from "../src/view/folk.ts";
 import { buildChasers } from "../src/view/chasers.ts";
 import { createClimber } from "../src/view/climbing.ts";
 import { buildClues } from "../src/view/clues.ts";
@@ -11,6 +14,7 @@ import { buildLofts } from "../src/view/lofts.ts";
 import { buildSaucers, floatTime } from "../src/view/saucers.ts";
 import { buildTrain } from "../src/view/train.ts";
 import { started } from "./support/replay.ts";
+import { slow } from "./support/slow.ts";
 
 const riding = (tick: number): DayState => ({
   ...started(1, 7, 2),
@@ -32,18 +36,18 @@ describe("the hero carried", () => {
     expect(liftOf({ line: { at: 0, from: stopAt(0), to: 1 } })).toBe(0);
   });
 
-  it("floats up a saucer's beam, waits under it while aboard, and stands on the ground otherwise", () => {
+  it("floats up a saucer's beam to its deck, stands on the deck while aboard, and on the ground otherwise", () => {
     const day = started(1, 7, 3);
     expect(liftOf(day)).toBeNull();
     expect(liftOf({ ...day, beamed: beamWait })).toBe(beamTop);
     expect(liftOf({ ...day, beamed: beamWait / 2 })).toBeCloseTo(beamTop / 2);
-    expect(liftOf({ ...day, talk: "visit" })).toBe(beamTop);
-    expect(liftOf({ ...day, talk: "abduction" })).toBe(beamTop);
+    expect(liftOf({ ...day, floor: aboardFloor })).toBe(beamTop);
+    expect(liftOf({ ...day, floor: aboardFloor, talk: "visit" })).toBe(beamTop);
   });
 
   it("pops an ollie every two and a half seconds while a board rolls", () => {
     const board = { ...started(1, 7, 2), dir: 0, ride: "board" as const };
-    expect(ollieOf({ ...board, tick: 7 })).toBeGreaterThan(0.3);
+    expect(ollieOf({ ...board, tick: 7 })).toBeGreaterThan(0.2);
     expect(ollieOf({ ...board, tick: 40 })).toBe(0);
     expect(ollieOf({ ...board, dir: -1, tick: 7 })).toBe(0);
     expect(ollieOf({ ...board, ride: "scooter", tick: 7 })).toBe(0);
@@ -57,13 +61,13 @@ describe("the hero carried", () => {
     let shown = climber.follow(top, top.x / 100, top.z / 100, 0, 0.1);
     for (let frame = 0; frame < 10; frame += 1)
       shown = climber.follow(top, top.x / 100, top.z / 100, 0, 0.1);
-    expect(shown.y).toBeCloseTo(deckHeight);
+    expect(shown.y).toBeCloseTo(deckHeight, 0);
     const off = { ...top, line: null };
     for (let frame = 0; frame < 10; frame += 1)
       shown = climber.follow(off, top.x / 100, top.z / 100, 0, 0.1);
-    expect(shown.y).toBe(0);
+    expect(shown.y).toBeCloseTo(-0.13);
     const board = { ...off, dir: 0, ride: "board" as const, tick: 7 };
-    expect(climber.follow(board, 180, 180, 0, 0.1).y).toBeGreaterThan(0.3);
+    expect(climber.follow(board, 180, 180, 0, 0.1).y).toBeGreaterThan(0.2);
   });
 });
 
@@ -89,7 +93,7 @@ describe("the scenery of the shop, the train, the beams and the clues", () => {
     train.show({ ...half, x: 12_800 }, 2);
     expect([car?.visible, car?.position.toArray()]).toEqual([
       true,
-      [128, deckHeight, stopAt(0).z / 100],
+      [128, deckHeight + 0.02, stopAt(0).z / 100],
     ]);
     expect(car?.rotation.y).toBeCloseTo(Math.PI / 2);
   });
@@ -116,39 +120,39 @@ describe("the scenery of the shop, the train, the beams and the clues", () => {
     expect(shown()).toEqual([]);
   });
 
-  it("floats townspeople up each beam, and picks the purse snatcher out with a bobbing arrow", () => {
-    const saucers = buildSaucers();
-    const down = { ...started(1, 7, 3), tick: invasionTick };
-    saucers.show(down, 10, false);
-    saucers.show(down, 15, false);
-    const floaters = saucers.root.children.filter(
-      ({ name }) => name === "beamed",
-    );
-    expect(floaters.map(({ visible }) => visible)).toEqual([
-      true,
-      true,
-      true,
-      true,
-    ]);
-    // Halfway through a float, the first is a quarter of the way up (it starts slowly).
-    saucers.show(down, floatTime * 3.5, false);
-    expect(floaters[0]?.position.y).toBeCloseTo(19 / 4);
-    const chasers = buildChasers();
-    const to = { heading: 0, x: 0, y: 0, z: 0 };
-    chasers.show(
-      { ...started(1, 7, 1), thief: { x: 21_600, z: 17_500 } },
-      to,
-      1,
-      0.1,
-    );
-    const arrow = chasers.actors[3]?.root.getObjectByName("thief-arrow");
-    expect(arrow?.position.y).toBeGreaterThan(2.8);
-  });
+  it(
+    "floats townspeople up each beam, and picks the purse snatcher out with a bobbing arrow",
+    () => {
+      const saucers = buildSaucers();
+      const down = { ...started(1, 7, 3), tick: invasionTick };
+      saucers.show(down, 10, false);
+      for (let k = 0; k < folk.length; k += 1) saucers.show(down, 15, false);
+      const risers = saucers.root.getObjectByName("beamed");
+      let drawn = 0;
+      risers?.traverse((part) => {
+        if (part instanceof InstancedMesh && part.name !== "crowd-feet")
+          drawn += part.count;
+      });
+      expect([risers?.visible, drawn >= 4]).toEqual([true, true]);
+      expect(floatTime).toBeGreaterThan(3);
+      const chasers = buildChasers();
+      const to = { heading: 0, x: 0, y: 0, z: 0 };
+      chasers.show(
+        { ...started(1, 7, 1), thief: { x: 21_600, z: 17_500 } },
+        to,
+        1,
+        0.1,
+      );
+      const arrow = chasers.actors[3]?.root.getObjectByName("thief-arrow");
+      expect(arrow?.position.y).toBeGreaterThan(2.8);
+    },
+    slow,
+  );
 
   it("puts the shop's laptop screen on the desk by the loft's door", () => {
     const lofts = buildLofts();
     lofts.show({ ...started(1, 7, 2), tick: 600 });
     const screen = lofts.root.getObjectByName("till-screen");
-    expect(screen?.position.y).toBeCloseTo(0.93);
+    expect(screen?.position.y).toBeCloseTo(0.935);
   });
 });

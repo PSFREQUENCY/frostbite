@@ -1,4 +1,3 @@
-import { Group, type Object3D } from "three";
 import { describe, expect, it } from "vitest";
 
 import { roofLevel } from "../src/rules/climb.ts";
@@ -9,12 +8,10 @@ import {
   createClimber,
   levelHeight,
 } from "../src/view/climbing.ts";
+import { kerbDrop } from "../src/view/ground/layout.ts";
 import { hillAt, terrace } from "../src/view/hill.ts";
 import { letterHeight, seatHeight } from "../src/view/letters.ts";
 import { ringOf, roofAt, shopRoof } from "../src/view/lots.ts";
-import { bendPose, bendSeat, bonesOf } from "../src/view/models/bend.ts";
-import { clipFor } from "../src/view/models/load.ts";
-import { poseFor } from "../src/view/poses.ts";
 
 // On The Exchange's middle street, 70 centimetres south of a building (the rules' own wall finder sees it to the north).
 const wall = { level: 0, ride: "foot" as const, x: 15_000, z: 17_100 };
@@ -137,9 +134,8 @@ describe("a climb as it is shown", () => {
     );
     expect(slope.y).toBeCloseTo(hillAt(400, 60));
     expect(hillAt(400, 60)).toBeGreaterThan(5);
-    expect([hillAt(180, 180), hillAt(358, 60), hillAt(700, 60)]).toEqual([
-      0, 0, 0,
-    ]);
+    expect(hillAt(180, 180)).toBeCloseTo(-kerbDrop);
+    expect(hillAt(700, 60)).toBe(0);
   });
 
   it("shows a helicopter at its level at once, and a hero moved by the story where they now are", () => {
@@ -151,7 +147,8 @@ describe("a climb as it is shown", () => {
       1,
       0.016,
     );
-    expect([flying.y, flying.hold]).toEqual([2 * levelHeight, null]);
+    expect(flying.y).toBeCloseTo(2 * levelHeight, 0);
+    expect(flying.hold).toBeNull();
     const moved = climber.follow(
       { level: 0, ride: "foot", x: 18_000, z: 18_000 },
       180,
@@ -159,74 +156,6 @@ describe("a climb as it is shown", () => {
       1,
       0.016,
     );
-    expect(moved.y).toBe(0);
-  });
-});
-
-// A model's skeleton as Frost Run's models name it: a body, arms and forearms, legs and shins (a four-legged one has front and back
-// legs instead of arms).
-function skeleton(four: boolean): Object3D {
-  const root = new Group();
-  const body = new Group();
-  body.name = "body";
-  root.add(body);
-  for (const side of ["L", "R"]) {
-    const [arm, fore, leg, shin] = four
-      ? ["fleg", "fshin", "bleg", "bshin"]
-      : ["arm", "fore", "leg", "shin"];
-    for (const [name, parent] of [
-      [`${String(arm)}.${side}`, body],
-      [`${String(leg)}.${side}`, root],
-    ] as const) {
-      const bone = new Group();
-      bone.name = name;
-      parent.add(bone);
-      const lower = new Group();
-      lower.name = `${name.startsWith(String(arm)) ? String(fore) : String(shin)}.${side}`;
-      bone.add(lower);
-    }
-  }
-  return root;
-}
-
-describe("a model's bones", () => {
-  it("bend to a crawl, a climb and a seat, on top of the turns they rest at", () => {
-    const model = skeleton(false);
-    const bones = bonesOf(model);
-    expect(bones.quadruped).toBe(false);
-    const crawl = poseFor("crawl", 4, 1);
-    bendPose(bones, crawl, false);
-    expect(model.getObjectByName("body")?.rotation.x).toBeCloseTo(crawl.lean);
-    expect(model.getObjectByName("arm.L")?.rotation.x).toBeCloseTo(
-      crawl.arms[0].shoulder,
-    );
-    bendSeat(bones, "seat", 0);
-    expect(model.getObjectByName("leg.R")?.rotation.x).toBeCloseTo(-1.45);
-  });
-
-  it("put a four-legged model low on all fours to crawl, and up on its back legs to climb", () => {
-    const model = skeleton(true);
-    const bones = bonesOf(model);
-    expect(bones.quadruped).toBe(true);
-    const crouch = poseFor("crouch", 4, 1);
-    bendPose(bones, crouch, false);
-    expect(model.getObjectByName("fleg.L")?.rotation.x).toBeCloseTo(
-      crouch.legs[1].hip,
-    );
-    expect(model.getObjectByName("body")?.rotation.x).toBeCloseTo(0);
-    bendPose(bones, poseFor("climb", 0, 1), true);
-    expect(model.getObjectByName("body")?.rotation.x).toBeCloseTo(-1.2);
-  });
-
-  it("play the model's own clips for standing, running, ducking and hopping", () => {
-    expect([
-      clipFor("upright", 0, -1, false),
-      clipFor("upright", 12, -1, false),
-      clipFor("upright", 12, 0.4, false),
-      clipFor("crouch", 5, -1, false),
-      clipFor("crawl", 4, -1, false),
-      clipFor("crawl", 4, -1, true),
-      clipFor("climb", 0, -1, false),
-    ]).toEqual(["Idle", "Run", "Hop", "Duck", "Duck", "Run", "Idle"]);
+    expect(moved.y).toBeCloseTo(-kerbDrop);
   });
 });

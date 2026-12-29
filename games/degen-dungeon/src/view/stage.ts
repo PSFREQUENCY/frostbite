@@ -1,5 +1,6 @@
 import {
   ACESFilmicToneMapping,
+  PCFSoftShadowMap,
   PerspectiveCamera,
   SRGBColorSpace,
   WebGLRenderer,
@@ -39,6 +40,10 @@ export const nextRatio = (ratio: number, ms: number, most: number): number =>
       ? Math.min(most, ratio + 0.25)
       : ratio;
 
+// How many frames a set of shadows lasts: one while the picture is as sharp as it can be, up to four on what is struggling.
+export const shadowEvery = (ratio: number, most: number): number =>
+  ratio >= most ? 1 : ratio > 1 ? 2 : 4;
+
 // A browser drawing without a graphics card (a software rasteriser) draws the city a frame or two a second and has no time left for the
 // page itself, so there the island is drawn flat, as it is with no WebGL 2 at all. The browser is asked to say so itself, and the
 // renderer it names is checked as well, since not every software one is owned up to.
@@ -70,7 +75,12 @@ export function createStage(canvas: HTMLCanvasElement): Stage | null {
     return null;
   }
   renderer.toneMapping = ACESFilmicToneMapping;
+  // Haus De Savage cuts away what is above the hero's floor (`haus.ts`).
+  renderer.localClippingEnabled = true;
   renderer.outputColorSpace = SRGBColorSpace;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false;
   const camera = new PerspectiveCamera(50, aspect, 0.3, 1_200);
   let fitted = "";
   const most = Math.min(2, globalThis.devicePixelRatio || 1);
@@ -81,6 +91,7 @@ export function createStage(canvas: HTMLCanvasElement): Stage | null {
   let last = 0;
   let spent = 0;
   let frames = 0;
+  let drawn = 0;
   return {
     camera,
     draw(scene) {
@@ -110,6 +121,10 @@ export function createStage(canvas: HTMLCanvasElement): Stage | null {
       camera.aspect = width / height;
       camera.fov = fovFor(camera.fov, camera.aspect);
       camera.updateProjectionMatrix();
+      // On a slow phone, already drawn as coarsely as it goes, the shadows are cast afresh only every few frames.
+      drawn += 1;
+      renderer.shadowMap.needsUpdate =
+        drawn < 3 || drawn % shadowEvery(sharp, most) === 0;
       renderer.render(scene, camera);
     },
   };

@@ -1,5 +1,5 @@
 import { eraOf, invasionEra } from "./calendar.ts";
-import { moonPad, visionTicks } from "./constants.ts";
+import { aboardFloor, deckRadius, moonPad, visionTicks } from "./constants.ts";
 import { flying } from "./flight.ts";
 import { priceAt } from "./market.ts";
 import type { DayState, Draft, Point } from "./types.ts";
@@ -7,7 +7,7 @@ import type { DayState, Draft, Point } from "./types.ts";
 // The saucers. In the mania (story day three), from a quarter of the way through it, four saucers hang over street crossings across the
 // island with their beams down, and more circle overhead. Standing still in a beam on foot for a moment (`beamWait`) is being taken up.
 // Aboard, glow sticks and a pizza (bought that day at the hardware store and the pizza counter) make peace; a bag of the market's meme
-// coin can be shown and traded; or the hero goes quietly. Taken up with nothing to offer, or going quietly, ends the day asleep on the
+// coin can be shown and traded; or the hero goes quietly, which ends the day asleep on the
 // moon, and the story starts again from the first morning. The first peace or trade ends the alarm, and the saucer it was made with flies
 // home; the other three stay as visitors, and on every later day they come back as friends at the same hour. A visitor only takes up a
 // hero with something to offer, and its third answer is just to be set down. Each peace or trade is a beam-up (one a saucer a day):
@@ -58,8 +58,31 @@ export const beamAt = (
 export const peaceable = (day: Pick<DayState, "done">): boolean =>
   day.done.includes("item-glow") && day.done.includes("item-pizza");
 
+// The saucer whose deck the hero stands on, by its index (-1 for none): aboard, and within its round deck. A saucer visited today still
+// counts until the hero is set down.
+export const deckIndexAt = (
+  day: Pick<DayState, "floor" | "x" | "z">,
+): number =>
+  day.floor !== aboardFloor
+    ? -1
+    : beams.findIndex(
+        (beam) =>
+          Math.max(Math.abs(beam.x - day.x), Math.abs(beam.z - day.z)) <=
+          deckRadius,
+      );
+// Beamed back down to the crossing under the saucer, on foot.
+export function setDown(day: Draft): void {
+  const beam = beams[deckIndexAt(day)];
+  if (beam !== undefined)
+    Object.assign(day, { x: beam.x, z: beam.z + beamReach + 60 });
+  day.floor = 0;
+  day.dir = -1;
+  day.talk = null;
+}
+
 // Taken up with nothing left to say: the day ends asleep on the moon.
 export function abducted(day: Draft): void {
+  day.floor = 0;
   day.x = moonPad.x;
   day.z = moonPad.z;
   day.cause = "abducted";
@@ -69,8 +92,7 @@ export function abducted(day: Draft): void {
   day.talk = null;
 }
 
-// Each tick: standing still on foot in a beam, the hero is taken up, and asked aboard if they have something to offer. In the alarm a hero
-// with nothing is taken all the same; a visitor leaves them be.
+// Each tick: standing still on foot in a beam, the hero is taken up, whatever they have to offer.
 export function invade(day: Draft): void {
   if (
     !visiting(day) ||
@@ -79,33 +101,43 @@ export function invade(day: Draft): void {
     day.ride !== "foot" ||
     day.line !== null ||
     flying(day) ||
+    day.floor > 0 ||
+    day.elevator !== null ||
     day.level > 0 ||
-    day.dir >= 0 ||
-    beamIndexAt(day) < 0
+    day.dir >= 0
   ) {
+    day.beamed = 0;
+    return;
+  }
+  const beam = beamAt(day);
+  if (beam === undefined) {
     day.beamed = 0;
     return;
   }
   day.beamed += 1;
   if (day.beamed < beamWait) return;
   day.beamed = 0;
-  const alarm = invading(day);
-  if (peaceable(day) || day.bag > 0) day.talk = alarm ? "abduction" : "visit";
-  else if (alarm) abducted(day);
+  // Up the beam to the middle of the saucer's deck, where the visitors are (`saucer-deck.ts`), free to walk about it.
+  Object.assign(day, { dir: -1, floor: aboardFloor, x: beam.x, z: beam.z });
 }
 
-// A beam-up with the saucer the hero is aboard, which then flies home.
+// A beam-up with the saucer the hero is aboard, which then sets them down and flies home.
 function beamedUp(day: Draft, first: string): void {
-  const index = beamIndexAt(day);
+  const index = deckIndexAt(day);
   day.done = [
     ...day.done,
     ...(day.done.includes(first) ? [] : [first]),
     ...(index < 0 ? [] : [beamupOf(index)]),
   ];
+  setDown(day);
 }
 
-// An answer aboard: "peace", "trade" or "quietly".
+// An answer aboard: "peace", "trade", "quietly", or "saucer-down" to be beamed back down.
 export function aboard(day: Draft, name: string): string | null {
+  if (name === "saucer-down") {
+    setDown(day);
+    return null;
+  }
   if (name === "peace") {
     if (!peaceable(day)) return "you need glow sticks and a pizza";
     day.rep += settled(day) ? 25 : 100;

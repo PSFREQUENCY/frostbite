@@ -1,5 +1,4 @@
 import {
-  BoxGeometry,
   EdgesGeometry,
   Fog,
   Group,
@@ -24,6 +23,7 @@ import { metres } from "./city.ts";
 import { buildIce } from "./ice.ts";
 import { buildBeam } from "./beam.ts";
 import { buildRay } from "./ray.ts";
+import { softBox } from "./kit/matte.ts";
 
 // The freeze ray in the city (`rules/freeze.ts`): floating in a frosted case in Cold Harbor Deli's freezer until it is taken, then in the hand of the
 // statue come to life who carries it, kicking back with each shot and its beam running out along the heading; the ice on all it froze;
@@ -46,7 +46,7 @@ export function createRayView(scene: Scene, forms: readonly Actor[]): RayView {
   // The case: a block of frost filling that part of the freezer, glowing faintly, with the ray swaying slowly inside it.
   const display = new Group();
   display.name = "ray-case";
-  const block = new BoxGeometry(0.46, 1.5, 1.5);
+  const block = softBox(0.46, 1.5, 1.5);
   const frost = new Mesh(
     block,
     new MeshStandardMaterial({

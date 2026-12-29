@@ -315,10 +315,66 @@ clips.ts`; the view keeps its own 30-second clock as the day waits), and The Lon
   (`pixel-art.ts`) into one 64-pixel atlas and merges canvases, frames (vertex colours pulsed per piece), glows and plates into four
   draws; the easel stands at b -7.8 (the plinths moved clear), and its red dot shows `did-print`.
 
+- Haus De Savage and the hover car: `rules/haus.ts` is the islet (`onIslet`, joined into `onStreet`), the lobby (`inLobby`, in
+  `onLand`), the floors (`onFloor`, which `move.ts` uses while `day.floor > 0`) and the glass elevator (`rideLift`, `elevatorTick`,
+  `liftTenths`; the climb keys ride it through `climb.ts`'s `lift` when `inLift`). `rules/deal.ts` has the tower's places (`dealSites`: a
+  spot's `floor` and `when` decide where and when it opens, in `places.ts`'s `openTo`), the talks and deeds (`deal-` in `talk.ts`), the
+  Diamond Hands' jobs (`day.dhJob`), the penthouse (`day.keycard`) and `keepsCar`, which `progress.ts` uses to carry `hover`, or `repo`
+  when the car is taken back. The hover car is a ride of its own (`hover`, pace 40, `hoverable` ground: streets and the sea). Settings
+  `hover`, `repo` and `keycard` are checked in `rules/index.ts`; a penthouse owner wakes at `penthouseBed`. On screen: `view/haus.ts`
+  (trunk, lobby, elevators, the clip plane that cuts the floors above the hero; `stage.ts` turns on local clipping), `haus-floors.ts`
+  (floors, gardens, penthouse, rooftop; `storeyHeight` 4 m), `fancy-lot.ts` (showroom, turntable, valet, arch, yacht), `lift.ts` (floor
+  heights, the ride, the hover car's float), and the stands in `things.ts` (a floor's things are shown from any floor).
+- TVs: `view/tvs.ts` paints `tv-ad.ts`'s commercial onto one canvas eight times a second for every screen (the loft's, the penthouse's,
+  one per Green Line station, ADOR's curved screen) and a second canvas for ADOR's scrolling band; the words are `script/ads.ts`.
+
+### This round (the seven days, badge cards, walk-in saucers, kerbside pickups, sound, townspeople, controllers)
+
+- **Days move on.** `progress.ts` `afterDay` opens the next story day after any day lived to its end (`home` or `timeout`), whatever
+  quests are done; `page/days.ts` draws the seven-pip strip. The save also keeps `earned` (each badge's count) and `track` (the tune).
+- **Badge cards.** `page/badges.ts` reveals the medallion, then `page/deal.ts` holds up the share card painted by `card/paint.ts`, with a
+  fine-print number from `card/register.ts` (after Peaceful Savage's register; its own phrase and fields). Share and Save go through
+  `page/card-pass.ts`; the platform frame refuses both today (no `allow-downloads`, no Web Share in a sandbox), so the card says to
+  press and hold it. `main.ts` stops ticking while `badges.holding()`. The badge book is `page/badge-book.ts`.
+- **Walk-in saucers.** Rules: `aboardFloor` 30 and `deckRadius` 1,300 cm (`constants.ts`); `invade()` boards the hero onto the deck
+  (or, in the alarm with nothing to offer, takes them to the moon); `rules/saucer-deck.ts` has the envoy, visitor, star stall and pad
+  spots; `setDown` beams the hero back to the crossing. View: `view/saucer-deck.ts` (the mothership and its visitors, deck at 25 m),
+  `view/floors.ts` for a floor's height.
+- **Kerbs.** `rules/kerbs.ts` moves a street thing to its nearer pavement; `view/pieces.ts` `piecesById` dresses each in context and
+  `view/things.ts` turns it to face the street. The sample day was regenerated from a bot run, and the verifier re-pinned.
+- **Sound.** `music.ts` (nine tunes, three moods), `page/voices.ts` (babble), `page/sound-kit.ts` (the SDK panel plus the tune picker).
+- **Townspeople.** `view/people/` is the 3D people kit by way of Peaceful Savage's TypeScript port, trimmed to what the city needs (no
+  jackets of maridium, no hand-keys, no galaxy hair or gold); `view/people/town.ts` names the four, `art/people/cast.py` makes them.
+  `view/townsfolk.ts` draws up to one of each, nearest the hero, in place of the simple figure at a "person" place (`view/npcs.ts`).
+  The JSON of the four bodies is about 5.5 MB in the bundle.
+- **Milestone drawings.** `milestone-art/` (forty SVGs, one per milestone, canonical; `apps/web/test/games-milestone-art.unit.test.ts`
+  checks them). Made with the living game kit's `drawings/` (studio photographs of the game's models, `make.py`, `check.mjs`).
+- **Controllers.** `page/pad.ts`, polled from `page/controls.ts`, turns a standard controller's presses into the game's keys and carries
+  a highlight across the card's and the book's buttons.
+
+### The look round (real people, a futuristic city, Blender heroes)
+
+- **Crowds.** `view/people/crowd/` is the 3D people kit's crowd in strict TypeScript (`steps.ts` bakes every movement into a half-float
+  picture, `figures.ts` makes a coarse figure, `company.ts` draws one kind in one call). `view/crowd-people.ts` makes the four kinds
+  once (about 4,000 triangles each) and shares them: the riot and parties (`crowd.ts`), walkers (`walkers.ts`, the nearest sixteen of
+  each kind), the people in places (`insiders.ts`, twenty-four of each), the Dash's spectators (`dash-route.ts`), the concert's fans
+  (`concert.ts`) and the far people at the places (`far-people.ts`).
+- **People actors.** `view/people-actors.ts`: any `buildLooked` look with a person's face (and the cop, the tux, the Vests, the thief)
+  starts as the code body and wears a full kit person in its colours (`people/body/cloths.ts` takes a uniform), one built every fifth
+  of a second at most.
+- **City.** `view/skyline.ts` + `tower-designs.ts` + `loft.ts` (swept towers and bridges), `glass.ts` (curtain wall, the reflected
+  sky, shell and neon), `moon-tower.ts`, `sky-dome.ts`, `facades.ts` (the low walls), `trees.ts`; `prints.ts` paints the streets and
+  their grain and the hologram charts. Core heights rose in `lots.ts`; `lots.ts` no longer builds the towers.
+- **Heroes.** `art/heroes/` (`beast.py` grows a body with the Skin modifier, `heads.py`, `cast.py`, `robot.py`, `pack.py` keeps
+  normals as bytes) makes `view/models/hero-packed.ts` (about 1.6 MB of text). `models/load.ts` loads both sets; `models/fur.ts`
+  grows the shells, turns cloth into sheen fabric and gives everything the sky to reflect.
+
 ## What is left to polish
 
-1. Art: a Blender pass for Omen, Chip, Mint, Rally, Dip, Slip and Bit to match Frost Run's four; modelled kits for the landmarks (they
-   are boxes, columns and domes today); the Liquidity Bell, the Chart rollercoaster and the hill. Walkers are simple instanced figures.
+1. Art: modelled kits for the landmarks (they are boxes, columns and domes today); the Liquidity Bell, the Chart rollercoaster and the
+   hill. The statues come to life and the band keep their code-built bodies until they move. Frost Run's four keep their own looks.
+   A quality ladder for phones (shells, crowd counts, pixel ratio stepped by frame time) is the next step for frame rate; nobody has
+   measured it on a phone yet. Lines that name a key do not yet name a controller's button.
 2. The arcade's cabinets and the landmarks' activities are choices with a clip, not playable mini-games; the clips are camera moves
    round the hero, not authored animation.
 3. More scams on the plan's list as offers (the double-your-DUN screen is in; wrong number and the look-alike locker are not).

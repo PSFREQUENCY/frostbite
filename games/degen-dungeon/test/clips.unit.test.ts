@@ -13,6 +13,7 @@ import type { Stage } from "../src/view/stage.ts";
 import { clipPose } from "../src/view/clips.ts";
 import { createWorldView } from "../src/view/world-view.ts";
 import { started } from "./support/replay.ts";
+import { slow } from "./support/slow.ts";
 
 beforeAll(() => {
   const body =
@@ -93,28 +94,37 @@ describe("the cinematic clips", () => {
     clips.skip();
     clips.step(1);
     expect(clips.playing()).toBe(false);
-    clips.watch(day, { ...day, done: ["did-read"], ended: true });
+    // A day that ends arrested or run out of time shows nothing more; one slept off does.
+    clips.watch(day, { ...day, cause: "vested", ended: true });
     expect(clips.playing()).toBe(false);
+    clips.watch(day, { ...day, cause: "home", ended: true });
+    expect(document.getElementById("clip-title")?.textContent).toBe(
+      "LIGHTS OUT",
+    );
     clips.reset();
   });
 
-  it("move the camera round the hero for each kind, and the world view follows a clip while it plays", () => {
-    const subject = { heading: 0, x: 10, y: 0, z: 20 };
-    for (const kind of ["crane", "orbit", "push", "sky", "spin"] as const) {
-      const start = clipPose(kind, subject, 0);
-      const end = clipPose(kind, subject, 1);
-      expect(start, kind).not.toEqual(end);
-    }
-    expect(clipPose("sky", subject, 1).look[1]).toBeGreaterThan(30);
-    const draw = vi.fn<(scene: Scene) => void>();
-    const stage: Stage = { camera: new PerspectiveCamera(), draw };
-    const view = createWorldView(stage);
-    view.day({ ...day, x: 1_000, z: 2_000 }, 1, 0.016, false, {
-      kind: "push",
-      part: 1,
-    });
-    expect(stage.camera.fov).toBeCloseTo(
-      clipPose("push", { heading: Math.PI / 2, x: 10, y: 0, z: 20 }, 1).fov,
-    );
-  });
+  it(
+    "move the camera round the hero for each kind, and the world view follows a clip while it plays",
+    () => {
+      const subject = { heading: 0, x: 10, y: 0, z: 20 };
+      for (const kind of ["crane", "orbit", "push", "sky", "spin"] as const) {
+        const start = clipPose(kind, subject, 0);
+        const end = clipPose(kind, subject, 1);
+        expect(start, kind).not.toEqual(end);
+      }
+      expect(clipPose("sky", subject, 1).look[1]).toBeGreaterThan(30);
+      const draw = vi.fn<(scene: Scene) => void>();
+      const stage: Stage = { camera: new PerspectiveCamera(), draw };
+      const view = createWorldView(stage);
+      view.day({ ...day, x: 1_000, z: 2_000 }, 1, 0.016, false, {
+        kind: "push",
+        part: 1,
+      });
+      expect(stage.camera.fov).toBeCloseTo(
+        clipPose("push", { heading: Math.PI / 2, x: 10, y: 0, z: 20 }, 1).fov,
+      );
+    },
+    slow,
+  );
 });

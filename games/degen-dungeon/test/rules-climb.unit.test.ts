@@ -11,6 +11,7 @@ import {
   streetEdge,
 } from "../src/rules/climb.ts";
 import { heatPerStar } from "../src/rules/constants.ts";
+import { flatFloor } from "../src/rules/flats.ts";
 import { degenRules } from "../src/rules/index.ts";
 import { moved } from "../src/rules/move.ts";
 import type { DayState, Draft } from "../src/rules/types.ts";
@@ -18,9 +19,7 @@ import { lawns, venues } from "../src/rules/venues.ts";
 import {
   enterWindow,
   insideOf,
-  loftRep,
   shutHeat,
-  snackVision,
   windowOf,
 } from "../src/rules/windows.ts";
 import {
@@ -204,27 +203,33 @@ describe("roofs and windows", () => {
     expect([onRoof(15_000, 15_000), onRoof(-5, 100)]).toEqual([false, false]);
   });
 
-  it("let a climber in at the window in front of them, once a window a day, to find who is in", () => {
+  it("let a climber in at the window in front of them, and shut one in their face now and then", () => {
     for (let seed = 1; seed < 24; seed += 1) {
       const day: Draft = {
         ...started(seed, 7, 1),
         ...pavement,
         heat: 0,
         level: 1,
-        rep: 0,
-        vision: 0,
       };
       const id = windowOf(day);
-      expect(enterWindow(day)).toBeNull();
       const inside = insideOf(day.seed, id);
-      expect(day.talk).toBe(`window-${inside}`);
-      expect([day.vision, day.rep, day.heat]).toEqual([
-        inside === "snack" ? snackVision : 0,
-        inside === "loft" ? loftRep : 0,
-        inside === "shut" ? shutHeat : 0,
+      expect(enterWindow(day)).toBeNull();
+      if (inside === "shut") {
+        expect([day.flat, day.talk, day.heat]).toEqual([
+          null,
+          "window-shut",
+          shutHeat,
+        ]);
+        expect(enterWindow({ ...day, talk: null })).toBe(
+          "that window is shut now",
+        );
+        continue;
+      }
+      expect([day.flat?.home, day.floor, day.level]).toEqual([
+        inside,
+        flatFloor,
+        0,
       ]);
-      day.talk = null;
-      expect(enterWindow(day)).toBe("that window is shut now");
       expect(windowOf({ ...day, level: 2 })).not.toBe(id);
     }
     const seen = new Set<string>();
@@ -233,6 +238,6 @@ describe("roofs and windows", () => {
     expect([...seen].sort()).toEqual(["empty", "loft", "shut", "snack"]);
     // The act button is the window while clinging.
     const up = step({ ...beside(), level: 2 }, "act", { tick: 0 });
-    expect(up.talk?.startsWith("window-")).toBe(true);
+    expect(up.flat !== null || up.talk === "window-shut").toBe(true);
   });
 });

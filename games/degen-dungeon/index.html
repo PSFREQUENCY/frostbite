@@ -25,6 +25,7 @@
           <span><strong id="mood">GM</strong></span>
           <span><strong id="weather">Clear skies</strong></span>
         </p>
+        <ol id="days" class="days" aria-label="The seven days"></ol>
         <aside id="receipt" class="receipt" hidden></aside>
       </div>
       <div id="stage" class="stage">
@@ -56,27 +57,27 @@
           <p id="pick-lines"></p>
           <p id="pick-start"></p>
         </div>
+        <p id="goal" class="goal"></p>
+        <div id="talk" class="talk" hidden>
+          <p id="say" aria-live="polite"></p>
+          <input
+            id="wish-text"
+            type="text"
+            maxlength="40"
+            placeholder="Write your message to the crypto gods"
+            aria-label="Your lantern's message"
+            hidden
+          />
+          <ol id="answers" aria-label="Answers"></ol>
+        </div>
         <div id="clip" class="clip" aria-live="polite" hidden>
           <p id="clip-title" class="clip-title"></p>
           <p id="clip-line" class="clip-line"></p>
           <p id="clip-skip" class="clip-skip">Tap or press any key to skip</p>
         </div>
       </div>
-      <div id="talk" class="talk" hidden>
-        <p id="say" aria-live="polite"></p>
-        <input
-          id="wish-text"
-          type="text"
-          maxlength="40"
-          placeholder="Write your message to the crypto gods"
-          aria-label="Your lantern's message"
-          hidden
-        />
-        <ol id="answers" aria-label="Answers"></ol>
-      </div>
       <div class="foot">
         <div id="sound"></div>
-        <p id="goal" class="goal"></p>
         <p id="note" aria-live="polite"></p>
         <div class="actions">
           <button id="start" type="button" disabled>Wake up</button>

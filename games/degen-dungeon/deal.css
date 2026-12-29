@@ -1,0 +1,187 @@
+/* A badge's share card held up as it is won (`src/page/deal.ts`), and the badge being chased under the tray. */
+.badge-chase {
+  grid-area: 1 / 1;
+  place-self: start end;
+  z-index: 5;
+  margin: 2.9rem 0.5rem 0;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: rgb(56 232 255 / 0.18);
+  border: 1px solid #38e8ff;
+  color: #cff7ff;
+  font-size: 0.78rem;
+  max-inline-size: 60%;
+}
+/* Over the picture and never larger than it: the card takes whatever height the words and the buttons leave. */
+.stage {
+  position: relative;
+}
+.deal {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr);
+  justify-items: center;
+  align-items: center;
+  gap: 0.4rem;
+  box-sizing: border-box;
+  padding: 0.6rem;
+  overflow: hidden;
+  background: radial-gradient(
+    circle at 50% 40%,
+    rgb(46 24 104 / 0.86),
+    rgb(5 4 18 / 0.95)
+  );
+  animation: deal-dim 0.3s ease-out both;
+}
+.deal.dealt {
+  animation: deal-out 0.45s ease-in both;
+}
+.deal-kicker {
+  margin: 0;
+  color: #ffd166;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+/* The card stands in its row and is as tall as that, its light running over it as it turns to the pointer. */
+.deal-hold {
+  display: grid;
+  place-items: center;
+  block-size: 100%;
+  inline-size: 100%;
+  min-block-size: 0;
+  perspective: 60rem;
+  container-type: size;
+}
+.deal-turn {
+  position: relative;
+  aspect-ratio: 5 / 7;
+  block-size: min(98cqb, 137cqi, 36rem);
+  transform: rotateY(var(--turn, 0deg)) rotateX(var(--tip, 0deg));
+  transition: transform 0.15s ease-out;
+  animation: deal-in 0.8s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+}
+.deal-card {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 0.8rem 1.4rem rgb(0 0 0 / 0.6))
+    drop-shadow(0 0 1.1rem rgb(255 209 102 / 0.4));
+}
+.deal-shine {
+  position: absolute;
+  inset: 0;
+  border-radius: 4.2% / 3%;
+  pointer-events: none;
+  background: linear-gradient(
+      115deg,
+      transparent 34%,
+      rgb(255 255 255 / 0.5) 47%,
+      rgb(140 240 255 / 0.34) 50%,
+      rgb(255 150 230 / 0.32) 54%,
+      transparent 66%
+    )
+    no-repeat;
+  background-size: 260% 100%;
+  mix-blend-mode: screen;
+  animation: deal-shine 4.5s ease-in-out 0.9s infinite;
+}
+.deal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.45rem;
+}
+.deal-button {
+  min-block-size: 2.75rem;
+  padding: 0.4rem 1rem;
+  border-radius: 999px;
+  border: 0.125rem solid #f2c14e;
+  background: #1c0f3e;
+  color: #ffe9a8;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.deal-share,
+.deal-save {
+  background: linear-gradient(180deg, #ffe08a, #f2a91e);
+  color: #2a1600;
+}
+.deal-button:focus-visible {
+  outline: 0.2rem solid #38e8ff;
+  outline-offset: 0.15rem;
+}
+.deal-said {
+  margin: 0;
+  min-block-size: 1.2em;
+  color: #cfefff;
+  font-size: 0.85rem;
+  text-align: center;
+}
+@keyframes deal-dim {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes deal-shine {
+  from {
+    background-position: 130% 0;
+  }
+  45%,
+  to {
+    background-position: -40% 0;
+  }
+}
+/* A stage wider than it is tall (a phone on its side): the card on the left at its full height, all else beside it. */
+@container (min-aspect-ratio: 5 / 4) {
+  .deal {
+    grid-template:
+      minmax(0, 1fr) auto auto minmax(0, 1fr) / minmax(0, 1.3fr)
+      minmax(0, 1fr);
+    justify-items: start;
+    column-gap: 1.6rem;
+  }
+  .deal-hold {
+    grid-area: 1 / 1 / -1 / 2;
+    place-items: center end;
+  }
+  .deal-kicker {
+    grid-area: 1 / 2;
+    align-self: end;
+  }
+  .deal-actions {
+    grid-area: 2 / 2;
+    justify-content: start;
+    max-inline-size: 19rem;
+  }
+  .deal-said {
+    grid-area: 3 / 2;
+  }
+}
+@keyframes deal-in {
+  from {
+    opacity: 0;
+    transform: rotateY(-540deg) scale(0.3);
+  }
+}
+@keyframes deal-out {
+  to {
+    opacity: 0;
+    transform: translate(40%, -45%) scale(0.15);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .deal,
+  .deal.dealt,
+  .deal-turn,
+  .deal-shine {
+    animation: none;
+  }
+  .deal-shine {
+    display: none;
+  }
+}

@@ -1,20 +1,18 @@
-import {
-  Group,
-  Mesh,
-  MeshBasicMaterial,
-  MeshToonMaterial,
-  OctahedronGeometry,
-} from "three";
+import { Group, Mesh, MeshBasicMaterial, OctahedronGeometry } from "three";
 
 import { openTo, spots, type Spot } from "../rules/places.ts";
 import type { DayState, Point } from "../rules/types.ts";
 import { clueShape } from "./clues.ts";
 import { hash } from "./hash.ts";
+import { floorHeight } from "./floors.ts";
 import { hillAt } from "./hill.ts";
-import { buildKit, kits } from "./kits.ts";
+import { single } from "./kit/kit.ts";
+import { kitMaterial } from "./kit/material.ts";
+import type { Ride } from "../rules/types.ts";
+import { modelFor } from "./kits.ts";
 import { addNeon, type Neon, type NeonLook } from "./neon.ts";
-import { build, pieces } from "./pieces.ts";
-import { toonSteps } from "./textures.ts";
+import { build, pieces, piecesById } from "./pieces.ts";
+import { kerbFacing } from "../rules/kerbs.ts";
 
 export { pieces } from "./pieces.ts";
 
@@ -29,11 +27,24 @@ export interface Things {
 }
 
 // What stands at each ride stand: the ride itself (the saucer and the Dash car are drawn by their own views), each lit its own colour.
-const stands: Readonly<Record<string, keyof typeof kits>> = {
+const stands: Readonly<Record<string, Exclude<Ride, "foot">>> = {
+  "haus-heli": "heli",
+  "haus-pad": "hover",
   "ride-boat": "boat",
   "ride-car": "car",
   "ride-heli": "heli",
+  "ride-hover": "hover",
   "ride-scooter": "scooter",
+};
+// The Fancy Lot's hover car, wherever it waits for the hero (`rules/deal.ts`).
+const hoverLight: NeonLook = {
+  colour: "#ff3df2",
+  edge: 0.05,
+  halo: 6,
+  pool: [4, 6.4],
+  sparkles: 10,
+  ring: 3,
+  at: [0, 0.8, 0],
 };
 const standLight: Readonly<Record<string, NeonLook>> = {
   "ride-boat": { colour: "#38e8ff", halo: 6, pool: [4, 8], at: [0, 1, 0] },
@@ -46,7 +57,10 @@ const standLight: Readonly<Record<string, NeonLook>> = {
     ring: 2.6,
     at: [0, 1, 0],
   },
+  "haus-heli": { colour: "#ffd166", halo: 5, at: [0, 1.4, 0] },
+  "haus-pad": hoverLight,
   "ride-heli": { colour: "#ffd166", halo: 5, pool: [3.4, 5], at: [0, 1.4, 0] },
+  "ride-hover": hoverLight,
   "ride-scooter": {
     colour: "#5beac6",
     edge: 0.04,
@@ -58,12 +72,16 @@ const standLight: Readonly<Record<string, NeonLook>> = {
   },
 };
 // The magnet and the vacuum, each over its pallet in a light of its own.
-const tools: Readonly<Record<string, readonly ["magnet" | "vacuum", string]>> =
-  {
-    "tool-magnet": ["magnet", "#ff3d6e"],
-    "tool-vacuum": ["vacuum", "#b06bff"],
-  };
-const toolHeight = 1.1;
+// Each with where it hangs: the magnet from the crane's jib, the vacuum's nozzle over its stand.
+const tools: Readonly<
+  Record<
+    string,
+    readonly ["magnet" | "vacuum", string, readonly [number, number, number]]
+  >
+> = {
+  "tool-magnet": ["magnet", "#ff3d6e", [2.6, 4.6, -0.6]],
+  "tool-vacuum": ["vacuum", "#b06bff", [0, 1.7, 0.2]],
+};
 // The neon of each kind of thing to pick up.
 const glows: Readonly<Partial<Record<Spot["kind"], NeonLook>>> = {
   gig: {
@@ -96,11 +114,9 @@ const glows: Readonly<Partial<Record<Spot["kind"], NeonLook>>> = {
 function lookOf(spot: Spot): { look: Group; neon: Neon | null } | null {
   const kind = stands[spot.id];
   if (kind !== undefined) {
-    const paint = new MeshToonMaterial({
-      color: "#5aa9ff",
-      gradientMap: toonSteps,
-    });
-    const look = buildKit(kits[kind], paint);
+    const paint = kitMaterial();
+    paint.color.set("#1c6fe0");
+    const look = single(modelFor(kind), paint);
     const light = standLight[spot.id];
     const edged = (mesh: Mesh): boolean => mesh.material === paint;
     return {
@@ -110,11 +126,12 @@ function lookOf(spot: Spot): { look: Group; neon: Neon | null } | null {
   }
   const tool = tools[spot.id];
   if (tool !== undefined) {
-    const look = build(pieces.tool ?? []);
-    const [shape, colour] = tool;
+    const look = build(piecesById[spot.id] ?? []);
+    const [shape, colour, hangs] = tool;
     const floating = clueShape(shape);
     floating.name = "floating";
-    floating.position.y = toolHeight;
+    floating.position.set(...hangs);
+    floating.userData.hangs = hangs[1];
     floating.scale.setScalar(1.3);
     look.add(floating);
     const neon = addNeon(floating, {
@@ -127,7 +144,7 @@ function lookOf(spot: Spot): { look: Group; neon: Neon | null } | null {
     });
     return { look, neon };
   }
-  const list = pieces[spot.kind];
+  const list = piecesById[spot.id] ?? pieces[spot.kind];
   if (list === undefined) return null;
   const look = build(list);
   const glow = glows[spot.kind];
@@ -152,12 +169,21 @@ export function buildThings(): Things {
     const { look, neon } = made;
     const kind = stands[spot.id];
     const [x, z] = [spot.x / 100, spot.z / 100];
-    look.position.set(x, hillAt(x, z), z);
-    look.rotation.y = hash(spot.x, spot.z, 5) * Math.PI * 2;
+    // On a floor of Haus De Savage, up there; the hover car floats over its pad.
+    const ground =
+      (spot.floor ?? 0) > 0
+        ? floorHeight(spot.floor ?? 0)
+        : hillAt(x, z) + (spot.id === "ride-hover" ? 0.2 : 0);
+    look.position.set(x, ground + (kind === "hover" ? 0.4 : 0), z);
+    // A ride on show stands any which way; everything else faces the street from its kerb.
+    look.rotation.y =
+      kind !== undefined || spot.kind === "ride" || spot.kind === "parked"
+        ? hash(spot.x, spot.z, 5) * Math.PI * 2
+        : Math.PI / 2 - (kerbFacing(spot) * Math.PI) / 8;
     look.name = `thing-${spot.id}`;
     const marker = new Mesh(star, white);
     const over = kind !== undefined ? 3.2 : spot.kind === "tool" ? 2.3 : 1.4;
-    marker.position.set(x, hillAt(x, z) + over, z);
+    marker.position.set(x, ground + over, z);
     root.add(look, marker);
     const floating = look.getObjectByName("floating") ?? null;
     return [{ floating, kind, look, marker, neon, spot }];
@@ -172,9 +198,12 @@ export function buildThings(): Things {
         const far =
           Math.abs(spot.x - state.x) > 12_000 ||
           Math.abs(spot.z - state.z) > 12_000;
+        // Up in Haus De Savage, what stands on a floor is there to see from anywhere.
+        const seen =
+          (spot.floor ?? 0) > 0 ? { ...state, floor: spot.floor ?? 0 } : state;
         look.visible =
           !far &&
-          openTo(spot, state) &&
+          openTo(spot, seen) &&
           (kind === undefined || state.ride !== kind);
         marker.visible = look.visible;
         if (!marker.visible) continue;
@@ -185,14 +214,10 @@ export function buildThings(): Things {
         marker.scale.setScalar(next ? 1.6 : 1);
         neon?.show(seconds);
         if (floating !== null) {
-          floating.position.y = toolHeight + Math.sin(seconds * 2) * 0.12;
+          const hangs = Number(floating.userData.hangs ?? 1.1);
+          floating.position.y = hangs + Math.sin(seconds * 2) * 0.12;
           floating.rotation.y = seconds * 1.2;
         }
-        if (spot.kind === "letter")
-          look.position.y =
-            hillAt(spot.x / 100, spot.z / 100) +
-            0.05 +
-            Math.sin(seconds * 2 + spot.x) * 0.04;
       }
     },
   };

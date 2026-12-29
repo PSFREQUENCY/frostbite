@@ -5,6 +5,7 @@ import { caveSites } from "../src/rules/caves.ts";
 import { rooms } from "../src/rules/rooms.ts";
 import type { DayState } from "../src/rules/types.ts";
 import { venues } from "../src/rules/venues.ts";
+import { folk } from "../src/view/folk.ts";
 import { bazaarPlans, buildBazaar, stalls } from "../src/view/bazaar.ts";
 import { buildDexFloor } from "../src/view/dex-floor.ts";
 import { hallPlans, type Plan } from "../src/view/insider-plans.ts";
@@ -12,8 +13,10 @@ import { placeOf, poseOf } from "../src/view/insider-poses.ts";
 import { buildInsiders, people } from "../src/view/insiders.ts";
 import { buildKnocks, goods, pickFor, restFor } from "../src/view/knocks.ts";
 import { shopPlans, streetPlans } from "../src/view/shop-plans.ts";
-import { buildMall, escalators, gallery, shopNames } from "../src/view/mall.ts";
+import { adorStores } from "../src/rules/ador-stores.ts";
+import { buildMall, escalators, gallery } from "../src/view/mall.ts";
 import { started } from "./support/replay.ts";
+import { slow } from "./support/slow.ts";
 
 const placeOfKind = (kind: string): number =>
   venues.findIndex((venue) => venue.kind === kind);
@@ -48,7 +51,7 @@ describe("the people inside", () => {
       ({ place }) => place === placeOfKind("store"),
     );
     expect(ador.filter(({ y }) => y > gallery).length).toBeGreaterThan(15);
-    expect(ador.filter(({ doing }) => doing === "ride")).toHaveLength(8);
+    expect(ador.filter(({ doing }) => doing === "ride")).toHaveLength(6);
     expect(ador.length).toBeGreaterThan(100);
     expect(bazaarPlans.length).toBeGreaterThan(60);
     expect(people.length).toBe(
@@ -80,28 +83,39 @@ describe("the people inside", () => {
     expect(poseOf(ring, Math.PI / 2, 0).legs[0]).toBeCloseTo(-0.55);
   });
 
-  it("are drawn only near the hero, and cleared from a place the hero has left", () => {
-    const insiders = buildInsiders();
-    const bodies = insiders.root.getObjectByName("insider-bodies");
-    const drawn = (): number =>
-      bodies instanceof InstancedMesh ? bodies.count : -1;
-    const dex = venues.find(({ kind }) => kind === "bank");
-    const inside: DayState = {
-      ...started(1, 7, 2),
-      x: dex?.middle.x ?? 0,
-      z: dex?.middle.z ?? 0,
-    };
-    insiders.show(inside, null, 1);
-    const traders = hallPlans.filter(
-      ({ place }) => place === placeOfKind("bank"),
-    ).length;
-    expect(drawn()).toBeGreaterThanOrEqual(traders);
-    // Out at sea, nobody is drawn at all.
-    insiders.show({ ...inside, x: 100, z: -50_000 }, null, 2);
-    expect(drawn()).toBe(0);
-    insiders.show(null, null, 3);
-    expect(insiders.root.visible).toBe(false);
-  });
+  it(
+    "are drawn only near the hero, and cleared from a place the hero has left",
+    () => {
+      const insiders = buildInsiders();
+      // How many people are drawn, of every kind.
+      const drawn = (): number => {
+        let all = 0;
+        insiders.root.getObjectByName("insider-people")?.traverse((part) => {
+          if (part instanceof InstancedMesh && part.name !== "crowd-feet")
+            all += part.count;
+        });
+        return all;
+      };
+      const dex = venues.find(({ kind }) => kind === "bank");
+      const inside: DayState = {
+        ...started(1, 7, 2),
+        x: dex?.middle.x ?? 0,
+        z: dex?.middle.z ?? 0,
+      };
+      // A new kind of them is made a frame, until all are about.
+      for (let k = 0; k < folk.length; k += 1) insiders.show(inside, null, 1);
+      const traders = hallPlans.filter(
+        ({ place }) => place === placeOfKind("bank"),
+      ).length;
+      expect(drawn()).toBeGreaterThanOrEqual(traders);
+      // Out at sea, nobody is drawn at all.
+      insiders.show({ ...inside, x: 100, z: -50_000 }, null, 2);
+      expect(drawn()).toBe(0);
+      insiders.show(null, null, 3);
+      expect(insiders.root.visible).toBe(false);
+    },
+    slow,
+  );
 });
 
 describe("the landmarks filled", () => {
@@ -113,14 +127,16 @@ describe("the landmarks filled", () => {
     expect(floor.root.children.some(({ visible }) => !visible)).toBe(true);
   });
 
-  it("give ADOR two floors of shops, a gallery floor and two escalators up to it", () => {
-    const mall = buildMall().root;
-    expect(shopNames.flat()).toHaveLength(18);
-    expect(new Set(shopNames.flat()).size).toBe(18);
+  it("give ADOR two floors of stores, a gallery floor and two escalators to it, their steps running", () => {
+    const built = buildMall();
+    const mall = built.root;
+    expect(new Set(adorStores.map(({ label }) => label)).size).toBe(15);
     expect(mall.getObjectByName("mall-gallery")?.position.y).toBe(gallery);
     expect(
-      mall.children.filter(({ name }) => name === "mall-escalator"),
+      mall.children.filter(({ name }) => name.startsWith("mall-escalator")),
     ).toHaveLength(escalators.length);
+    built.move(2);
+    expect(escalators.map(({ up }) => up)).toEqual([true, false]);
   });
 
   it("fill the bazaar with stalls, clear of the traders' own and of the main walk", () => {
@@ -136,7 +152,7 @@ describe("the landmarks filled", () => {
     }
     const bazaar = buildBazaar();
     bazaar.show(1);
-    expect(bazaar.root.getObjectByName("bazaar-goods")).toBeDefined();
+    expect(bazaar.root.getObjectByName("bazaar-stalls")).toBeDefined();
   });
 });
 

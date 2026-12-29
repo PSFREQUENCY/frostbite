@@ -5,10 +5,15 @@ import { saucerOpen } from "./invasion.ts";
 import { parkedRides } from "./parked.ts";
 import { statueId, statues } from "./statues.ts";
 import { lofts, rooms } from "./rooms.ts";
+import { adorSites } from "./ador-stores.ts";
+import { deckSites } from "./saucer-deck.ts";
+import { kerbside } from "./kerbs.ts";
 import { concertSites } from "./concert.ts";
 import { dogOut, foodSites } from "./food.ts";
 import { caveSites } from "./caves.ts";
 import { tillSites } from "./business.ts";
+import { airportSites } from "./airport.ts";
+import { dealSites } from "./deal.ts";
 import { errandOpen, errandSites } from "./errands.ts";
 import { bedOf, landlordSites, streetOf } from "./lofts.ts";
 import { dashSites, sites, storeSites } from "./sites.ts";
@@ -39,7 +44,7 @@ const homes: Spot[] = heroes.flatMap((hero, id) => {
 });
 // Each hero's own word from the first morning, on the street beside their door, seen only by frost vision.
 const heroWords: Spot[] = lofts.map((loft, id) => ({
-  ...streetOf(loft, -900),
+  ...kerbside(streetOf(loft, -900)),
   hidden: true,
   id: `heroword-${String(id)}`,
   kind: "heroword",
@@ -103,12 +108,11 @@ const avenue: readonly (readonly [number, number, number])[] = [
   [24_000, 3_000, 7],
 ];
 const letters: Spot[] = avenue.map(([x, z, day], index) => ({
+  ...kerbside({ x, z }),
   id: `letter-${String(index + 1)}`,
   kind: "letter",
   label: "A letter signed S",
   on: days(day),
-  x,
-  z,
 }));
 
 // The shops' counters, and the lantern ground in the Old Floe park (open every day, used after dark).
@@ -213,6 +217,10 @@ export const spots: readonly Spot[] = [
   ...dashSites,
   ...storeSites,
   ...errandSites,
+  ...dealSites,
+  ...airportSites,
+  ...adorSites,
+  ...deckSites,
   ...landlordSites,
   ...concertSites,
   ...foodSites,
@@ -225,8 +233,23 @@ export const spotNamed = (id: string): Spot | undefined => named.get(id);
 // Whether a place is there for this hero today (a hidden one only while frost vision is on, a Dash one only while a run is on).
 export const openTo = (
   spot: Spot,
-  day: Pick<DayState, "beamups" | "dash" | "day" | "done" | "hero" | "looking">,
+  day: Pick<
+    DayState,
+    | "beamups"
+    | "dash"
+    | "day"
+    | "dhJob"
+    | "done"
+    | "floor"
+    | "hero"
+    | "hover"
+    | "keycard"
+    | "looking"
+    | "tick"
+  >,
 ): boolean =>
+  (spot.floor ?? 0) === day.floor &&
+  (spot.when === undefined || spot.when(day)) &&
   (spot.on === undefined || (spot.on & (1 << day.day)) !== 0) &&
   (spot.only === undefined || spot.only === day.hero) &&
   (spot.hidden !== true || day.looking) &&
@@ -237,10 +260,7 @@ export const openTo = (
 
 // The open place within reach, the nearest if there are several.
 export function nearest(
-  day: Pick<
-    DayState,
-    "beamups" | "dash" | "day" | "done" | "hero" | "looking" | "x" | "z"
-  >,
+  day: Parameters<typeof openTo>[1] & Pick<DayState, "x" | "z">,
 ): Spot | null {
   let best: Spot | null = null;
   let gap = reach + 1;

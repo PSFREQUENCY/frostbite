@@ -54,6 +54,11 @@
   color: #fff3c4;
 }
 
+/* Under a scene, the talk waits its turn. */
+[data-scene="yes"] .talk {
+  visibility: hidden;
+}
+
 /* A cinematic clip: black bars top and bottom, a title, a line, and how to skip it. */
 .clip {
   position: relative;

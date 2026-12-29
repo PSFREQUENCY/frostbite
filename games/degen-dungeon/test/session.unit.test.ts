@@ -30,7 +30,7 @@ describe("a day as it is played", () => {
       seed: 4,
     });
     // Out of the loft's door, across the street and east to the Faucet.
-    walk(session, 4, 158);
+    walk(session, 4, 213);
     expect(session.send({ dir: -1, type: "move" })).toEqual({ ok: true });
     walk(session, 0, 126);
     expect(session.send({ type: "act" })).toEqual({ ok: true });
@@ -49,7 +49,7 @@ describe("a day as it is played", () => {
       session.state().pocket,
       told,
       session.earned(),
-    ]).toEqual([284, 100, ["seed-paper"], ["seed-paper"]]);
+    ]).toEqual([339, 100, ["seed-paper"], ["seed-paper"]]);
     const record = session.record();
     expect(record.inputs.map(({ type }) => type)).toEqual([
       "move",
@@ -72,7 +72,7 @@ describe("a day as it is played", () => {
       reason: "the day has ended",
     });
     session.tick();
-    expect(session.clock()).toBe(284);
+    expect(session.clock()).toBe(339);
   });
 
   it("needs no closing input when a choice ends the day, and writes one when the clock or a tux does", () => {

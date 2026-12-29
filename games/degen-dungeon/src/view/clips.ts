@@ -1,5 +1,6 @@
 import { stage } from "../rules/concert.ts";
 import type { ClipKind } from "../script/clips.ts";
+import type { SceneName } from "../script/scenes.ts";
 import type { Pose, Subject, Vec } from "./camera.ts";
 import { metres } from "./city.ts";
 
@@ -34,7 +35,7 @@ function showPose(part: number): Pose {
 // push in to their hands and face, a crane that rises from the floor to show the whole place, a look up into the sky after something
 // rising, and a fast spin for dancing, skating and plugging in. Each move eases in and out.
 export function clipPose(
-  kind: ClipKind,
+  kind: Exclude<ClipKind, SceneName>,
   { heading, x, y, z }: Subject,
   part: number,
 ): Pose {

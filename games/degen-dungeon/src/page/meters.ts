@@ -12,6 +12,7 @@ import { hungerOf, streamTicks } from "../rules/food.ts";
 import { rankOf, worthOf } from "../rules/heat.ts";
 import { beamWait } from "../rules/invasion.ts";
 import { evicted, lateFee, rentDue, rentOf } from "../rules/lofts.ts";
+import { masteredCount } from "../rules/mastery.ts";
 import { skills } from "../rules/milestones.ts";
 import { powerOf } from "../rules/powers.ts";
 import { questDone, questsOn } from "../rules/story.ts";
@@ -147,9 +148,7 @@ export function metersOf(day: DayState): readonly Meter[] {
   const rank = rankOf(day);
   const floor = rankFloors[rank] ?? 0;
   const next = rankFloors[rank + 1];
-  const mastered = skills.filter(([id]) =>
-    day.done.includes(`mastered-${id}`),
-  ).length;
+  const mastered = masteredCount(day);
   const till = tillOf(day);
   return [
     ...lasting(day),
@@ -208,7 +207,7 @@ export function metersOf(day: DayState): readonly Meter[] {
           ),
         ]
       : []),
-    ...(day.day < 2 || day.loop > 0
+    ...(day.loop > 0
       ? []
       : [
           meter(

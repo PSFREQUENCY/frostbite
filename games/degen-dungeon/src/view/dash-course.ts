@@ -1,12 +1,10 @@
 import {
-  BoxGeometry,
   CircleGeometry,
   CylinderGeometry,
   DoubleSide,
   Group,
   Mesh,
   MeshStandardMaterial,
-  MeshToonMaterial,
   PlaneGeometry,
   RingGeometry,
   type BufferGeometry,
@@ -16,12 +14,13 @@ import {
 import { dashArch, dashCar, stages, type Trial } from "../rules/course.ts";
 import { openTo, spotNamed } from "../rules/places.ts";
 import type { DayState } from "../rules/types.ts";
-import { painted } from "./boards.ts";
+import { painted } from "./signs/neon-board.ts";
 import { metres } from "./city.ts";
-import { storey } from "./climbing.ts";
-import { buildKit, kits } from "./kits.ts";
+import { storey } from "./flat-height.ts";
+import { single } from "./kit/kit.ts";
+import { kitMaterial } from "./kit/material.ts";
 import { roofAt } from "./lots.ts";
-import { toonSteps } from "./textures.ts";
+import { matte, softBox } from "./kit/matte.ts";
 
 // The Degen Dash's course in the city: Miss Mirinda's arch (the start and the finish) with its sign and a chequered line, and while a run
 // is on each gate's obstacle in turquoise and gold, with a ring of light on the ground at the next one: a sprint gate, a low bar, a crawl
@@ -29,8 +28,8 @@ import { toonSteps } from "./textures.ts";
 // Mirinda's desk. The Dash car waits at the kerb until it is taken. It reads the day and decides nothing.
 const turquoise = "#18c4b4";
 const gold = "#f2c14e";
-const solid = (colour: string): MeshToonMaterial =>
-  new MeshToonMaterial({ color: colour, gradientMap: toonSteps });
+const solid = (colour: string): MeshStandardMaterial =>
+  matte({ color: colour });
 const lit = (colour: string, strength = 0.9): MeshStandardMaterial =>
   new MeshStandardMaterial({
     color: colour,
@@ -61,24 +60,20 @@ const piece = (
 function gateway(word: string, wide: number, high: number): Group {
   const gate = new Group();
   for (const side of [-1, 1]) {
-    piece(gate, new BoxGeometry(0.3, high, 0.3), post, [
+    piece(gate, softBox(0.3, high, 0.3), post, [
       (side * wide) / 2,
       high / 2,
       0,
     ]);
-    piece(gate, new BoxGeometry(0.08, high, 0.34), neon, [
+    piece(gate, softBox(0.08, high, 0.34), neon, [
       (side * wide) / 2 - side * 0.17,
       high / 2,
       0,
     ]);
   }
-  piece(gate, new BoxGeometry(wide + 0.3, 0.9, 0.36), post, [0, high, 0]);
-  piece(gate, new BoxGeometry(wide + 0.4, 0.08, 0.4), trim, [
-    0,
-    high + 0.48,
-    0,
-  ]);
-  const sign = painted(word, turquoise);
+  piece(gate, softBox(wide + 0.3, 0.9, 0.36), post, [0, high, 0]);
+  piece(gate, softBox(wide + 0.4, 0.08, 0.4), trim, [0, high + 0.48, 0]);
+  const sign = painted(word, turquoise, (wide - 0.2) / 0.75);
   for (const face of [-1, 1])
     piece(
       gate,
@@ -95,7 +90,7 @@ function obstacle(trial: Trial, gate: Group, x: number, z: number): void {
   if (trial === "duck")
     piece(
       gate,
-      new CylinderGeometry(0.06, 0.06, 4.2, 10),
+      new CylinderGeometry(0.06, 0.06, 4.2, 16),
       neon,
       [0, 1.05, 0],
       [0, 0, Math.PI / 2],
@@ -122,19 +117,19 @@ function obstacle(trial: Trial, gate: Group, x: number, z: number): void {
     piece(
       gate,
       new PlaneGeometry(1.6, 2.4),
-      painted("CLIMB", gold),
+      painted("CLIMB", gold, 0.67),
       [0, top - 1.6, 0.62],
       [0, Math.PI, 0],
     );
   }
   if (trial === "roof") {
     const top = roofAt(x, z) ?? 3 * storey;
-    piece(gate, new CylinderGeometry(0.05, 0.05, 2.6, 8), post, [
+    piece(gate, new CylinderGeometry(0.05, 0.05, 2.6, 16), post, [
       0,
       top + 1.3,
       0,
     ]);
-    piece(gate, new PlaneGeometry(1.4, 0.9), painted("ROOF", turquoise), [
+    piece(gate, new PlaneGeometry(1.4, 0.9), painted("ROOF", turquoise, 1.55), [
       0.72,
       top + 2.1,
       0,
@@ -154,18 +149,13 @@ function obstacle(trial: Trial, gate: Group, x: number, z: number): void {
     for (const side of [-1, 1])
       piece(
         gate,
-        new CylinderGeometry(0.05, 0.22, 0.6, 10),
+        new CylinderGeometry(0.05, 0.22, 0.6, 16),
         lit("#ff8c42", 0.4),
         [side * 2.6, 0.3, 1.4],
       );
   if (trial === "quiz") {
-    piece(
-      gate,
-      new BoxGeometry(1.8, 0.95, 0.8),
-      solid(turquoise),
-      [0, 0.48, 0],
-    );
-    piece(gate, new BoxGeometry(1.9, 0.06, 0.9), trim, [0, 0.98, 0]);
+    piece(gate, softBox(1.8, 0.95, 0.8), solid(turquoise), [0, 0.48, 0]);
+    piece(gate, softBox(1.9, 0.06, 0.9), trim, [0, 0.98, 0]);
   }
 }
 
@@ -244,10 +234,9 @@ export function buildCourse(): Course {
     root.add(gate);
     return { gate, ring, trial: stage.trial };
   });
-  const car = buildKit(
-    kits.car,
-    new MeshToonMaterial({ color: turquoise, gradientMap: toonSteps }),
-  );
+  const racing = kitMaterial();
+  racing.color.set(turquoise);
+  const car = single("coupe", racing);
   car.name = "dash-car";
   car.position.set(metres(dashCar.x), 0, metres(dashCar.z));
   car.rotation.y = Math.PI / 2;

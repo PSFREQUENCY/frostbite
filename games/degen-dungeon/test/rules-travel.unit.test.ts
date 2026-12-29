@@ -1,4 +1,8 @@
+import { aboardFloor } from "../src/rules/constants.ts";
+import { onDeck } from "../src/rules/saucer-deck.ts";
+import { spotNamed } from "../src/rules/places.ts";
 import { underground } from "../src/rules/caves.ts";
+import { gallery, inAdor } from "../src/rules/ador.ts";
 import { describe, expect, it } from "vitest";
 
 import { borrowHeat, fogLine, island, sea } from "../src/rules/constants.ts";
@@ -14,6 +18,7 @@ import {
   onWater,
 } from "../src/rules/world.ts";
 import { reach } from "../src/rules/constants.ts";
+import { onFloor } from "../src/rules/haus.ts";
 import { nearest, openTo, spots } from "../src/rules/places.ts";
 import { createBot } from "./support/bot.ts";
 import { refusal, started } from "./support/replay.ts";
@@ -22,11 +27,19 @@ describe("the island", () => {
   it("has sixteen headings of the same length, and every spot on a street with room to stand", () => {
     for (const [x, z] of units)
       expect(Math.abs(Math.hypot(x, z) - 1_024)).toBeLessThan(2);
+    // Up in Haus De Savage a place stands on its own floor, and on ADOR's gallery inside its hall; Ms. Opal's yacht (and the boat)
+    // float on the sea; aboard a saucer a place stands on its deck.
     for (const spot of spots.filter(({ id }) => id !== "ride-boat"))
       expect(
-        onLand(spot.x, spot.z) ||
-          onMoon(spot.x, spot.z) ||
-          underground(spot.x, spot.z),
+        spot.floor === aboardFloor
+          ? onDeck(spot.x, spot.z)
+          : (spot.floor ?? 0) > 0
+            ? onFloor(spot.floor ?? 0, spot.x, spot.z) ||
+              (spot.floor === gallery && inAdor(spot.x, spot.z))
+            : onLand(spot.x, spot.z) ||
+              onMoon(spot.x, spot.z) ||
+              underground(spot.x, spot.z) ||
+              (spot.id === "dh-drop-3" && onWater(spot.x, spot.z)),
         spot.id,
       ).toBe(true);
     expect(new Set(spots.map(({ id }) => id)).size).toBe(spots.length);
@@ -34,15 +47,22 @@ describe("the island", () => {
       beamups: 0,
       dash: 0,
       day: 1,
+      dhJob: 0,
       done: [],
+      floor: 0,
       hero: 7,
+      hover: false,
+      keycard: false,
       looking: false,
+      tick: 0,
     };
     expect(nearest({ ...open, x: 18_000, z: 18_000 })).toBeNull();
-    expect(nearest({ ...open, x: 17_100, z: 18_050 })?.id).toBe("faucet");
-    // Rally's word, on the street beside the loft's door.
-    expect(nearest({ ...open, x: 14_560, z: 17_300 })).toBeNull();
-    expect(nearest({ ...open, looking: true, x: 14_560, z: 17_300 })?.id).toBe(
+    // The Faucet, at the kerb of the Exchange's street.
+    expect(nearest({ ...open, x: 17_100, z: 18_650 })?.id).toBe("faucet");
+    // Rally's word, at the kerb beside the loft's door.
+    const word = spotNamed("heroword-7") ?? { x: 0, z: 0 };
+    expect(nearest({ ...open, x: word.x, z: word.z })).toBeNull();
+    expect(nearest({ ...open, looking: true, x: word.x, z: word.z })?.id).toBe(
       "heroword-7",
     );
   });
@@ -52,13 +72,19 @@ describe("the island", () => {
     for (const day of [1, 2, 3, 4, 5, 6, 7])
       for (const hero of [0, 7, 9]) {
         // A Degen Dash on, so that Miss Mirinda's desk and the Dash car are open too.
+        // The hover car's deal held, the penthouse owned and one of the Diamond Hands' jobs on (each on some day), after dark.
         const seen = {
           beamups: 13,
           dash: 1,
           day,
+          dhJob: (day % 3) + 1,
           done: [],
+          floor: 0,
           hero,
+          hover: true,
+          keycard: true,
           looking: true,
+          tick: 15_000,
         };
         const open = spots.filter((spot) => openTo(spot, seen));
         // Every pair is checked in plain code and any too close are listed together, which keeps the test quick on a busy machine.
@@ -83,7 +109,7 @@ describe("the island", () => {
     expect(onLand(14_000, 14_000)).toBe(false);
     expect(onLand(18_000, 14_000)).toBe(true);
     expect(onLand(10, 6_000)).toBe(false);
-    expect(onLand(island, 18_000)).toBe(false);
+    expect(onLand(island, 12_000)).toBe(false);
     // Except where The Old Floe's middle street runs on up Mount WAGMI.
     expect(onLand(island, 6_000)).toBe(true);
     expect(onWater(dockWater.x, dockWater.z)).toBe(true);
@@ -200,7 +226,7 @@ describe("rides", () => {
     expect(refusal(bot.state(), "act", { tick: bot.state().tick })).toBe(
       "land before stepping out",
     );
-    // North over ADOR's hall (a floor, so land) and on to the rooftops past it.
+    // North from the airport's heliport out over the sea: nowhere to land.
     bot.hold(12, 195);
     expect(onLand(bot.here().x, bot.here().z)).toBe(false);
     expect(refusal(bot.here(), "lift", { by: -1, tick: bot.here().tick })).toBe(

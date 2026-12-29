@@ -18,7 +18,9 @@ import { buildBeatScenes } from "./beat-scenes.ts";
 import { buildClues } from "./clues.ts";
 import { buildDexFloor } from "./dex-floor.ts";
 import { buildForecourts } from "./forecourts.ts";
+import { buildAirport } from "./airport.ts";
 import { buildGalleryArt } from "./gallery-art.ts";
+import { buildHaus } from "./haus.ts";
 import { buildInsiders } from "./insiders.ts";
 import { buildKnocks } from "./knocks.ts";
 import { buildMall } from "./mall.ts";
@@ -31,6 +33,7 @@ import { buildShops } from "./shops.ts";
 import { buildStreet } from "./street.ts";
 import { buildThings } from "./things.ts";
 import { buildTraffic } from "./traffic.ts";
+import { buildTvs } from "./tvs.ts";
 import { buildUnderglow } from "./underglow.ts";
 import { buildVenues } from "./venues.ts";
 import { buildWalkers } from "./walkers.ts";
@@ -39,16 +42,16 @@ import { buildWalkers } from "./walkers.ts";
 // forecourts, the parked rides, the people walking and talking, the traffic, the landmarks, the lantern night, the beacon over where to
 // go next, the Green Line's stations, the clues frost vision lights, the people filling the landmarks and the bazaar, the DEX's trading
 // floor, ADOR's two floors of shops, the Pixel Vault's neon art, the light under the rides at the kerbs, the goods a hero can knock off a
-// shelf, and Mount WAGMI with its trail and its sign. It also keeps the time of day, from the day's clock: the sun crosses the sky until
-// dusk, and after `nightTick` it is night.
+// shelf, Mount WAGMI with its trail and its sign, Haus De Savage on its islet, the airport, and the TVs looping the moon commercial. It
+// also keeps the time of day, from the day's clock: the sun crosses the sky until dusk, and after `nightTick` it is night.
 export interface Town {
   // The town between days (the opening and the hero ring): daylight, people and traffic, nobody's quest.
   idle(seconds: number): void;
   // Where the hero's own lantern is (metres), while it rises; null otherwise.
   lantern(seconds: number): readonly [number, number, number] | null;
-  // The colour of a parked ride, by its id, and where one left on the street stands.
+  // The colour of a parked ride, by its id, and where those on the street stand.
   paintOf(id: string): string;
-  leftAt: Parked["leftAt"];
+  readonly parked: Pick<Parked, "beside" | "leftAt" | "standsAt">;
   readonly root: Group;
   show(
     day: DayState,
@@ -57,7 +60,7 @@ export interface Town {
     heading: number,
     seconds: number,
     dt: number,
-    // A ride left on the street that is drawn elsewhere for a moment (its door shutting).
+    // A ride on the street that is drawn elsewhere for a moment (its door open or shutting).
     hidden?: string,
   ): void;
   // Writes the player's message on the hero's lantern.
@@ -116,7 +119,13 @@ export function buildTown(): Town {
   const beats = buildBeatScenes();
   const gallery = buildGalleryArt();
   const underglow = buildUnderglow();
+  const tower = buildHaus();
+  const tvs = buildTvs();
+  const field = buildAirport();
   root.add(
+    field.root,
+    tower.root,
+    tvs.root,
     gallery.root,
     underglow.root,
     things.root,
@@ -168,6 +177,10 @@ export function buildTown(): Town {
       dexFloor.show(seconds);
       bazaar.show(seconds);
       gallery.show(null, seconds);
+      tower.show(null, seconds);
+      tvs.show(null, seconds);
+      field.show(seconds);
+      mall.move(seconds);
       knocks.show(null, seconds, 0);
       things.show(null, null, seconds);
       forecourts.show(null, seconds);
@@ -175,8 +188,8 @@ export function buildTown(): Town {
     },
     lantern: (seconds) =>
       sent !== null && seconds - sent < lanternShot ? lanterns.where() : null,
-    leftAt: (id) => parked.leftAt(id),
     paintOf: (id) => parked.paintOf(id),
+    parked,
     root,
     show(day, x, z, heading, seconds, dt, hidden = "") {
       const { along, dark } = timeOf(day.tick);
@@ -186,11 +199,14 @@ export function buildTown(): Town {
       street.run(seconds, dark);
       shops.show(x, z, dt);
       working.show(x, z, seconds, day.done);
-      parked.show(day, x, z, heading, seconds, hidden);
-      walkers.show(seconds, 1 - dark * 0.6, moverOf(day, x, z, heading));
+      parked.show(day, x, z, heading, hidden);
+      walkers.show(seconds, 1 - dark * 0.6, moverOf(day, x, z, heading), {
+        x,
+        z,
+      });
       traffic.show(seconds, along, dark, x, z);
       venues.show(seconds, dark, x, z);
-      lanterns.show(dark, seconds, sent);
+      lanterns.show(dark, seconds, sent, { x, z });
       const goal = questAt(day);
       beacon.show(goal, x, z, seconds);
       things.show(day, goal, seconds);
@@ -210,6 +226,10 @@ export function buildTown(): Town {
       gallery.root.visible = near(x, z, "gallery");
       if (gallery.root.visible) gallery.show(day, seconds);
       underglow.show(day, x, z, seconds, dark);
+      tower.show(day, seconds);
+      tvs.show(day, seconds);
+      field.show(seconds);
+      mall.move(seconds);
       bazaar.root.visible = underground(day.x, day.z);
       dexFloor.show(seconds);
       bazaar.show(seconds);

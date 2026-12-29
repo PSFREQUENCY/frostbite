@@ -1,19 +1,17 @@
 import {
   BufferAttribute,
   Color,
-  DodecahedronGeometry,
   Group,
-  IcosahedronGeometry,
-  InstancedMesh,
   Matrix4,
   Mesh,
-  MeshStandardMaterial,
   PlaneGeometry,
   Quaternion,
   Vector3,
 } from "three";
 
+import { earthen } from "./ground/earth.ts";
 import { hash } from "./hash.ts";
+import { many, type Placed } from "./kit/kit.ts";
 import {
   az,
   cz,
@@ -38,7 +36,7 @@ const dry = new Color("#a58f5f");
 const rock = new Color("#7d7266");
 const earth = new Color("#b89a6a");
 function ground(): Mesh {
-  const geometry = new PlaneGeometry(154, 136, 77, 68);
+  const geometry = new PlaneGeometry(154, 136, 154, 136);
   geometry.rotateX(-Math.PI / 2);
   geometry.translate(437, 0, 60);
   const points = geometry.getAttribute("position");
@@ -63,14 +61,7 @@ function ground(): Mesh {
   }
   geometry.setAttribute("color", new BufferAttribute(colours, 3));
   geometry.computeVertexNormals();
-  const mesh = new Mesh(
-    geometry,
-    new MeshStandardMaterial({
-      flatShading: true,
-      roughness: 0.95,
-      vertexColors: true,
-    }),
-  );
+  const mesh = new Mesh(geometry, earthen("hill"));
   mesh.name = "mountain";
   mesh.receiveShadow = true;
   return mesh;
@@ -84,47 +75,35 @@ const up = new Vector3(0, 1, 0);
 // Scrub and boulders on the slopes, kept off the trail and the terrace.
 function scrubland(): Group {
   const root = new Group();
-  const bushes: Matrix4[] = [];
-  const stones: Matrix4[] = [];
-  for (let index = 0; index < 900 && bushes.length < 300; index += 1) {
+  const bushes: Placed[] = [];
+  const stones: [Placed[], Placed[]] = [[], []];
+  const blades: Placed[] = [];
+  for (let index = 0; index < 2_600; index += 1) {
     const x = foot + 2 + hash(index, 1, 3) * 148;
     const z = cz - az + hash(index, 2, 5) * az * 2;
     const y = hillAt(x, z);
     const inPad = x > pad.x0 - 2 && z > pad.z0 - 2 && z < pad.z1 + 2;
-    if (y < 1.4 || inPad || nearTrail(x, z, 3)) continue;
+    if (y < 1.4 || inPad || nearTrail(x, z, index % 4 === 0 ? 3 : 1.6))
+      continue;
     const size = 0.6 + hash(index, 7, 2) * 1.1;
     spin.setFromAxisAngle(up, hash(index, 4, 4) * 6.3);
-    (index % 7 === 0 ? stones : bushes).push(
+    const stand = (big: number, sunk: number): Placed => [
       matrix
         .clone()
-        .compose(
-          place.set(x, y + size * 0.3, z),
-          spin,
-          scale.set(size, size * (index % 7 === 0 ? 0.7 : 0.6), size),
-        ),
-    );
+        .compose(place.set(x, y - sunk, z), spin, scale.setScalar(big)),
+      "#ffffff",
+    ];
+    if (index % 23 === 0)
+      stones[index % 2 === 0 ? 0 : 1].push(stand(size, 0.05));
+    else if (index % 4 === 0) bushes.push(stand(size, 0.06));
+    else blades.push(stand(1.3 + size, 0.02));
   }
-  for (const [name, list, colour, shape] of [
-    ["scrub", bushes, "#6f8c4a", new IcosahedronGeometry(0.8, 0)],
-    ["boulders", stones, "#8a8072", new DodecahedronGeometry(0.7, 0)],
-  ] as const) {
-    const mesh = new InstancedMesh(
-      shape,
-      new MeshStandardMaterial({ flatShading: true, roughness: 1 }),
-      list.length,
-    );
-    mesh.name = name;
-    const tint = new Color();
-    list.forEach((each, index) => {
-      mesh.setMatrixAt(index, each);
-      mesh.setColorAt(
-        index,
-        tint.set(colour).offsetHSL(0, 0, (hash(index, 5, 9) - 0.5) * 0.14),
-      );
-    });
-    mesh.castShadow = true;
-    root.add(mesh);
-  }
+  root.add(
+    many("shrub", bushes, false, 95),
+    many("rock-a", stones[0], false, 170),
+    many("rock-b", stones[1], false, 170),
+    many("tuft", blades, false, 42),
+  );
   return root;
 }
 

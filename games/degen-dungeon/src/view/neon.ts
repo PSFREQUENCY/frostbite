@@ -199,7 +199,7 @@ export function addNeon(thing: Object3D, look: NeonLook): Neon {
   }
   const tall = look.beam ?? 0;
   const beam = new Mesh(
-    new CylinderGeometry(0.1, 0.22, tall, 12, 1, true),
+    new CylinderGeometry(0.1, 0.22, tall, 16, 1, true),
     lightOf(look.colour, false, beamMap),
   );
   beam.name = "neon-beam";

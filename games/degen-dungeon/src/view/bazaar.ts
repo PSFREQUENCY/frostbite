@@ -1,11 +1,9 @@
 import {
-  BoxGeometry,
   Color,
   Group,
-  IcosahedronGeometry,
   InstancedMesh,
+  Matrix4,
   MeshBasicMaterial,
-  MeshToonMaterial,
   SphereGeometry,
 } from "three";
 
@@ -13,7 +11,7 @@ import { bazaar, caveSites } from "../rules/caves.ts";
 import { box, hash } from "./hash.ts";
 import { caveFloor } from "./hill.ts";
 import { coats, skins, type Plan } from "./insider-plans.ts";
-import { toonSteps } from "./textures.ts";
+import { many, type Placed } from "./kit/kit.ts";
 
 // The Underground Bazaar, full: rows of stalls under striped canopies along the aisles, their tables heaped with pots, rolls of cloth,
 // fruit and glittering stones, rugs laid out in front, strings of lanterns looped across the hall, a keeper behind every stall, and
@@ -100,75 +98,30 @@ export const bazaarPlans: readonly Plan[] = (() => {
 export function buildBazaar(): Bazaar {
   const root = new Group();
   root.name = "bazaar";
-  const toon = new MeshToonMaterial({ gradientMap: toonSteps });
-  const unit = new BoxGeometry(1, 1, 1);
-  // Tables, canopies and their posts, and rugs: one instanced box each, coloured one by one.
-  const parts: (readonly [
-    number,
-    number,
-    number,
-    number,
-    number,
-    number,
-    string,
-  ])[] = [];
-  stalls.forEach(([x, z], index) => {
-    const hue = cloth[index % cloth.length] ?? "#d64545";
-    parts.push([x, deep + 0.45, z, 3.2, 0.9, 1.4, "#8a5a3a"]);
-    parts.push([x, deep + 2.7, z + 0.2, 3.8, 0.12, 2.2, hue]);
-    for (const [dx, dz] of [
-      [-1.7, -0.8],
-      [1.7, -0.8],
-      [-1.7, 1.2],
-      [1.7, 1.2],
-    ] as const)
-      parts.push([x + dx, deep + 1.35, z + dz, 0.1, 2.7, 0.1, "#5a3a2f"]);
-    if (index % 2 === 0)
-      parts.push([
-        x,
-        deep + 0.02,
-        z + 2.6,
-        2.6,
-        0.03,
-        1.6,
-        cloth[(index + 2) % cloth.length] ?? "#ffd166",
-      ]);
-  });
-  const boxes = new InstancedMesh(unit, toon, parts.length);
-  boxes.name = "bazaar-stalls";
-  parts.forEach(([x, y, z, w, h, d, colour], index) => {
-    boxes.setMatrixAt(index, box(x, y, z, w, h, d));
-    boxes.setColorAt(index, new Color(colour));
-  });
-  // The goods heaped on each table.
-  const perStall = 9;
-  const goods = new InstancedMesh(
-    new IcosahedronGeometry(0.16, 0),
-    new MeshToonMaterial({ gradientMap: toonSteps }),
-    stalls.length * perStall,
+  // Each stall is modelled (`kit/`), its cloth in its own colour, with a rug laid out before every other one.
+  const market = many(
+    "stall",
+    stalls.map(([x, z], index): Placed => [
+      new Matrix4().makeTranslation(x, deep, z),
+      cloth[index % cloth.length] ?? "#d64545",
+    ]),
+    false,
+    60,
   );
-  goods.name = "bazaar-goods";
-  stalls.forEach(([x, z], stall) => {
-    for (let k = 0; k < perStall; k += 1) {
-      const index = stall * perStall + k;
-      const size = 0.7 + hash(stall, k, 4) * 0.8;
-      goods.setMatrixAt(
-        index,
-        box(
-          x - 1.3 + (k % 5) * 0.62,
-          deep + 1.02 + Math.floor(k / 5) * 0.2,
-          z - 0.3 + Math.floor(k / 5) * 0.5,
-          size,
-          size,
-          size,
-        ),
-      );
-      goods.setColorAt(
-        index,
-        new Color(cloth[(stall + k) % cloth.length] ?? "#ffffff"),
-      );
-    }
-  });
+  market.name = "bazaar-stalls";
+  const rugs = many(
+    "rug",
+    stalls
+      .filter((_, index) => index % 2 === 0)
+      .map(([x, z], index): Placed => [
+        new Matrix4()
+          .makeScale(0.8, 1, 0.8)
+          .setPosition(x, deep + 0.01, z + 2.8),
+        cloth[(index + 2) % cloth.length] ?? "#ffd166",
+      ]),
+    false,
+    40,
+  );
   // Strings of lanterns looped across the hall, sagging between the walls.
   const [x0, x1, z0, z1] = [
     bazaar.x0 / 100,
@@ -179,7 +132,7 @@ export function buildBazaar(): Bazaar {
   const strings = 8;
   const perString = 18;
   const lanterns = new InstancedMesh(
-    new SphereGeometry(0.16, 8, 6),
+    new SphereGeometry(0.16, 20, 14),
     new MeshBasicMaterial({ color: "#ffffff" }),
     strings * perString,
   );
@@ -206,7 +159,7 @@ export function buildBazaar(): Bazaar {
         ),
       );
     }
-  root.add(boxes, goods, lanterns);
+  root.add(market, rugs, lanterns);
   return {
     root,
     show(seconds) {

@@ -1,14 +1,15 @@
 import {
-  BoxGeometry,
   CircleGeometry,
   ConeGeometry,
   CylinderGeometry,
   Group,
-  InstancedMesh,
   Mesh,
   MeshBasicMaterial,
-  MeshToonMaterial,
+  MeshStandardMaterial,
   SphereGeometry,
+  Matrix4,
+  Vector3,
+  AdditiveBlending,
   type Object3D,
 } from "three";
 
@@ -19,9 +20,12 @@ import {
   shotWindow,
   shuttleBooth,
 } from "../rules/constants.ts";
-import { painted } from "./boards.ts";
-import { box, hash } from "./hash.ts";
-import { toonSteps } from "./textures.ts";
+import { painted } from "./signs/neon-board.ts";
+import { earthSkin } from "./earth.ts";
+import { earthen } from "./ground/earth.ts";
+import { hash } from "./hash.ts";
+import { many, one, type Placed } from "./kit/kit.ts";
+import { matte, softBox } from "./kit/matte.ts";
 
 // The colony on the moon, far east of the island where the shuttle sets down: grey ground pocked with craters, glass domes with green
 // inside and lights round their rims, solar panels, a rover, the shuttle on its pad, the colony's own flag, and Earth hanging in a black
@@ -42,176 +46,132 @@ const [x0, x1, z0, z1] = [
   moon.z0 / 100,
   moon.z1 / 100,
 ];
-const toon = (colour: string): MeshToonMaterial =>
-  new MeshToonMaterial({ color: colour, gradientMap: toonSteps });
+const toon = (colour: string): MeshStandardMaterial => matte({ color: colour });
 
 export function buildMoon(): Moon {
   const root = new Group();
   root.name = "moon";
-  const ground = new Mesh(new CircleGeometry(160, 48), toon("#b9bcc6"));
+  root.visible = false;
+  const dust = earthen("dust");
+  const ground = new Mesh(new CircleGeometry(160, 64), dust);
   ground.rotation.x = -Math.PI / 2;
   ground.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2);
-  const craters = new InstancedMesh(
-    new SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2),
-    toon("#8f939e"),
-    60,
+  const scattered = (
+    index: number,
+    salt: number,
+    wide: number,
+    high: number,
+    clear = 0,
+  ): Matrix4 | null => {
+    const x = x0 - 30 + hash(index, salt, 4) * 180;
+    const z = z0 - 30 + hash(index, salt + 1, 4) * 180;
+    // Clear of the pad, where everyone comes in.
+    if (Math.hypot(x - moonPad.x / 100, z - moonPad.z / 100) < clear)
+      return null;
+    return new Matrix4()
+      .makeRotationY(index)
+      .scale(new Vector3(wide, high, wide))
+      .setPosition(x, 0, z);
+  };
+  const spread = (list: readonly (Matrix4 | null)[], paint: string): Placed[] =>
+    list.flatMap((at) => (at === null ? [] : [[at, paint] as const]));
+  const craters = many(
+    "crater",
+    spread(
+      Array.from({ length: 60 }, (_, k) => {
+        const size = 1.5 + hash(k, 1, 4) * 6;
+        return scattered(k, 2, size, 1 + size * 0.45, 10 + size);
+      }),
+      "#ffffff",
+    ),
+    false,
+    400,
   );
   craters.name = "craters";
-  for (let index = 0; index < 60; index += 1) {
-    const size = 1.5 + hash(index, 1, 4) * 6;
-    craters.setMatrixAt(
-      index,
-      box(
-        x0 - 30 + hash(index, 2, 4) * 180,
-        -size * 0.25,
-        z0 - 30 + hash(index, 3, 4) * 180,
-        size * 2,
-        size * 0.35,
-        size * 2,
-      ),
-    );
-  }
-  root.add(ground, craters);
-  const glass = new MeshBasicMaterial({
-    color: "#bfe9ff",
-    depthWrite: false,
-    opacity: 0.3,
-    transparent: true,
-  });
+  const stones = many(
+    "rock-b",
+    spread(
+      Array.from({ length: 90 }, (_, k) => {
+        const size = 0.2 + hash(k, 9, 4) ** 3 * 2.2;
+        return scattered(k, 12, size, size, 8);
+      }),
+      "#ffffff",
+    ),
+    false,
+    260,
+  );
+  root.add(ground, craters, stones);
   for (const [dx, dz, r] of [
     [-30, -45, 14],
     [-6, -50, 10],
     [-36, -20, 9],
   ] as const) {
-    const dome = new Mesh(
-      new SphereGeometry(r, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2),
-      glass,
-    );
+    const dome = one("moondome", "#ffffff", true);
+    dome.scale.setScalar(r);
     dome.position.set(moonPad.x / 100 + dx, 0, moonPad.z / 100 + dz);
-    const garden = new Mesh(
-      new CylinderGeometry(r * 0.8, r * 0.8, 0.6, 20),
-      toon("#3fae6b"),
-    );
-    garden.position.set(dome.position.x, 0.3, dome.position.z);
-    const rim = new Mesh(
-      new CylinderGeometry(r + 0.2, r + 0.2, 0.5, 24, 1, true),
-      new MeshBasicMaterial({ color: "#5beac6" }),
-    );
-    rim.position.set(dome.position.x, 0.25, dome.position.z);
-    root.add(dome, garden, rim);
+    root.add(dome);
   }
-  const panels = new InstancedMesh(
-    new BoxGeometry(1, 1, 1),
-    toon("#2c4f7a"),
-    12,
+  const panels = many(
+    "solarpanel",
+    Array.from({ length: 12 }, (_, k): Placed => [
+      new Matrix4().makeTranslation(
+        x0 + 8 + (k % 6) * 5,
+        0,
+        z0 + 70 + Math.floor(k / 6) * 7,
+      ),
+      "#ffffff",
+    ]),
+    false,
+    300,
   );
   panels.name = "solar-panels";
-  for (let index = 0; index < 12; index += 1)
-    panels.setMatrixAt(
-      index,
-      box(
-        x0 + 8 + (index % 6) * 5,
-        1.4,
-        z0 + 70 + Math.floor(index / 6) * 7,
-        4,
-        0.12,
-        2.6,
-      ),
-    );
-  // The shuttle on its pad: a body, a nose, fins, and the pad's ring of lights.
-  const shuttle = new Group();
+  const shuttle = one("shuttle");
   shuttle.name = "shuttle";
-  const hull = new Mesh(new CylinderGeometry(1.6, 1.8, 9, 16), toon("#f4f8ff"));
-  hull.position.y = 5;
-  const nose = new Mesh(new ConeGeometry(1.6, 3, 16), toon("#e63946"));
-  nose.position.y = 11;
-  shuttle.add(hull, nose);
-  for (let fin = 0; fin < 3; fin += 1) {
-    const plate = new Mesh(new BoxGeometry(0.2, 3, 2.2), toon("#e63946"));
-    plate.position.set(
-      Math.cos((fin * Math.PI * 2) / 3) * 1.8,
-      1.6,
-      Math.sin((fin * Math.PI * 2) / 3) * 1.8,
-    );
-    plate.rotation.y = -(fin * Math.PI * 2) / 3;
-    shuttle.add(plate);
-  }
-  const pad = new Mesh(new CylinderGeometry(6, 6, 0.3, 32), toon("#5d6470"));
-  pad.position.y = 0.15;
-  shuttle.add(pad);
   shuttle.position.set(moonPad.x / 100 + 7, 0, moonPad.z / 100);
-  const rover = new Group();
+  const rover = one("rover");
   rover.name = "rover";
-  const deck = new Mesh(new BoxGeometry(2.2, 0.6, 3.2), toon("#e0b341"));
-  deck.position.y = 0.9;
-  rover.add(deck);
-  for (const [wx, wz] of [
-    [-1.2, -1.2],
-    [1.2, -1.2],
-    [-1.2, 1.2],
-    [1.2, 1.2],
-  ] as const) {
-    const wheel = new Mesh(
-      new CylinderGeometry(0.5, 0.5, 0.4, 12),
-      toon("#11131c"),
-    );
-    wheel.rotation.z = Math.PI / 2;
-    wheel.position.set(wx, 0.5, wz);
-    rover.add(wheel);
-  }
   const flag = new Mesh(
-    new BoxGeometry(3, 1.8, 0.05),
-    painted("DUN COLONY", "#ffd166"),
+    softBox(3, 1.8, 0.05),
+    painted("DUN COLONY", "#ffd166", 1.67),
   );
   flag.position.set(moonPad.x / 100 - 12, 4, moonPad.z / 100 - 4);
   const pole = new Mesh(
-    new CylinderGeometry(0.06, 0.06, 5, 6),
+    new CylinderGeometry(0.06, 0.06, 5, 16),
     toon("#c0c6d0"),
   );
   pole.position.set(flag.position.x - 1.5, 2.5, flag.position.z);
-  const earth = new Mesh(
-    new SphereGeometry(18, 24, 16),
-    new MeshBasicMaterial({ color: "#3f8fd8", fog: false }),
-  );
+  const earth = new Mesh(new SphereGeometry(18, 64, 48), earthSkin());
   earth.name = "earth";
   root.add(panels, shuttle, rover, flag, pole, earth);
   // The moonshot launchpad beside it: a round kiosk, and a little rocket that goes up at every launch.
-  const kiosk = new Mesh(
-    new CylinderGeometry(1.4, 1.6, 2.6, 24),
-    toon("#2a2350"),
-  );
-  kiosk.position.set(launchpad.x / 100 + 1.6, 1.3, launchpad.z / 100 - 1.4);
-  const rocket = new Group();
+  const kiosk = one("ticketbooth", "#ffffff", true);
+  kiosk.position.set(launchpad.x / 100 + 1.6, 0, launchpad.z / 100 - 1.9);
+  const rocket = one("minirocket");
   rocket.name = "launch-rocket";
-  const body = new Mesh(
-    new CylinderGeometry(0.35, 0.45, 2.2, 16),
-    toon("#f4f8ff"),
-  );
-  const tip = new Mesh(new ConeGeometry(0.35, 0.8, 16), toon("#ff3df2"));
-  tip.position.y = 1.5;
   const flame = new Mesh(
-    new ConeGeometry(0.3, 1.2, 12),
-    new MeshBasicMaterial({ color: "#ffb35a" }),
+    new ConeGeometry(0.24, 1.5, 20, 6, true),
+    new MeshBasicMaterial({
+      blending: AdditiveBlending,
+      color: "#ffb35a",
+      depthWrite: false,
+      transparent: true,
+    }),
   );
   flame.rotation.x = Math.PI;
-  flame.position.y = -1.6;
-  rocket.add(body, tip, flame);
+  flame.position.y = -2.1;
+  rocket.add(flame);
   root.add(kiosk, rocket);
   // Back on the island: the booth and its sign under Moon Tower.
-  const booth = new Mesh(new BoxGeometry(2.4, 2.6, 1.6), toon("#2a2350"));
-  booth.position.set(
-    shuttleBooth.x / 100 - 1.6,
-    1.3,
-    shuttleBooth.z / 100 - 1.4,
-  );
+  const booth = one("ticketbooth", "#ffffff", true);
+  booth.position.set(shuttleBooth.x / 100 - 1.6, 0, shuttleBooth.z / 100 - 1.9);
   const sign = new Mesh(
-    new BoxGeometry(6, 2, 0.2),
-    painted("SHUTTLE TO THE COLONY", "#5beac6"),
+    softBox(3.6, 1.2, 0.12),
+    painted("SHUTTLE TO THE COLONY", "#5beac6", 3),
   );
   sign.position.set(
     shuttleBooth.x / 100 - 1.6,
-    4.2,
-    shuttleBooth.z / 100 - 1.4,
+    3.9,
+    shuttleBooth.z / 100 - 1.9,
   );
   root.add(booth, sign);
   const helmet = new Mesh(
@@ -236,11 +196,13 @@ export function buildMoon(): Moon {
     on: (x, z) => x >= x0 - 40 && x <= x1 + 40 && z >= z0 - 40 && z <= z1 + 40,
     root,
     show(x, z, seconds, tick = 0) {
+      // (Far off the island, and the caves further still: seen only from itself.)
+      root.visible = x > 900 && x < 1_190;
       const since = (tick % shotWindow) / 30;
       rocket.position.set(
         launchpad.x / 100 + 1.6,
-        3 + (since < 6 ? since * since * 4 : -40),
-        launchpad.z / 100 - 1.4,
+        5 + (since < 6 ? since * since * 4 : -40),
+        launchpad.z / 100 - 1.9,
       );
       rocket.visible = since < 6;
       rover.position.set(

@@ -131,3 +131,6 @@ export const tankPace = 4;
 export const powerCooldown = 600;
 // How much a charge quickens the pace, cm a tick (`powers.ts`).
 export const boostPace = 12;
+// Aboard a saucer (`saucer-deck.ts`): the floor its deck counts as, and how far its round deck reaches from the middle, in cm.
+export const aboardFloor = 30;
+export const deckRadius = 1_300;

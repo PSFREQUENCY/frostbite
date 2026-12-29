@@ -1,4 +1,5 @@
 import { catchRadius } from "./constants.ts";
+import { pearlAt } from "./ador-stores.ts";
 import type { Spot } from "./spot.ts";
 import type { DayState, Draft, Point } from "./types.ts";
 import { inVenue } from "./venues.ts";
@@ -28,8 +29,7 @@ export const errandSites: readonly Spot[] = [
     label: "Pearl",
     node: "pearl",
     on: 1 << 1,
-    x: 21_900,
-    z: 15_300,
+    ...pearlAt,
   },
   {
     errand: "rosa",

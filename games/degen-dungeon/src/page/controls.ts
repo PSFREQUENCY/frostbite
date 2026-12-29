@@ -1,6 +1,8 @@
 import { attachKeys, standardKeys } from "@frostbite/game-sdk/controls";
 import { attachZones, type Where } from "@frostbite/game-sdk/touch-zones";
 
+import { everyFrame } from "./elements.ts";
+import { createPad } from "./pad.ts";
 import { attachRingTouch } from "./ring-touch.ts";
 import { attachStick } from "./stick.ts";
 
@@ -134,6 +136,16 @@ export function attachControls(
     )
       hands[action]();
   });
+  // A controller in hand: its presses come in as the keys', and it reaches the buttons of a card or the badge book (`pad.ts`).
+  const pad = createPad(
+    document,
+    () => [...(navigator.getGamepads?.() ?? [])],
+    () =>
+      document.querySelector<HTMLElement>(
+        ".deal:not(.dealt), .badge-book:not([hidden])",
+      ),
+  );
+  everyFrame(() => pad.poll());
   // The ring's touch and the stick listen first, so a finger either takes never reaches the zones.
   const stopRing = attachRingTouch(screen, {
     start: hands.tapStart,

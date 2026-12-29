@@ -1,14 +1,22 @@
 import { underground } from "./caves.ts";
 import { clinging, onTheRoof } from "./climb.ts";
 import {
+  aboardFloor,
   boostPace,
   fizzTenths,
   fogLine,
   gaitTenths,
   tankPace,
 } from "./constants.ts";
+import { hoverStand } from "./deal.ts";
 import { flightPace, flying, skyOf } from "./flight.ts";
+import { adorGallery, adorGround, gallery } from "./ador.ts";
+import { onFloor } from "./haus.ts";
+import { onFlat } from "./flats.ts";
+import { onDeck } from "./saucer-deck.ts";
+import { onFurniture } from "./furniture.ts";
 import { heroes } from "./heroes.ts";
+import { swims, swimming, swimTenths } from "./swim.ts";
 import { strideTenths } from "./statues.ts";
 import {
   flies,
@@ -20,6 +28,7 @@ import {
 import {
   dockWater,
   helipad,
+  hoverable,
   inSky,
   inTunnel,
   onBeach,
@@ -59,6 +68,7 @@ const ridePace: Readonly<Record<Ride, number>> = {
   car: 32,
   foot: 10,
   heli: 36,
+  hover: 40,
   moto: 30,
   saucer: 54,
   scooter: 22,
@@ -74,45 +84,70 @@ export const paceOf = (
     | "boostUntil"
     | "done"
     | "fizz"
+    | "floor"
     | "flyUntil"
     | "form"
     | "gait"
     | "hero"
+    | "level"
     | "ride"
     | "tick"
+    | "x"
+    | "z"
   >,
 ): number =>
   flying(state)
     ? flightPace(state)
-    : state.ride === "foot"
+    : swimming(state)
       ? Math.max(
           1,
           Math.floor(
-            ((ridePace.foot + (heroes[state.hero]?.speed ?? 1)) *
-              ((gaitTenths[state.gait] ?? 10) +
-                (state.form >= 0 ? strideTenths : 0) +
-                (state.fizz > 0 ? fizzTenths : 0))) /
+            ((ridePace.foot + (heroes[state.hero]?.speed ?? 1)) * swimTenths) /
               10,
           ),
-        ) + (state.tick < state.boostUntil ? boostPace : 0)
-      : ridePace[state.ride] +
-        (state.ride === "car" && state.done.includes("tune") ? 8 : 0) +
-        (motors.some((ride) => ride === state.ride) &&
-        state.done.includes("tank")
-          ? tankPace
-          : 0);
+        )
+      : state.ride === "foot"
+        ? Math.max(
+            1,
+            Math.floor(
+              ((ridePace.foot + (heroes[state.hero]?.speed ?? 1)) *
+                ((gaitTenths[state.gait] ?? 10) +
+                  (state.form >= 0 ? strideTenths : 0) +
+                  (state.fizz > 0 ? fizzTenths : 0))) /
+                10,
+            ),
+          ) + (state.tick < state.boostUntil ? boostPace : 0)
+        : ridePace[state.ride] +
+          (state.ride === "car" && state.done.includes("tune") ? 8 : 0) +
+          (motors.some((ride) => ride === state.ride) &&
+          state.done.includes("tank")
+            ? tankPace
+            : 0);
 // Where a body may be: the moon's ground once the shuttle sets down, a boat on the water, a helicopter in the sky, wheels on the streets,
 // and feet on the island and in the shops (and in the oldest tunnel and on SHA Beach once the Genesis Room is open).
 function free(day: Draft): (x: number, z: number) => boolean {
+  if (day.flat !== null) return onFlat(day.flat);
+  if (day.floor === aboardFloor) return onDeck;
+  if (day.floor > 0)
+    return (x, z) =>
+      onFloor(day.floor, x, z) || (day.floor === gallery && adorGallery(x, z));
   if (onMoon(day.x, day.z)) return onMoon;
   if (underground(day.x, day.z)) return underground;
   if (flying(day)) return skyOf(day);
   if (onTheRoof(day)) return onRoof;
   if (day.ride === "boat") return onWater;
+  if (day.ride === "hover") return hoverable;
   if (flies(day.ride)) return inSky;
   if (day.ride !== "foot") return onStreet;
-  if (day.gate === 0) return onLand;
-  return (x, z) => onLand(x, z) || inTunnel(x, z) || onBeach(x, z);
+  // Inside ADOR, clear of its walls, counters and escalators' sides (`ador.ts`).
+  // Round what stands on a floor and never through it (`furniture.ts`), unless a story put them in the middle of it; and off the edge
+  // into the sea (`swim.ts`).
+  const stuck = onFurniture(day.x, day.z);
+  const ground = (x: number, z: number): boolean =>
+    (onLand(x, z) && adorGround(x, z) && (stuck || !onFurniture(x, z))) ||
+    swims(x, z);
+  if (day.gate === 0) return ground;
+  return (x, z) => ground(x, z) || inTunnel(x, z) || onBeach(x, z);
 }
 
 // One tick of travel on the heading held. Each axis moves on its own, so a body slides along a wall instead of sticking to it. Nobody
@@ -120,7 +155,13 @@ function free(day: Draft): (x: number, z: number) => boolean {
 // toward SHA Beach is back where it set out from.
 export function moved(day: Draft): void {
   const unit = units[day.dir];
-  if (unit === undefined || day.talk !== null || day.line !== null) return;
+  if (
+    unit === undefined ||
+    day.talk !== null ||
+    day.line !== null ||
+    day.elevator !== null
+  )
+    return;
   if (flies(day.ride) ? day.level === 0 : clinging(day)) return;
   const pace = paceOf(day);
   const open = free(day);
@@ -134,7 +175,9 @@ export function moved(day: Draft): void {
       ? helipad
       : day.ride === "saucer"
         ? saucerPad
-        : dockWater;
+        : day.ride === "hover"
+          ? hoverStand
+          : dockWater;
   day.x = back.x;
   day.z = back.z;
   day.level = 0;

@@ -85,6 +85,10 @@ describe("Degen Dungeon 1, bundled and run against a simulated platform", () => 
     expect(byId(window, "talk")?.hasAttribute("hidden")).toBe(false);
     byId(window, "act")?.dispatchEvent(new window.MouseEvent("click"));
     await settle(100);
+    // Lights out plays first; a tap passes over it.
+    expect(byId(window, "clip-title")?.textContent).toBe("LIGHTS OUT");
+    byId(window, "clip")?.dispatchEvent(new window.MouseEvent("click"));
+    await settle(100);
     const start = byId(window, "start");
     expect(start?.textContent).toBe("Another day");
     expect(start?.hasAttribute("hidden")).toBe(false);
@@ -98,9 +102,10 @@ describe("Degen Dungeon 1, bundled and run against a simulated platform", () => 
       config: { day: 1, hero: 7 },
       seed: 424_242,
     });
+    // A night at home moves the story on to day two.
     expect(stored.progress).toMatchObject({
       best: 0,
-      day: 1,
+      day: 2,
       hero: 7,
       seen: true,
       slip: false,

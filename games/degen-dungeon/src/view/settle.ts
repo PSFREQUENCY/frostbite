@@ -6,6 +6,7 @@ import {
   type Material,
   type Object3D,
 } from "three";
+import { placedBox } from "./kit/matte.ts";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 // Scenery that never moves, made cheap to draw: under a group, the plain meshes that share a material become one mesh (one draw call
@@ -37,9 +38,10 @@ export function settle(
   for (const [material, parts] of shared) {
     if (parts.length < 2) continue;
     const pieces: BufferGeometry[] = parts.map((part) =>
-      part.geometry
-        .clone()
-        .applyMatrix4(new Matrix4().multiplyMatrices(back, part.matrixWorld)),
+      placedBox(
+        part.geometry,
+        new Matrix4().multiplyMatrices(back, part.matrixWorld),
+      ),
     );
     const whole = mergeGeometries(pieces);
     if (whole === null) continue;

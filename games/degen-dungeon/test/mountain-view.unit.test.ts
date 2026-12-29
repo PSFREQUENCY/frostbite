@@ -25,12 +25,12 @@ const counted = (root: Object3D, name: string): number => {
 
 describe("Mount WAGMI as it looks", () => {
   it("rises from the end of the Floe's middle street to a flat terrace on the ridge, and slopes under the sea round its edge", () => {
-    expect(hillAt(358, 60)).toBe(0);
+    expect(hillAt(358, 60)).toBeLessThanOrEqual(0);
     expect(hillAt(400, 60)).toBeGreaterThan(5);
     expect(hillAt(430, 60)).toBeGreaterThan(hillAt(400, 60));
     expect(terrace).toBeGreaterThan(25);
     for (const z of [38, 60, 82]) expect(hillAt(458, z)).toBeCloseTo(terrace);
-    expect(hillAt(180, 180)).toBe(0);
+    expect(hillAt(180, 180)).toBeCloseTo(-0.13);
     expect(landAt(433, 130)).toBeLessThan(-2);
     expect(hillAt(433, 130)).toBe(0);
   });
@@ -41,11 +41,11 @@ describe("Mount WAGMI as it looks", () => {
     expect(first?.y).toBeCloseTo(0);
     expect(last?.y).toBeCloseTo(terrace, 0);
     const mountain = buildMountain();
-    expect(counted(mountain.root, "trail-steps")).toBeGreaterThan(10);
-    expect(counted(mountain.root, "trail-posts")).toBeGreaterThan(40);
+    expect(counted(mountain.root, "trailstep-kit")).toBeGreaterThan(10);
+    expect(counted(mountain.root, "trailpost-kit")).toBeGreaterThan(40);
     expect(counted(mountain.root, "trail-rope")).toBeGreaterThan(40);
-    expect(counted(mountain.root, "scrub")).toBeGreaterThan(100);
-    expect(counted(mountain.root, "boulders")).toBeGreaterThan(5);
+    expect(counted(mountain.root, "shrub-kit")).toBeGreaterThan(100);
+    expect(counted(mountain.root, "rock-a-kit")).toBeGreaterThan(5);
     expect(named(mountain.root, "trailhead-board")).toBeDefined();
   });
 

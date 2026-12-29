@@ -1,7 +1,7 @@
 /* Badges (`src/page/badges.ts`): the tray in the picture's top corner, and the reveal when one is earned. Sizes follow the picture's
    width (cqi), so the medallion is as big on a phone's picture as on a desktop's. */
 .stage {
-  container-type: inline-size;
+  container-type: size;
 }
 .badges {
   grid-area: 1 / 1;
@@ -16,9 +16,14 @@
   border-radius: 999px;
   background: rgb(18 8 43 / 0.82);
   color: #ffe9a8;
+  font: inherit;
   font-size: 0.875rem;
-  pointer-events: none;
+  cursor: pointer;
   transition: opacity 0.4s ease;
+}
+.badges:focus-visible {
+  outline: 0.2rem solid #38e8ff;
+  outline-offset: 0.15rem;
 }
 /* On a touch screen the top right corner holds the icons, and on its side the thumb's buttons fill the right edge under them. Upright,
    the tray sits under the icons, beside the goal; on its side, left of the icons under the readouts, with the goal kept clear of it.

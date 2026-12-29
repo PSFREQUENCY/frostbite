@@ -2,6 +2,7 @@ import { spotNamed } from "../src/rules/places.ts";
 import { describe, expect, it } from "vitest";
 
 import { faucetDun } from "../src/rules/constants.ts";
+import { talkOf } from "../src/page/words.ts";
 import { createBot } from "./support/bot.ts";
 import { refusal } from "./support/replay.ts";
 
@@ -22,7 +23,8 @@ describe("spots", () => {
     expect(refusal(bot.state(), "act", now(bot))).toBe(
       "that is used up for today",
     );
-    bot.go(15_000, 18_000);
+    const floor = spotNamed("drop-exchange");
+    bot.go(floor?.x ?? 0, floor?.z ?? 0);
     expect(refusal(bot.here(), "act", now(bot))).toBe(
       "nothing to deliver here",
     );
@@ -32,11 +34,13 @@ describe("spots", () => {
     const bot = createBot(1, 0, 1);
     bot.use("gig-neon");
     expect(bot.state().parcel).toBe("drop-exchange");
-    bot.go(19_500, 18_000);
+    const desk = spotNamed("gig-exchange");
+    bot.go(desk?.x ?? 0, desk?.z ?? 0);
     expect(refusal(bot.here(), "act", now(bot))).toBe(
       "deliver the parcel you carry first",
     );
-    bot.go(20_500, 30_000);
+    const shaft = spotNamed("drop-shaft");
+    bot.go(shaft?.x ?? 0, shaft?.z ?? 0);
     expect(refusal(bot.here(), "act", now(bot))).toBe(
       "nothing to deliver here",
     );
@@ -92,7 +96,7 @@ describe("spots", () => {
       3_000 - 150,
     ]);
     const broke = createBot(1, 7, 1);
-    broke.use("loot-vault");
+    broke.use("loot-stall");
     broke.go(22_500, 18_000);
     expect(refusal(broke.here(), "act", now(broke))).toBe("not enough DUN");
     const tooled = createBot(1, 8, 1);
@@ -146,22 +150,24 @@ describe("offers", () => {
     expect([passed.state().spotted, passed.state().pocket]).toEqual([0, 3_000]);
   });
 
-  it("recruit a crew of three at most, never the lead, and not the one who said no again today", () => {
+  it("recruits a crew of three at most, never the lead; a no can be asked again, and a full crew sends its first mate home", () => {
     const bot = createBot(1, 0, 1);
     bot.go(3_500, 18_000);
     expect(refusal(bot.here(), "act", now(bot))).toBe("that is you");
     bot.use("recruit-7");
     bot.pick(false);
     expect(bot.state().crew).toEqual([]);
+    bot.act();
+    bot.pick(true);
+    bot.use("recruit-2");
+    bot.pick(true);
+    expect(bot.state().crew).toEqual([7, 2]);
+    bot.use("recruit-4");
+    expect(talkOf(bot.state())?.say).toContain("Rally would head home");
+    bot.pick(true);
+    expect(bot.state().crew).toEqual([2, 4]);
     expect(refusal(bot.state(), "act", now(bot))).toBe(
       "that is used up for today",
     );
-    bot.use("recruit-2");
-    bot.pick(true);
-    bot.use("recruit-4");
-    bot.pick(true);
-    expect(bot.state().crew).toEqual([2, 4]);
-    bot.go(3_500, 6_000);
-    expect(refusal(bot.here(), "act", now(bot))).toBe("the crew is full");
   });
 });

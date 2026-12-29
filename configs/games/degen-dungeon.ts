@@ -22,15 +22,16 @@ const once = (
 
 // Degen Dungeon 1: one open island city, Nakasato, where a broke newbie wakes up to a mess and climbs over seven story days (three quests a
 // day at most, and six side quests beside them) by honest gigs, a crew, the market and staying ahead of the tuxes, to Moon Night, SHA Beach
-// and the Time Machine. A run is one day of one hero. Walk-in shops, parked rides, the saucers, the weather, Miss Mirinda's Degen Dash (a
-// nine-stage race round the city, from the second day), the corner stores and gas stations, the freeze ray, Mount WAGMI and its sign, the
-// lantern night and the moon colony fill the city between the story's quests. The milestones are the story's (its quests, the Dash won and
-// Moon Night's lantern), ten top skills and the hidden ones. The title, the words and every milestone are a draft for the owner; a
-// milestone's id is one the game's rules decide (`games/degen-dungeon/src/rules/milestones.ts`).
+// and the Time Machine. A run is one day of one hero. Walk-in shops, ADOR's fifteen stores, the airport, parked rides, the saucers and
+// their walk-in decks, the weather, Miss Mirinda's Degen Dash (a nine-stage race round the city, from the second day), the corner stores
+// and gas stations, the freeze ray, Mount WAGMI and its sign, the lantern night, the moon colony, the Fancy Lot's hover car with the
+// Diamond Hands' daily jobs, and Haus De Savage's tower fill the city between the story's quests. The milestones are the story's (its
+// quests, the Dash won and Moon Night's lantern), ten top skills and the hidden ones. The title, the words and every milestone are a draft
+// for the owner; a milestone's id is one the game's rules decide (`games/degen-dungeon/src/rules/milestones.ts`).
 export const degenDungeonGame = defineGame({
   capabilities: ["milestone:claim", "run:submit"],
   description:
-    "Wake up broke in Nakasato, an island city, and climb from Newbie to Whale in seven days, with up to three story quests and six side quests every day: the FREE FROST riot morning, a first day of honest hustle, the mania, the winter and its Great Airdrop, Launch Day, Moon Night and the morning after. Pick one of ten heroes, each with their own story and a power that grows with their skills: the dragon flies, low at first, then high over the rooftops, even off a roof. Wake in your own loft, run your shop from its laptop, pay the landlord by nightfall or find your things on the kerb, and save up for the top floor's view. Hear Frost's speech on the steps of the Global DEX, a guarded trading floor; give a lost wallet back in ADOR, a two-floor mall; chase down a purse snatcher; hustle honest gigs; ride the Green Line's elevated train; skate the park; trade the coin of the day; crew up, and spot the scams before they drain you. Every place is someone to talk to or something to use, every hall is busy, and neon meters show every goal's progress. Run, crawl and climb roofs, take any parked ride, and knock things off a store's shelves. Eat: Crypto Shacks with a drive-through, a food court, and Diamond Hands, whose gang has an NFT for big earners. In the mania, flying saucers beam the city up: make peace with glow sticks and pizza, and thirteen beam-ups leave you a saucer to fly. Master a skill for a free ticket, or buy one, and Miss Mirinda lights the Degen Dash's route: nine stages against the clock for 50,000 DUN. On day two, get the headliner her spirit625 so the show goes on, then dance at The Long Game. Send a lantern up; on the last morning your crew's three words open the Genesis Room and the tunnel to SHA Beach. Crystal caves lead down to the Underground Bazaar's back door, and the Light Re-emitter beams you anywhere. Nine masked statues wake once the story is won. Climb Mount WAGMI's sign. DUN is in-game credit only. Every milestone is checked by replaying your day.",
+    "Wake up broke in Nakasato, an island city, and climb from Newbie to Whale in seven days (a strip shows how many are left), with up to three story quests and six side quests a day: the FREE FROST riot morning, honest hustle, the mania, the winter's Great Airdrop, Launch Day, Moon Night and the morning after. Pick one of ten heroes, each with a story and a power that grows with their skills. Wake in your own loft, run your shop and pay the landlord by nightfall. Earn the Fancy Lot's hover car with the Diamond Hands' daily jobs and save for the sky penthouse in Haus De Savage. Hear Frost's speech on the Global DEX's steps; return a lost wallet in ADOR, a mall of fifteen walk-in stores; chase a purse snatcher; ride the Green Line; fly from the airport; trade the coin of the day and spot the scams. The city is a skyline of twisting glass towers and sky bridges, and its people are real people who look you in the eye, wave and talk in the island's own babble; everything to pick up glows at the kerb where it belongs. Run, climb roofs, take any parked ride; play with keys, touch or a controller, to nine tunes. In the mania, giant saucers beam the city up: walk their decks, meet the visitors, shop at the star stall, make peace with glow sticks and pizza, and thirteen beam-ups leave you a saucer to fly. Master a skill and Miss Mirinda lights the Degen Dash. Get the headliner her spirit625 and dance at The Long Game; send a lantern up; on the last morning your crew's words open the tunnel to SHA Beach. Every badge you earn, first time or again, comes up as a share card with a number of its own. DUN is in-game credit only. Every milestone is checked by replaying your day.",
   id: "degen-dungeon",
   launch: { mode: "embedded" },
   milestones: [
@@ -291,7 +292,7 @@ export const degenDungeonGame = defineGame({
     replay: {
       id: "degen-dungeon",
       sha256:
-        "f8d54734d9e8c17511f115abd7311b86373b97a25a313f40611721f1c1514be2",
+        "e9b5735099e187b29b5f107d65a0569f355cc8e8102419efac3e0010dedf4a76",
       version: 1,
     },
   },

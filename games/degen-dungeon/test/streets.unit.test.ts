@@ -1,4 +1,4 @@
-import { Matrix4, PerspectiveCamera, type Scene } from "three";
+import { InstancedMesh, Matrix4, PerspectiveCamera, type Scene } from "three";
 import { describe, expect, it, vi } from "vitest";
 
 import { questAt } from "../src/quest.ts";
@@ -12,6 +12,7 @@ import { lanternShot, timeOf, buildTown } from "../src/view/town.ts";
 import { busy } from "../src/view/traffic.ts";
 import { createWorldView } from "../src/view/world-view.ts";
 import { started } from "./support/replay.ts";
+import { slow } from "./support/slow.ts";
 
 const car = spots.find((spot) => spot.kind === "parked" && spot.ride === "car");
 
@@ -69,17 +70,23 @@ describe("where to go next", () => {
 });
 
 describe("the street", () => {
-  it("takes a car from its kerb, throws glass, and leaves it where the hero steps off", () => {
+  it("takes a car from its kerb, keeps its door to the pavement, and leaves it where the hero steps off", () => {
     if (car === undefined) throw new Error("no parked car");
     const parked = buildParked();
     const day = started(1, 7, 3);
-    const mesh = parked.root.getObjectByName("parked-car");
-    const glass = parked.root.getObjectByName("glass-burst");
-    parked.show(day, 10, 10, 0, 0);
+    parked.show(day, 10, 10, 0);
+    // Its driver's door opens for the hero coming up to it, and for nobody across the street.
+    const kerb = parked.standsAt(car.id);
+    if (kerb === undefined) throw new Error("not parked");
+    const door = [
+      kerb.x + Math.cos(kerb.turn) * 1.45,
+      kerb.z - Math.sin(kerb.turn) * 1.45,
+    ] as const;
+    expect(parked.beside(day, ...door)?.id).toBe(car.id);
+    expect(parked.beside(day, door[0] + 9, door[1] + 9)?.id).not.toBe(car.id);
     const taken = { ...day, done: [car.id], ride: "car" as const, tick: 30 };
-    parked.show(taken, 10, 10, 0, 1);
-    parked.show(taken, 10, 10, 0, 1.3);
-    expect(glass?.visible).toBe(true);
+    parked.show(taken, 10, 10, 0);
+    expect(parked.beside(taken, ...door)?.id).not.toBe(car.id);
     const stepped = {
       ...taken,
       left: [{ id: car.id, ride: "car" as const, x: 2_000, z: 2_000 }],
@@ -87,42 +94,52 @@ describe("the street", () => {
       x: 2_000,
       z: 2_000,
     };
-    parked.show(stepped, 20, 20, 0, 3);
-    expect(glass?.visible).toBe(false);
+    parked.show(stepped, 20, 20, 0);
     expect(parked.leftAt(car.id)?.z).toBeCloseTo(21.35);
     expect(parked.leftAt("nobody")).toBeUndefined();
-    parked.show(stepped, 25, 25, 1, 3.1, car.id);
-    parked.show({ ...stepped, left: [] }, 25, 25, 1, 3.2);
+    parked.show(stepped, 25, 25, 1, car.id);
+    parked.show({ ...stepped, left: [] }, 25, 25, 1);
     expect(parked.leftAt(car.id)).toBeUndefined();
-    parked.show(stepped, 20, 20, 0, 3.3);
+    parked.show(stepped, 20, 20, 0);
+    // Some car stands just where it was left.
     const matrix = new Matrix4();
-    if (mesh === undefined || !("getMatrixAt" in mesh) || !("count" in mesh))
-      throw new Error("no cars");
-    const left = mesh as unknown as {
-      count: number;
-      getMatrixAt(index: number, into: Matrix4): void;
-    };
-    left.getMatrixAt(left.count - 6, matrix);
-    expect(matrix.elements[12]).toBeCloseTo(20);
+    const places: number[] = [];
+    parked.root.traverse((part) => {
+      if (!(part instanceof InstancedMesh)) return;
+      for (let k = 0; k < part.count; k += 1) {
+        part.getMatrixAt(k, matrix);
+        places.push(
+          Math.hypot(
+            (matrix.elements[12] ?? 0) - 20,
+            (matrix.elements[14] ?? 0) - 21.35,
+          ),
+        );
+      }
+    });
+    expect(Math.min(...places)).toBeLessThan(0.1);
     expect(parked.paintOf(car.id)).toMatch(/^#/u);
   });
 
-  it("lights the night, lifts the lanterns and the hero's own, and points the camera up after it", () => {
-    const town = buildTown();
-    const night = { ...started(1, 7, 3), tick: nightTick };
-    town.idle(1);
-    town.show(night, 300, 60, 0, 1, 0.016);
-    expect(town.lantern(1)).toBeNull();
-    town.write("to the moon");
-    town.show({ ...night, wish: 2 }, 300, 60, 0, 2, 0.016);
-    expect(town.root.getObjectByName("my-lantern")?.visible).toBe(true);
-    town.show({ ...night, wish: 2 }, 300, 60, 0, 3, 0.016);
-    expect(town.lantern(3)?.[1]).toBeGreaterThan(1.6);
-    expect(town.lantern(2 + lanternShot + 1)).toBeNull();
-    expect(town.root.getObjectByName("lantern-sky")?.parent?.visible).toBe(
-      true,
-    );
-  });
+  it(
+    "lights the night, lifts the lanterns and the hero's own, and points the camera up after it",
+    () => {
+      const town = buildTown();
+      const night = { ...started(1, 7, 3), tick: nightTick };
+      town.idle(1);
+      town.show(night, 300, 60, 0, 1, 0.016);
+      expect(town.lantern(1)).toBeNull();
+      town.write("to the moon");
+      town.show({ ...night, wish: 2 }, 300, 60, 0, 2, 0.016);
+      expect(town.root.getObjectByName("my-lantern")?.visible).toBe(true);
+      town.show({ ...night, wish: 2 }, 300, 60, 0, 3, 0.016);
+      expect(town.lantern(3)?.[1]).toBeGreaterThan(1.6);
+      expect(town.lantern(2 + lanternShot + 1)).toBeNull();
+      expect(town.root.getObjectByName("lantern-sky")?.parent?.visible).toBe(
+        true,
+      );
+    },
+    slow,
+  );
 });
 
 describe("the world view's extras", () => {

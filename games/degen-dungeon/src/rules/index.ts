@@ -15,9 +15,10 @@ import { advance, startDay } from "./day.ts";
 import { shoot } from "./freeze.ts";
 import { scoreOf } from "./heat.ts";
 import { heroes } from "./heroes.ts";
+import { penthouseBed } from "./deal.ts";
 import { kerbOf, topLoft } from "./lofts.ts";
 import { usePower } from "./powers.ts";
-import { earnedBy } from "./milestones.ts";
+import { earnedBy, skills } from "./milestones.ts";
 import type { DayState, Draft } from "./types.ts";
 
 // The rules, as a pure state machine: the same seed, settings and inputs always play a day out the same way, which is what lets the
@@ -53,10 +54,14 @@ const settings: readonly string[] = [
   "dream",
   "fate",
   "hero",
+  "hover",
   "idcard",
+  "keycard",
   "loft",
   "loop",
   "owed",
+  "repo",
+  "skills",
   "won",
 ];
 
@@ -107,7 +112,7 @@ export const degenRules: GameVerifier<DayState> = {
       keys.some((key) => !settings.includes(key))
     )
       return refuse(
-        "a day takes a day and a hero, and may add loop, fate, boon, dream, beamups, idcard, loft, owed or won",
+        "a day takes a day and a hero, and may add loop, fate, boon, dream, beamups, idcard, loft, owed, hover, keycard, repo, skills or won",
       );
     const hero = whole(config.hero, 0, heroes.length - 1);
     const day = whole(config.day, 1, lastDay);
@@ -130,6 +135,20 @@ export const degenRules: GameVerifier<DayState> = {
     const owed = keys.includes("owed") ? whole(config.owed, 1, 1) : 0;
     if (owed === null || (owed > 0 && (day === null || day < 2)))
       return refuse("owed is 1, from the second day on");
+    // The Fancy Lot's hover car kept from yesterday, or taken back for want of a Diamond Hands job; the sky penthouse owned (`deal.ts`).
+    const hover = keys.includes("hover") ? whole(config.hover, 1, 1) : 0;
+    const repo = keys.includes("repo") ? whole(config.repo, 1, 1) : 0;
+    const keycard = keys.includes("keycard") ? whole(config.keycard, 1, 1) : 0;
+    if (hover === null || repo === null || hover + repo > 1)
+      return refuse("hover or repo is 1, not both");
+    if (keycard === null)
+      return refuse("keycard is 1 once the penthouse is bought");
+    // The top skills mastered on earlier days, one bit each (`mastery.ts`).
+    const mastered = keys.includes("skills")
+      ? whole(config.skills, 1, (1 << skills.length) - 1)
+      : 0;
+    if (mastered === null)
+      return refuse("skills are the top skills mastered, one bit each");
     if (won === null) return refuse("won is 1 once the story is won");
     if (hero === null || day === null)
       return refuse("hero must be 0 to 9 and day 1 to 7");
@@ -142,10 +161,10 @@ export const degenRules: GameVerifier<DayState> = {
       loop > 0 &&
       (keys.includes("fate") ||
         keys.includes("boon") ||
-        idcard + loft + owed > 0)
+        idcard + loft + owed + hover + repo + keycard + mastered > 0)
     )
       return refuse(
-        "a trip back starts fresh, with no fate, boon, ID, loft or rent owed",
+        "a trip back starts fresh, with no fate, boon, ID, loft, car, keycard or rent owed",
       );
     return boon === null
       ? refuse("a boon is last night's wish, 1 to 4")
@@ -157,7 +176,16 @@ export const degenRules: GameVerifier<DayState> = {
             dream,
             idCard: idcard === 1,
             loft,
-            ...(owed > 0 ? kerbOf(hero) : {}),
+            hover: hover === 1,
+            keycard: keycard === 1,
+            mastered,
+            ...(keycard > 0 ? penthouseBed : {}),
+            ...(owed > 0 ? { ...kerbOf(hero), floor: 0 } : {}),
+            ...(repo > 0
+              ? {
+                  done: [...(owed > 0 ? kerbOf(hero).done : []), "repossessed"],
+                }
+              : {}),
           },
         };
   },

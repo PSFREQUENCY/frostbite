@@ -1,5 +1,4 @@
 import {
-  BoxGeometry,
   CanvasTexture,
   CylinderGeometry,
   EquirectangularReflectionMapping,
@@ -18,6 +17,7 @@ import {
   Vector3,
   type Texture,
 } from "three";
+import { softBox } from "./kit/matte.ts";
 
 // The freeze ray: a body of mirror-bright chrome that throws rainbow light (a holographic finish, from a painted world it reflects), a
 // glass chamber on top where liquid nitrogen sloshes and bubbles, rings at the muzzle that glow ice-blue, and frost motes forever circling
@@ -100,7 +100,7 @@ export function buildRay(): Ray {
   const along: readonly [number, number, number] = [Math.PI / 2, 0, 0];
   const body = new Group();
   root.add(body);
-  part(new Mesh(new BoxGeometry(0.11, 0.12, 0.2), chrome), [0, 0, -0.12]);
+  part(new Mesh(softBox(0.11, 0.12, 0.2), chrome), [0, 0, -0.12]);
   part(
     new Mesh(new CylinderGeometry(0.035, 0.046, 0.34, 16), chrome),
     [0, 0, 0.08],
@@ -112,24 +112,24 @@ export function buildRay(): Ray {
     along,
   );
   part(
-    new Mesh(new BoxGeometry(0.036, 0.12, 0.055), chrome),
+    new Mesh(softBox(0.036, 0.12, 0.055), chrome),
     [0, -0.09, -0.13],
     [-0.25, 0, 0],
   );
   // Glowing ice-blue seams along the body's sides, and a cold core at its back.
   for (const side of [-1, 1]) {
-    part(new Mesh(new BoxGeometry(0.006, 0.06, 0.15), chrome), [
+    part(new Mesh(softBox(0.006, 0.06, 0.15), chrome), [
       side * 0.06,
       0.02,
       -0.08,
     ]);
-    part(new Mesh(new BoxGeometry(0.004, 0.012, 0.17), ice), [
+    part(new Mesh(softBox(0.004, 0.012, 0.17), ice), [
       side * 0.057,
       -0.025,
       -0.11,
     ]);
   }
-  part(new Mesh(new SphereGeometry(0.022, 12, 8), ice), [0, 0.01, -0.225]);
+  part(new Mesh(new SphereGeometry(0.022, 20, 14), ice), [0, 0.01, -0.225]);
   const rings = [0.2, 0.23, 0.26].map((z) =>
     part(new Mesh(new TorusGeometry(0.05, 0.008, 8, 24), ice), [0, 0, z]),
   );
@@ -148,7 +148,11 @@ export function buildRay(): Ray {
     new Mesh(new TorusGeometry(0.024, 0.004, 6, 18), ice),
     [0, 0.085, -0.02],
   );
-  const fizz = new InstancedMesh(new SphereGeometry(0.006, 6, 4), ice, bubbles);
+  const fizz = new InstancedMesh(
+    new SphereGeometry(0.006, 20, 14),
+    ice,
+    bubbles,
+  );
   const swirl = new InstancedMesh(
     new OctahedronGeometry(0.008),
     new MeshBasicMaterial({ color: "#f4ffff" }),

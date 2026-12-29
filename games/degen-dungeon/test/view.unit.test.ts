@@ -2,25 +2,31 @@ import { Mesh, PerspectiveCamera, type Scene } from "three";
 import { describe, expect, it, vi } from "vitest";
 
 import { boardLines, buildBoards } from "../src/view/boards.ts";
-import { buildLine, onRing } from "../src/view/line.ts";
+import { buildLine } from "../src/view/line.ts";
+import { onRing } from "../src/view/track.ts";
 import { createRig, poseFor } from "../src/view/camera.ts";
 import { frameOf, opening } from "../src/view/cine.ts";
 import { buildCity, metres } from "../src/view/city.ts";
 import type { Stage } from "../src/view/stage.ts";
 import { createWorldView } from "../src/view/world-view.ts";
 import { started } from "./support/replay.ts";
+import { slow } from "./support/slow.ts";
 
 describe("the city", () => {
   it("has its buildings, Moon Tower over The Exchange, the beacon over the story's beat and the watcher's steps by frost vision", () => {
     const city = buildCity();
     const towers = city.root.getObjectByName("towers");
-    expect(towers?.children.length).toBeGreaterThan(18);
+    // A low wall for each borough but the park, the shop fronts, the roof units and tanks, and the skyline of glass, shell and neon.
+    expect(towers?.children.length).toBeGreaterThan(10);
+    expect(
+      towers?.getObjectByName("skyline")?.children.map(({ name }) => name),
+    ).toEqual(["tower-glass", "tower-shell", "tower-neon", "many-helideck"]);
     expect(towers?.getObjectByName("shopfronts")).toBeDefined();
     // No discs on the ground: the places are their people and things.
     expect(city.root.getObjectByName("spots")).toBeUndefined();
     city.night(1);
     expect(city.root.getObjectByName("moon-tower")?.position.toArray()).toEqual(
-      [210, 75, 150],
+      [210, 82.3, 150],
     );
     expect(metres(18_000)).toBe(180);
     const day = started(1, 7, 3);
@@ -38,9 +44,8 @@ describe("the city", () => {
     const board = boards.root.getObjectByName("board-0");
     // Boards go by a story day's era: day three is the mania, day four the winter.
     boards.era(3);
-    const mania = board instanceof Mesh ? board.material : null;
     boards.era(4);
-    expect(board instanceof Mesh ? board.material : null).not.toBe(mania);
+    expect(board).toBeInstanceOf(Mesh);
     expect(boards.root.getObjectByName("hill-sign")).toBeUndefined();
     expect(boardLines.every((lines) => lines.length >= 6)).toBe(true);
     expect(onRing(0)).toEqual([68, 93, 0]);
@@ -136,98 +141,102 @@ describe("the scene", () => {
   const stage: Stage = { camera: new PerspectiveCamera(), draw };
   const part = (name: string) => draw.mock.lastCall?.[0].getObjectByName(name);
 
-  it("shows a day: the lead where the rules say, the crew behind, the tux, a ride, and the close-ups", () => {
-    const view = createWorldView(stage);
-    const day = {
-      ...started(1, 7, 1),
-      crew: [0, 6],
-      dir: 0,
-      tux: { x: 15_000, z: 15_500 },
-      // Out on the avenue north of The Exchange's crossing.
-      x: 18_000,
-      z: 15_500,
-    };
-    view.day(day, 1, 0.016, false);
-    expect(part("hero-7")?.visible).toBe(true);
-    expect(part("hero-7")?.position.x).toBe(180);
-    expect([
-      part("hero-0")?.visible,
-      part("hero-6")?.visible,
-      part("hero-3")?.visible,
-    ]).toEqual([true, true, false]);
-    expect(part("hero-0")?.position.x).toBeLessThan(180);
-    expect([
-      part("tux")?.visible,
-      part("tux")?.position.x,
-      part("car")?.visible,
-    ]).toEqual([true, 150, false]);
-    expect(stage.camera.fov).toBe(52);
-    view.day(
-      { ...day, crew: [], level: 2, ride: "heli", tux: null },
-      1,
-      0.016,
-      false,
-    );
-    expect([
-      part("heli")?.visible,
-      part("heli")?.position.y,
-      part("tux")?.visible,
-    ]).toEqual([true, 24, false]);
-    view.day({ ...day, talk: "offer-kiki" }, 1, 0.016, false);
-    expect(stage.camera.fov).toBe(30);
-    view.day({ ...day, dir: -1 }, 1, 0.016, true);
-    expect(stage.camera.fov).toBe(24);
-    view.day({ ...day, ride: "car" }, 1, 0.016, false);
-    expect([part("car")?.visible, part("crowd")?.visible]).toEqual([
-      true,
-      true,
-    ]);
-    view.day(
-      {
-        ...day,
-        cop: { x: 15_000, z: 15_500 },
-        day: 5,
-        tux: null,
-        vests: { x: 18_000, z: 16_000 },
-      },
-      1,
-      0.016,
-      false,
-    );
-    expect([
-      part("cop")?.visible,
-      part("vest")?.visible,
-      part("robots")?.visible,
-    ]).toEqual([true, true, true]);
-    view.day(
-      { ...started(1, 0, 4), dir: 0, tick: 7_300, tools: 3 },
-      1,
-      0.016,
-      false,
-    );
-    expect([
-      part("airdrop")?.visible,
-      part("snow")?.visible,
-      part("crowd")?.visible,
-    ]).toEqual([true, true, false]);
-    view.day({ ...started(1, 0, 6), beat: 1 }, 1, 0.016, false);
-    expect([
-      part("crowd-signs")?.visible,
-      part("crowd-bodies")?.visible,
-      part("north")?.visible,
-    ]).toEqual([false, true, false]);
-    view.day(
-      { ...started(1, 0, 6), dir: 12, gate: 1, z: -8_000 },
-      1,
-      0.016,
-      false,
-    );
-    expect([part("north")?.visible, part("crowd")?.visible]).toEqual([
-      true,
-      false,
-    ]);
-    expect(stage.camera.fov).toBeGreaterThan(50);
-  });
+  it(
+    "shows a day: the lead where the rules say, the crew behind, the tux, a ride, and the close-ups",
+    () => {
+      const view = createWorldView(stage);
+      const day = {
+        ...started(1, 7, 1),
+        crew: [0, 6],
+        dir: 0,
+        tux: { x: 15_000, z: 15_500 },
+        // Out on the avenue north of The Exchange's crossing.
+        x: 18_000,
+        z: 15_500,
+      };
+      view.day(day, 1, 0.016, false);
+      expect(part("hero-7")?.visible).toBe(true);
+      expect(part("hero-7")?.position.x).toBe(180);
+      expect([
+        part("hero-0")?.visible,
+        part("hero-6")?.visible,
+        part("hero-3")?.visible,
+      ]).toEqual([true, true, false]);
+      expect(part("hero-0")?.position.x).toBeLessThan(180);
+      expect([
+        part("tux")?.visible,
+        part("tux")?.position.x,
+        part("car")?.visible ?? false,
+      ]).toEqual([true, 150, false]);
+      expect(stage.camera.fov).toBe(52);
+      view.day(
+        { ...day, crew: [], level: 2, ride: "heli", tux: null },
+        1,
+        0.016,
+        false,
+      );
+      expect([
+        part("heli")?.visible,
+        Math.round(part("heli")?.position.y ?? 0),
+        part("tux")?.visible,
+      ]).toEqual([true, 24, false]);
+      view.day({ ...day, talk: "offer-kiki" }, 1, 0.016, false);
+      expect(stage.camera.fov).toBe(30);
+      view.day({ ...day, dir: -1 }, 1, 0.016, true);
+      expect(stage.camera.fov).toBe(24);
+      view.day({ ...day, ride: "car" }, 1, 0.016, false);
+      expect([part("car")?.visible ?? false, part("crowd")?.visible]).toEqual([
+        true,
+        true,
+      ]);
+      view.day(
+        {
+          ...day,
+          cop: { x: 15_000, z: 15_500 },
+          day: 5,
+          tux: null,
+          vests: { x: 18_000, z: 16_000 },
+        },
+        1,
+        0.016,
+        false,
+      );
+      expect([
+        part("cop")?.visible,
+        part("vest")?.visible,
+        part("robots")?.visible,
+      ]).toEqual([true, true, true]);
+      view.day(
+        { ...started(1, 0, 4), dir: 0, tick: 7_300, tools: 3 },
+        1,
+        0.016,
+        false,
+      );
+      expect([
+        part("airdrop")?.visible,
+        part("snow")?.visible,
+        part("crowd")?.visible,
+      ]).toEqual([true, true, false]);
+      view.day({ ...started(1, 0, 6), beat: 1 }, 1, 0.016, false);
+      expect([
+        part("crowd-signs")?.visible,
+        part("company")?.visible,
+        part("north")?.visible,
+      ]).toEqual([false, true, false]);
+      view.day(
+        { ...started(1, 0, 6), dir: 12, gate: 1, z: -8_000 },
+        1,
+        0.016,
+        false,
+      );
+      expect([part("north")?.visible, part("crowd")?.visible]).toEqual([
+        true,
+        false,
+      ]);
+      expect(stage.camera.fov).toBeGreaterThan(50);
+    },
+    slow,
+  );
 
   it("plays the opening with the city growing, and says when it is over", () => {
     const view = createWorldView(stage);

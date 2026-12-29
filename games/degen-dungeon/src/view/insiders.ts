@@ -1,13 +1,9 @@
 import {
-  BoxGeometry,
-  CapsuleGeometry,
   Color,
   Group,
   InstancedMesh,
   Matrix4,
-  MeshStandardMaterial,
   Quaternion,
-  SphereGeometry,
   Vector3,
 } from "three";
 
@@ -19,13 +15,18 @@ import { centreOf } from "../rules/world.ts";
 import { bazaarPlans } from "./bazaar.ts";
 import { createBumps, type Mover } from "./bumps.ts";
 import { hallPlans, type Plan } from "./insider-plans.ts";
-import { placeOf, poseOf, there } from "./insider-poses.ts";
+import { placeOf, there } from "./insider-poses.ts";
+import { gather, walks, type Gathered } from "./crowd-people.ts";
+import type { Doing as Movement } from "./people/crowd/company.ts";
 import { pumpPeriod, shopPlans, streetPlans } from "./shop-plans.ts";
+import { sharedKit, whole, type KitName } from "./kit/kit.ts";
+import { hillAt } from "./hill.ts";
 
 // The people inside the landmarks, the Underground Bazaar, the walk-in shops and on the streets (`insider-plans.ts`, `bazaar.ts` and
-// `shop-plans.ts` say who and where), drawn only in the places near the hero: each a body, a head, two legs and two arms that swing as they walk, rise as they cheer and trade, bend to sit,
-// and bounce to the music; a shopping bag in a shopper's hand; a board under a skater. Walked into, they stagger out of the way like the
-// street's people (`bumps.ts`). Nothing here touches the rules.
+// `shop-plans.ts` say who and where), drawn only in the places near the hero, the nearest first: real people made coarse for a crowd
+// (`crowd-people.ts`), walking as their kind walks, cheering as they trade, dancing to the music, perched as if on a stool to sit; a
+// shopping bag in a shopper's hand; a board under a skater. Walked into, they stagger out of the way like the street's people
+// (`bumps.ts`). Nothing here touches the rules.
 export interface Insiders {
   readonly root: Group;
   show(state: DayState | null, mover: Mover | null, seconds: number): void;
@@ -61,8 +62,33 @@ const anchors = new Map(
     anchorOf(place),
   ]),
 );
-const hips = 0.9;
-const shoulders = 1.48;
+// How many are drawn at most, of each of the kinds.
+const most = 96;
+const dances = ["groove", "danceEasy", "danceLight", "swing"] as const;
+// What a person in a place is doing, as one of the crowd's movements.
+const movementOf = (plan: Plan, kind: number, seconds: number): Movement => {
+  const t = seconds + plan.phase;
+  switch (plan.doing) {
+    case "ring":
+    case "line":
+      return {
+        at: t * Math.max(0.6, Math.abs(plan.pace)) * 0.8,
+        move: walks[kind] ?? "walkEasy",
+      };
+    case "trade":
+      return { at: t, move: "cheer" };
+    case "dance":
+      return { at: t, move: dances[kind] ?? "groove" };
+    // Halfway down a squat is as near to sitting on a stool as a standing body comes.
+    case "sit":
+      return { at: 0.5, move: "squats" };
+    case "skate":
+    case "ride":
+      return { at: t, move: "standSteady" };
+    case "stand":
+      return { at: t, move: "standEasy" };
+  }
+};
 
 const matrix = new Matrix4();
 const part = new Matrix4();
@@ -76,76 +102,20 @@ const one = new Vector3(1, 1, 1);
 export function buildInsiders(): Insiders {
   const root = new Group();
   root.name = "insiders";
-  const cloth = new MeshStandardMaterial({ flatShading: true, roughness: 0.8 });
-  const count = people.length;
-  const mesh = (
-    geometry: CapsuleGeometry | SphereGeometry | BoxGeometry,
-    size: number,
-    name: string,
-  ) => {
-    const made = new InstancedMesh(geometry, cloth, size);
+  const kit = (model: KitName, name: string): InstancedMesh => {
+    const made = new InstancedMesh(whole(model), sharedKit().solid, most);
     made.name = name;
     // The people move between places all over the city (and under it), so no one bounding sphere holds them.
     made.frustumCulled = false;
     root.add(made);
     return made;
   };
-  const bodies = mesh(
-    new CapsuleGeometry(0.19, 0.38, 3, 8),
-    count,
-    "insider-bodies",
-  );
-  const heads = mesh(new SphereGeometry(0.13, 10, 8), count, "insider-heads");
-  const legs = mesh(
-    new CapsuleGeometry(0.075, 0.72, 3, 6),
-    count * 2,
-    "insider-legs",
-  );
-  const arms = mesh(
-    new CapsuleGeometry(0.055, 0.5, 3, 6),
-    count * 2,
-    "insider-arms",
-  );
-  const bags = mesh(new BoxGeometry(0.32, 0.36, 0.14), count, "insider-bags");
-  const boards = mesh(
-    new BoxGeometry(0.24, 0.05, 0.82),
-    count,
-    "insider-boards",
-  );
+  const bags = kit("bag", "insider-bags");
+  const boards = kit("board", "insider-boards");
   const paint = new Color();
-  const placed = createBumps(count);
-  // Only the people of places near the hero are drawn, packed into the first slots each frame (with their colours), so the far ones cost
-  // the picture nothing; bags and boards fill their own slots.
-  const dress = (slot: number, plan: Plan): void => {
-    bodies.setColorAt(slot, paint.set(plan.coat));
-    heads.setColorAt(slot, paint.set(plan.skin));
-    for (const side of [0, 1]) {
-      legs.setColorAt(
-        slot * 2 + side,
-        paint.set(plan.doing === "trade" ? "#2a2f45" : "#3a3f4d"),
-      );
-      arms.setColorAt(slot * 2 + side, paint.set(plan.coat));
-    }
-  };
-  // A limb from its joint (in the body's frame), swung forward or back and spread out, hanging its length below the joint.
-  const limb = (
-    target: InstancedMesh,
-    slot: number,
-    side: number,
-    height: number,
-    swing: number,
-    spread: number,
-    drop: number,
-  ) => {
-    turn.makeTranslation(side, height, 0);
-    part.makeRotationX(swing);
-    turn.multiply(part);
-    part.makeRotationZ(spread * Math.sign(side));
-    turn.multiply(part);
-    part.makeTranslation(0, -drop, 0);
-    turn.multiply(part);
-    target.setMatrixAt(slot, part.multiplyMatrices(matrix, turn));
-  };
+  const placed = createBumps(people.length);
+  // Made the first time anybody is near, as making them takes a moment.
+  let made: Gathered | null = null;
   return {
     root,
     show(state, mover, seconds) {
@@ -160,14 +130,26 @@ export function buildInsiders(): Insiders {
               place >= 0 && Math.hypot(ax - hx, az - hz) < reach ? [place] : [],
             ),
       );
-      let slot = 0;
+      const here = people.flatMap((plan, index) => {
+        if (!active.has(plan.place) || !there(plan, seconds, pumpPeriod))
+          return [];
+        const where = placeOf(plan, seconds);
+        return [
+          { gap: Math.hypot(where.x - hx, where.z - hz), index, plan, where },
+        ];
+      });
+      if (made === null && here.length > 0) {
+        made = gather(most);
+        made.company.group.name = "insider-people";
+        root.add(made.company.group);
+      }
+      const crowd = made;
+      let inside = 0;
       let bagged = 0;
       let boarded = 0;
-      people.forEach((plan, index) => {
-        if (!active.has(plan.place) || !there(plan, seconds, pumpPeriod))
-          return;
-        const where = placeOf(plan, seconds);
-        const pose = poseOf(plan, where.stride, seconds);
+      for (const { index, plan, where } of here.sort((a, b) => a.gap - b.gap)) {
+        if (crowd === null || inside >= most) break;
+        inside += 1;
         // Only people on the hero's floor can be bumped into.
         const ground =
           Math.abs(where.y - plan.y) < 0.01 &&
@@ -185,69 +167,51 @@ export function buildInsiders(): Insiders {
           axis.set(moved.tip?.z ?? 0, 0, -(moved.tip?.x ?? 0)).normalize(),
           lean,
         );
-        spin.setFromAxisAngle(axis.set(0, 1, 0), where.face);
-        matrix.compose(
-          at.set(moved.x, where.y + moved.lift + pose.bob - pose.sink, moved.z),
-          tip.multiply(spin),
-          one,
-        );
         const skating = plan.doing === "skate";
-        const lift = skating ? 0.1 : 0;
-        dress(slot, plan);
-        part.makeTranslation(0, 1.18 + lift, 0);
-        bodies.setMatrixAt(slot, turn.multiplyMatrices(matrix, part));
-        part.makeTranslation(0, 1.66 + lift, 0);
-        heads.setMatrixAt(slot, turn.multiplyMatrices(matrix, part));
-        limb(legs, slot * 2, -0.1, hips + lift, pose.legs[0], 0, 0.43);
-        limb(legs, slot * 2 + 1, 0.1, hips + lift, pose.legs[1], 0, 0.43);
-        limb(
-          arms,
-          slot * 2,
-          -0.25,
-          shoulders + lift,
-          pose.arms[0],
-          pose.spread,
-          0.3,
+        const y =
+          where.y +
+          moved.lift +
+          (skating ? 0.125 : 0) +
+          (plan.y === 0 ? hillAt(where.x, where.z) : 0);
+        crowd.add(
+          index,
+          moved.x,
+          y,
+          moved.z,
+          where.face,
+          lean > 0 ? tip : null,
+          1,
+          plan.coat,
+          movementOf(plan, index % walks.length, seconds),
         );
-        limb(
-          arms,
-          slot * 2 + 1,
-          0.25,
-          shoulders + lift,
-          pose.arms[1],
-          pose.spread,
-          0.3,
-        );
-        slot += 1;
-        if (plan.bag) {
-          part.makeTranslation(0.36, 0.78, 0.05);
+        spin.setFromAxisAngle(axis.set(0, 1, 0), where.face);
+        matrix.compose(at.set(moved.x, y, moved.z), tip.multiply(spin), one);
+        if (plan.bag && bagged < most) {
+          part.makeTranslation(0.36, 0.74, 0.05);
           bags.setMatrixAt(bagged, turn.multiplyMatrices(matrix, part));
           bags.setColorAt(
             bagged,
             paint.set(
-              ["#ff3df2", "#ffd166", "#5beac6"][index % 3] ?? "#ffd166",
+              ["#d84a86", "#e8b23a", "#2fa58a"][index % 3] ?? "#ffd166",
             ),
           );
           bagged += 1;
         }
-        if (skating) {
-          part.makeTranslation(0, 0.08, 0);
+        if (skating && boarded < most) {
+          part.makeTranslation(0, -0.125, 0);
           boards.setMatrixAt(boarded, turn.multiplyMatrices(matrix, part));
           boards.setColorAt(boarded, paint.set("#ff7a1a"));
           boarded += 1;
         }
-      });
-      for (const [each, drawn] of [
-        [bodies, slot],
-        [heads, slot],
-        [legs, slot * 2],
-        [arms, slot * 2],
+      }
+      crowd?.settle();
+      for (const [kit, drawn] of [
         [bags, bagged],
         [boards, boarded],
       ] as const) {
-        each.count = drawn;
-        each.instanceMatrix.needsUpdate = true;
-        if (each.instanceColor !== null) each.instanceColor.needsUpdate = true;
+        kit.count = drawn;
+        kit.instanceMatrix.needsUpdate = true;
+        if (kit.instanceColor !== null) kit.instanceColor.needsUpdate = true;
       }
     },
   };

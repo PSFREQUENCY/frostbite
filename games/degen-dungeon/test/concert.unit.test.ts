@@ -9,8 +9,10 @@ import { sidesOf } from "../src/sides.ts";
 import { danceHint } from "../src/script/concert.ts";
 import { clipPose } from "../src/view/clips.ts";
 import { buildConcert } from "../src/view/concert.ts";
+import { intoStore, outOfStore } from "./support/ador.ts";
 import { createBot } from "./support/bot.ts";
 import { refusal, started } from "./support/replay.ts";
+import { slow } from "./support/slow.ts";
 
 type Bot = ReturnType<typeof createBot>;
 
@@ -27,7 +29,7 @@ function doorOf(id: string): { x: number; z: number; street: number } {
     z: spot.z,
   };
 }
-// Into a landmark's hall by its door, to a place on its floor, and act there; and back out to the street.
+// Into a landmark's hall by its door, to a place on its floor, and act there.
 function walkIn(bot: Bot, id: string): void {
   const spot = spotNamed(id);
   const door = doorOf(id);
@@ -35,11 +37,6 @@ function walkIn(bot: Bot, id: string): void {
   bot.leg("z", door.z);
   bot.leg("x", spot?.x ?? door.x);
   bot.act();
-}
-function walkOut(bot: Bot, id: string): void {
-  const door = doorOf(id);
-  bot.leg("x", door.x);
-  bot.leg("z", door.street);
 }
 
 // Day two up to the show: a flyer, the gate, the stage door late in the day, a spirit625 from Omi Omy, and the drink handed over.
@@ -54,9 +51,10 @@ function concertDay(): Bot {
   bot.skipTo(showTick);
   bot.use("stage-door");
   bot.pick(0);
-  walkIn(bot, "omi-omy");
+  intoStore(bot, 7);
+  bot.act();
   bot.pick(0);
-  walkOut(bot, "omi-omy");
+  outOfStore(bot, 7);
   bot.use("stage-door");
   bot.pick(0);
   return bot;
@@ -138,21 +136,27 @@ describe("day two's concert", () => {
     expect(talkOf(seen)?.say).toContain(danceHint);
   });
 
-  it("puts Lux and her band on stage late on day two, dancing through the thirty-second show, with the camera cutting round the stage", () => {
-    const concert = buildConcert();
-    const lux = concert.root.getObjectByName("lux");
-    const day = { ...started(1, 7, 2), tick: showTick };
-    concert.show({ ...started(1, 7, 1) }, 1);
-    expect(lux?.parent?.visible).toBe(false);
-    concert.show(day, 2);
-    expect(lux?.parent?.visible).toBe(true);
-    concert.show({ ...day, done: ["concert-show"] }, 3);
-    concert.show({ ...day, done: ["concert-show"] }, 3.4);
-    expect(lux?.rotation.y).not.toBe(0);
-    concert.show(null, 4);
-    expect(concert.root.visible).toBe(false);
-    const pose = clipPose("show", { heading: 0, x: 0, y: 0, z: 0 }, 0.2);
-    expect(Math.abs(pose.look[0] - stage.x / 100)).toBeLessThan(3);
-    expect(clipPose("show", { heading: 0, x: 0, y: 0, z: 0 }, 1).fov).toBe(50);
-  });
+  it(
+    "puts Lux and her band on stage late on day two, dancing through the thirty-second show, with the camera cutting round the stage",
+    () => {
+      const concert = buildConcert();
+      const lux = concert.root.getObjectByName("lux");
+      const day = { ...started(1, 7, 2), tick: showTick };
+      concert.show({ ...started(1, 7, 1) }, 1);
+      expect(lux?.parent?.visible).toBe(false);
+      concert.show(day, 2);
+      expect(lux?.parent?.visible).toBe(true);
+      concert.show({ ...day, done: ["concert-show"] }, 3);
+      concert.show({ ...day, done: ["concert-show"] }, 3.4);
+      expect(lux?.rotation.y).not.toBe(0);
+      concert.show(null, 4);
+      expect(concert.root.visible).toBe(false);
+      const pose = clipPose("show", { heading: 0, x: 0, y: 0, z: 0 }, 0.2);
+      expect(Math.abs(pose.look[0] - stage.x / 100)).toBeLessThan(3);
+      expect(clipPose("show", { heading: 0, x: 0, y: 0, z: 0 }, 1).fov).toBe(
+        50,
+      );
+    },
+    slow,
+  );
 });

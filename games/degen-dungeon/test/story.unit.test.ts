@@ -56,17 +56,15 @@ describe("the story", () => {
     ]).toEqual([[], [], []]);
   });
 
-  it("can be told in full by every hero on every day, inside the day, and each telling replays", () => {
-    heroes.forEach((_, hero) => {
+  // A hero to a test: played in full, the seven days of one take a second or so, longer on a busy machine.
+  it.each(heroes.map(({ name }, hero) => ({ hero, name })))(
+    "can be told in full by $name on every day, inside the day, and each telling replays",
+    ({ hero }) => {
       for (let day = 1; day <= lastDay; day += 1) {
         const bot = tellStory(createBot(20 + hero, hero, day));
         const end = bot.here();
-        expect(end.tick, `${String(hero)} on day ${String(day)}`).toBeLessThan(
-          maxTicks,
-        );
-        expect(storyTold(end), `${String(hero)} on day ${String(day)}`).toBe(
-          true,
-        );
+        expect(end.tick, `day ${String(day)}`).toBeLessThan(maxTicks);
+        expect(storyTold(end), `day ${String(day)}`).toBe(true);
         if (day === moonNight) expect(end.dream).toBe(2);
         if (day === lastDay)
           expect([end.cause, end.gate]).toEqual(["beach", 1]);
@@ -75,8 +73,8 @@ describe("the story", () => {
           bot.state(),
         );
       }
-    });
-  });
+    },
+  );
 
   it("runs the first two days as quests read from the day: the speech, the wallet and the paper, then a gig, a ride and a trade", () => {
     const bot = createBot(1, 0, 1);

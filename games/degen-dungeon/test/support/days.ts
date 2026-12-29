@@ -48,16 +48,28 @@ export function busyDay(): Bot {
   return bot;
 }
 
-// Loot, then a helicopter borrowed twice over: four stars. The tux comes from the west, so the bot walks east to the Rebrand booth, pays
-// for a new look, waits for the rest of the heat to fade, and sells the loot.
+// Loot, then two motors borrowed off the kerb by the Rebrand booth: four stars. The bot pays for a new look at the booth, waits for the
+// rest of the heat to fade, and sells the loot.
 export function hotDay(): Bot {
   const bot = createBot(1, 7, 3);
   bot.use("loot-vault");
-  bot.use("ride-heli");
+  // A semi by the MAXX side door and a motorbike up the street from it: the semi driven north, the bike taken, and ridden to the booth
+  // for a new look before the tuxes close in; then out, on foot, to let the rest fade.
+  const [semi, moto, booth] = [
+    spotNamed("semi-94"),
+    spotNamed("moto-93"),
+    spotNamed("rebrand"),
+  ];
+  if (semi === undefined || moto === undefined || booth === undefined)
+    throw new Error("no motors");
+  bot.use(semi.id);
+  bot.leg("z", moto.z);
   bot.act();
   bot.act();
+  bot.leg("z", booth.z);
+  bot.leg("x", booth.x);
   bot.act();
-  bot.hold(0, 116);
+  bot.leg("x", booth.x - 700);
   bot.act();
   bot.wait(5_000);
   bot.use("fence");

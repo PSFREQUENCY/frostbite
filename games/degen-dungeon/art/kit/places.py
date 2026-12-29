@@ -1,0 +1,8 @@
+import home
+
+MAKERS = dict(home.MAKERS)
+for more in ("street", "shops", "signs", "venues", "masks", "city", "sites", "aliens", "caves", "flats", "folk", "kerbside"):
+    try:
+        MAKERS.update(__import__(more).MAKERS)
+    except ModuleNotFoundError:
+        pass

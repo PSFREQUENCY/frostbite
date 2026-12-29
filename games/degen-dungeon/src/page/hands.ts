@@ -104,3 +104,15 @@ export function wireButtons(hands: Hands): readonly HTMLButtonElement[] {
     press("power", hands.power),
   ];
 }
+
+// While a day is on, the start button is put away and the rest are switched on; between days only the act button is, for it starts one.
+export function switchButtons(
+  running: boolean,
+  start: HTMLButtonElement,
+  moving: readonly HTMLButtonElement[],
+): void {
+  document.body.dataset.running = running ? "yes" : "no";
+  start.hidden = running;
+  for (const button of moving)
+    button.disabled = !running && button.id !== "act";
+}

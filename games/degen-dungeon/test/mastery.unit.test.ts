@@ -7,8 +7,10 @@ import { masteryTick, mostTickets } from "../src/rules/mastery.ts";
 import { onStreet } from "../src/rules/world.ts";
 import { createToasts } from "../src/page/toasts.ts";
 import { masteryLine, masters } from "../src/script/dash.ts";
+import { folk } from "../src/view/folk.ts";
 import { buildDashRoute, legOf } from "../src/view/dash-route.ts";
 import { started } from "./support/replay.ts";
+import { slow } from "./support/slow.ts";
 
 describe("mastering a skill", () => {
   it("earns a Degen Dash ticket from whoever taught it, once a skill a day, from the second day on", () => {
@@ -57,27 +59,41 @@ describe("the lit Dash route", () => {
       for (const point of way) expect(onStreet(point.x, point.z)).toBe(true);
   });
 
-  it("lights only while a run is on, the leg to the next gate in gold, with a crowd on both sides holding up signs", () => {
-    const route = buildDashRoute();
-    route.show(0, 0);
-    expect(route.root.visible).toBe(false);
-    route.show(2, 1.5);
-    expect(route.root.visible).toBe(true);
-    const ribbon = route.root.getObjectByName("dash-ribbon");
-    const crowd = route.root.getObjectByName("dash-crowd");
-    if (!(ribbon instanceof InstancedMesh) || !(crowd instanceof InstancedMesh))
-      throw new Error("no ribbon or crowd");
-    expect(ribbon.count).toBeGreaterThan(200);
-    expect(crowd.count).toBeGreaterThan(100);
-    // The first tile is on the first leg (run already), dim; some tile on the second leg glows gold.
-    const colour = (index: number): number[] => {
-      const values = ribbon.instanceColor?.array ?? [];
-      return [0, 1, 2].map((part) => values[index * 3 + part] ?? 0);
-    };
-    expect(colour(0)[0]).toBeLessThan(0.2);
-    const gold = Array.from({ length: ribbon.count }, (_, index) =>
-      colour(index),
-    ).filter(([red]) => red === 1);
-    expect(gold.length).toBeGreaterThan(10);
-  });
+  it(
+    "lights only while a run is on, the leg to the next gate in gold, with a crowd on both sides holding up signs",
+    () => {
+      const route = buildDashRoute();
+      route.show(0, 0);
+      expect(route.root.visible).toBe(false);
+      for (let k = 0; k < folk.length; k += 1) route.show(2, 1.5);
+      expect(route.root.visible).toBe(true);
+      const ribbon = route.root.getObjectByName("dash-ribbon");
+      const signs = route.root.getObjectByName("dash-signs");
+      if (
+        !(ribbon instanceof InstancedMesh) ||
+        !(signs instanceof InstancedMesh)
+      )
+        throw new Error("no ribbon or signs");
+      expect(ribbon.count).toBeGreaterThan(200);
+      // The nearest of the crowd are drawn, each of the kind the city has them, some holding up signs.
+      let crowd = 0;
+      route.root.getObjectByName("dash-crowd")?.traverse((part) => {
+        if (part instanceof InstancedMesh && part.name !== "crowd-feet")
+          crowd += part.count;
+      });
+      expect(crowd).toBeGreaterThan(55);
+      expect(signs.count).toBeGreaterThan(5);
+      // The first tile is on the first leg (run already), dim; some tile on the second leg glows gold.
+      const colour = (index: number): number[] => {
+        const values = ribbon.instanceColor?.array ?? [];
+        return [0, 1, 2].map((part) => values[index * 3 + part] ?? 0);
+      };
+      expect(colour(0)[0]).toBeLessThan(0.2);
+      const gold = Array.from({ length: ribbon.count }, (_, index) =>
+        colour(index),
+      ).filter(([red]) => red === 1);
+      expect(gold.length).toBeGreaterThan(10);
+    },
+    slow,
+  );
 });

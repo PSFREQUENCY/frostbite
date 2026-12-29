@@ -1,5 +1,4 @@
 import {
-  BoxGeometry,
   CanvasTexture,
   CylinderGeometry,
   DoubleSide,
@@ -14,8 +13,9 @@ import {
 } from "three";
 
 import { venues } from "../rules/venues.ts";
-import { podium } from "./dex.ts";
+import { podium } from "./podium.ts";
 import { settle } from "./settle.ts";
+import { softBox } from "./kit/matte.ts";
 
 // The Global DEX's trading floor, built like the island's grandest stock exchange and guarded like a vault. Through the doorway: two
 // metal detector arches with their lights, turnstiles, glass barriers, guards; cameras on every wall. Inside: four round trading posts,
@@ -168,7 +168,7 @@ export function buildDexFloor(): DexFloor {
       0.55,
     );
     put(new Mesh(new CylinderGeometry(1.65, 1.65, 0.08, 24), gold), a, b, 1.12);
-    put(new Mesh(new CylinderGeometry(0.18, 0.18, 2.4, 10), steel), a, b, 2.2);
+    put(new Mesh(new CylinderGeometry(0.18, 0.18, 2.4, 16), steel), a, b, 2.2);
     put(
       new Mesh(new CylinderGeometry(1.5, 1.5, 0.75, 24, 1, true), tickerLit),
       a,
@@ -182,7 +182,7 @@ export function buildDexFloor(): DexFloor {
       3.94,
     );
     put(
-      new Mesh(new SphereGeometry(0.3, 12, 8), standard("#5beac6", true)),
+      new Mesh(new SphereGeometry(0.3, 20, 14), standard("#5beac6", true)),
       a,
       b,
       4.2,
@@ -190,18 +190,14 @@ export function buildDexFloor(): DexFloor {
   }
   // The big board on the back wall, and the ticker band round the hall.
   const board = put(
-    new Mesh(new BoxGeometry(15, 4.6, 0.2), lit(boardTexture(), "#1d2a44")),
+    new Mesh(softBox(15, 4.6, 0.2), lit(boardTexture(), "#1d2a44")),
     0,
     -16.6,
     5.2,
   );
   board.rotation.y = out === 1 ? 0 : Math.PI;
-  put(
-    new Mesh(new BoxGeometry(15.4, 5.2, 0.15), black),
-    0,
-    -16.75,
-    5.2,
-  ).rotation.y = board.rotation.y;
+  put(new Mesh(softBox(15.4, 5.2, 0.15), black), 0, -16.75, 5.2).rotation.y =
+    board.rotation.y;
   const band = put(
     new Mesh(
       new CylinderGeometry(
@@ -222,22 +218,17 @@ export function buildDexFloor(): DexFloor {
   );
   band.rotation.y = out === 1 ? 0 : Math.PI;
   // The bell balcony on the back wall's left, with its gold rail and the bell.
+  put(new Mesh(softBox(4.2, 0.3, 3), standard("#5d6470")), -12.6, -10, 3.45);
+  put(new Mesh(softBox(4.2, 0.9, 0.08), gold), -12.6, -8.5, 4.05);
   put(
-    new Mesh(new BoxGeometry(4.2, 0.3, 3), standard("#5d6470")),
-    -12.6,
-    -10,
-    3.45,
-  );
-  put(new Mesh(new BoxGeometry(4.2, 0.9, 0.08), gold), -12.6, -8.5, 4.05);
-  put(
-    new Mesh(new CylinderGeometry(0.12, 0.12, 3.4, 8), steel),
+    new Mesh(new CylinderGeometry(0.12, 0.12, 3.4, 16), steel),
     -12.6,
     -8.6,
     1.7,
   );
   put(
     new Mesh(
-      new SphereGeometry(0.4, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2),
+      new SphereGeometry(0.4, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2),
       gold,
     ),
     -13.8,
@@ -247,36 +238,31 @@ export function buildDexFloor(): DexFloor {
   // Security at the doorway: two metal detector arches with their lights, turnstiles, glass barriers either side.
   const lights: Mesh[] = [];
   for (const a of [-1.6, 1.6]) {
-    put(new Mesh(new BoxGeometry(0.25, 2.3, 0.6), steel), a - 0.6, 13, 1.15);
-    put(new Mesh(new BoxGeometry(0.25, 2.3, 0.6), steel), a + 0.6, 13, 1.15);
-    put(new Mesh(new BoxGeometry(1.45, 0.25, 0.6), steel), a, 13, 2.35);
+    put(new Mesh(softBox(0.25, 2.3, 0.6), steel), a - 0.6, 13, 1.15);
+    put(new Mesh(softBox(0.25, 2.3, 0.6), steel), a + 0.6, 13, 1.15);
+    put(new Mesh(softBox(1.45, 0.25, 0.6), steel), a, 13, 2.35);
     lights.push(
       put(
-        new Mesh(new SphereGeometry(0.09, 8, 6), standard("#39e27d", true)),
+        new Mesh(new SphereGeometry(0.09, 20, 14), standard("#39e27d", true)),
         a,
         13.32,
         2.35,
       ),
     );
-    put(new Mesh(new BoxGeometry(0.3, 1, 0.3), black), a, 11.6, 0.5);
-    put(new Mesh(new BoxGeometry(0.9, 0.06, 0.06), steel), a, 11.6, 0.95);
+    put(new Mesh(softBox(0.3, 1, 0.3), black), a, 11.6, 0.5);
+    put(new Mesh(softBox(0.9, 0.06, 0.06), steel), a, 11.6, 0.95);
   }
   for (const side of [-1, 1])
-    put(new Mesh(new BoxGeometry(9, 1.3, 0.06), glass), side * 7.4, 11.6, 0.65);
+    put(new Mesh(softBox(9, 1.3, 0.06), glass), side * 7.4, 11.6, 0.65);
   // Cameras on brackets round the wall, each with a red light.
   for (let k = 0; k < 8; k += 1) {
     const angle = 0.5 + (k / 8) * (Math.PI * 2 - 1);
     const [a, b] = [Math.sin(angle) * 17.6, Math.cos(angle) * 17.6];
-    const camera = put(
-      new Mesh(new BoxGeometry(0.25, 0.25, 0.6), black),
-      a,
-      b,
-      6.2,
-    );
+    const camera = put(new Mesh(softBox(0.25, 0.25, 0.6), black), a, b, 6.2);
     camera.lookAt(cx, podium + 1, cz);
     lights.push(
       put(
-        new Mesh(new SphereGeometry(0.05, 6, 4), standard("#ff4d5e", true)),
+        new Mesh(new SphereGeometry(0.05, 20, 14), standard("#ff4d5e", true)),
         a * 0.97,
         b * 0.97,
         6.2,

@@ -1,11 +1,22 @@
-import type { Object3D } from "three";
+import { Mesh, MeshStandardMaterial, type Object3D } from "three";
 
 import { heroCount, type Actor } from "./actor.ts";
 import type { Pose } from "./camera.ts";
+import { softBox } from "./kit/matte.ts";
 
 // The hero ring before a day: the cast on a turntable in the Old Floe, turning the short way round to bring the chosen hero to the front.
 // A hero still locked stands as a dark shape.
 export const ring = { radius: 3.4, x: 300, z: 64 };
+
+// The dark shape of a hero still locked.
+export function buildShadow(): Mesh {
+  const shadow = new Mesh(
+    softBox(0.6, 1.7, 0.4),
+    new MeshStandardMaterial({ color: "#000000" }),
+  );
+  shadow.name = "locked";
+  return shadow;
+}
 
 export function createRing(cast: readonly Actor[], shadow: Object3D) {
   let spin = 0;

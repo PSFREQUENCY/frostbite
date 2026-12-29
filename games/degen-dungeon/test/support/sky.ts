@@ -1,4 +1,10 @@
-import { invasionTick, beamWait, beams } from "../../src/rules/invasion.ts";
+import {
+  beamWait,
+  beams,
+  deckIndexAt,
+  invading,
+  invasionTick,
+} from "../../src/rules/invasion.ts";
 import { spots, type Spot } from "../../src/rules/places.ts";
 import { statueId, statues } from "../../src/rules/statues.ts";
 import type { Wheels } from "../../src/rules/types.ts";
@@ -6,6 +12,13 @@ import { saucerPad } from "../../src/rules/world.ts";
 import { createBot } from "./bot.ts";
 
 type Bot = ReturnType<typeof createBot>;
+
+// Beamed up, across the saucer's deck to whoever asks what the hero brings: the envoy in the alarm, a visitor after it.
+export function meet(bot: Bot): void {
+  const index = deckIndexAt(bot.here());
+  if (index < 0) return;
+  bot.use(`${invading(bot.here()) ? "envoy" : "visitor"}-${String(index)}`);
+}
 
 // The days that earn the milestones of round five: the saucers met three ways, nine masks, a road trip and a big rig.
 const counterOf = (node: string): Spot => {
@@ -52,6 +65,7 @@ export function saucerDay(
   const beam = beams[0] ?? { x: 0, z: 0 };
   bot.go(beam.x, beam.z);
   bot.wait(beamWait + 2);
+  meet(bot);
   if (answer !== undefined) bot.pick(answer);
   return bot;
 }

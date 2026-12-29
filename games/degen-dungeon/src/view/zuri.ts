@@ -1,47 +1,27 @@
 import {
-  BoxGeometry,
-  CylinderGeometry,
-  DoubleSide,
+  Color,
   Euler,
+  Group,
   InstancedMesh,
   Matrix4,
-  MeshStandardMaterial,
   Mesh,
+  MeshStandardMaterial,
   Quaternion,
-  SphereGeometry,
   TorusGeometry,
   Vector3,
-  Color,
   type Object3D,
 } from "three";
 
-import { buildBody, type Body } from "./body.ts";
-import type { Look } from "./looks.ts";
+import { buildCharacter } from "./people/body/character.ts";
+import { clock } from "./people/matter.ts";
+import { softBox } from "./kit/matte.ts";
 
 // Miss Mirinda, the Degen Dash's host: tall and poised, with deep brown skin, an Afro-hawk (a tall ridge of tight coils from brow to nape
 // over close-cropped sides), a turquoise two-piece (a halter crop top and a long, high-waisted skirt with a high split up one side), gold
 // hoops, a choker, bangles and a gold chain belt, and a gold ticket in her hand. Built on the town's jointed body, with her clothes and
 // hair added to its named joints so they move with her. An original design, and a draft for the owner.
-const skin = "#5a3824";
 const turquoise = "#18c4b4";
 const gold = "#f2c14e";
-const zuriLook: Look = {
-  body: skin,
-  bulk: 0.9,
-  coat: skin,
-  face: "person",
-  hair: "#3a2418",
-  headSize: 0.98,
-  height: 1.8,
-  legs: skin,
-  trim: gold,
-};
-
-const satin = new MeshStandardMaterial({
-  color: turquoise,
-  roughness: 0.35,
-  side: DoubleSide,
-});
 const shine = new MeshStandardMaterial({
   color: gold,
   emissive: gold,
@@ -49,16 +29,15 @@ const shine = new MeshStandardMaterial({
   metalness: 0.8,
   roughness: 0.3,
 });
-const lips = new MeshStandardMaterial({ color: "#7a2e3a", roughness: 0.4 });
 const glow = new MeshStandardMaterial({
   color: gold,
   emissive: gold,
   emissiveIntensity: 0.9,
 });
 
-const joint = (body: Body, name: string): Object3D => {
-  const found = body.root.getObjectByName(name);
-  if (found === undefined) throw new Error(`no ${name} on the body`);
+const joint = (root: Object3D, name: string): Object3D => {
+  const found = root.getObjectByName(name);
+  if (found === undefined) throw new Error(`no ${name} on her`);
   return found;
 };
 const add = (
@@ -120,102 +99,57 @@ export function buildHawk(radius: number): InstancedMesh {
   return coils;
 }
 
-// Her body, dressed: the top and its halter straps on the spine, the skirt (whole to the knee, split below it) on the hips, the hawk and
-// hoops on the head, the bangles and the ticket on the forearms.
-export function buildZuri(): Body {
-  const body = buildBody(zuriLook);
-  body.root.name = "zuri";
-  const spine = joint(body, "spine");
-  const hips = joint(body, "hips");
-  const head = joint(body, "head");
-  const neck = head.parent ?? spine;
-  add(
-    spine,
-    new Mesh(new CylinderGeometry(0.19, 0.195, 0.2, 16), satin),
-    [0, 0.45, 0],
-    [0, 0, 0],
-    [1, 1, 0.8],
-  );
-  for (const side of [-1, 1])
-    add(
-      spine,
-      new Mesh(new BoxGeometry(0.035, 0.15, 0.012), satin),
-      [side * 0.06, 0.6, 0.115],
-      [0, 0, side * 0.45],
-    );
-  add(
-    neck,
-    new Mesh(new TorusGeometry(0.07, 0.01, 6, 18), shine),
-    [0, 0.02, 0],
-    [Math.PI / 2, 0, 0],
-    [1, 1, 0.85],
-  );
-  add(
-    hips,
-    new Mesh(new CylinderGeometry(0.17, 0.22, 0.5, 18, 1, true), satin),
-    [0, -0.05, 0],
-    [0, 0, 0],
-    [1, 1, 0.85],
-  );
-  add(
-    hips,
-    new Mesh(
-      new CylinderGeometry(
-        0.22,
-        0.31,
-        0.44,
-        18,
-        1,
-        true,
-        1.1,
-        Math.PI * 2 - 0.85,
-      ),
-      satin,
-    ),
-    [0, -0.52, 0],
-    [0, 0, 0],
-    [1, 1, 0.85],
-  );
-  add(
-    hips,
-    new Mesh(new TorusGeometry(0.172, 0.008, 5, 24), shine),
-    [0, 0.2, 0],
-    [Math.PI / 2, 0, 0],
-    [1, 0.85, 1],
-  );
-  const radius = 0.17 * zuriLook.headSize;
-  head.add(buildHawk(radius));
-  add(
-    head,
-    new Mesh(new SphereGeometry(1, 10, 6), lips),
-    [0, -radius * 0.42, radius * 0.9],
-    [0, 0, 0],
-    [radius * 0.24, radius * 0.08, radius * 0.08],
-  );
+export interface Host {
+  // Moves her for a pace (centimetres a tick), the clock, and whether she is talking.
+  pose(pace: number, seconds: number, talking: boolean): void;
+  readonly root: Group;
+}
+// Herself: one of the city's people (`people/`), in turquoise, the hawk and hoops on her head, a gold ticket held in her hand.
+export function buildZuri(): Host {
+  const person = buildCharacter("ama", {
+    detail: 1,
+    hairAmount: 0,
+    tone: { value: 1 },
+    wear: { bottom: turquoise, top: turquoise },
+  });
+  const root = new Group();
+  root.name = "zuri";
+  root.add(person.root);
+  const head = joint(person.root, "head");
+  head.add(buildHawk(0.13));
   for (const side of [-1, 1])
     add(
       head,
-      new Mesh(new TorusGeometry(0.032, 0.005, 6, 16), shine),
-      [side * radius * 0.98, -radius * 0.3, 0],
+      new Mesh(new TorusGeometry(0.03, 0.0035, 8, 24), shine),
+      [side * 0.082, 0.01, 0],
       [0, Math.PI / 2, 0],
     );
-  for (const side of [0, 1]) {
-    const forearm = joint(body, `forearm-${String(side)}`);
-    add(
-      forearm,
-      new Mesh(new TorusGeometry(0.052, 0.009, 6, 16), shine),
-      [0, -0.25, 0],
-      [Math.PI / 2, 0, 0],
-    );
-    if (side === 0) {
-      const ticket = add(
-        forearm,
-        new Mesh(new BoxGeometry(0.14, 0.006, 0.08), glow),
-        [0, -0.36, 0.06],
-        [1.2, 0, 0],
-      );
-      ticket.name = "gold-ticket";
-    }
-  }
-  return body;
+  add(
+    joint(person.root, "wristR"),
+    new Mesh(softBox(0.14, 0.004, 0.07), glow),
+    [0, -0.09, 0.03],
+    [1.2, 0, 0],
+  ).name = "gold-ticket";
+  let last = 0;
+  return {
+    pose(pace, seconds, talking) {
+      const dt = Math.min(0.1, Math.max(0, seconds - last));
+      last = seconds;
+      clock.value = seconds;
+      person.talk(talking ? 1 : 0);
+      person.update({
+        dt,
+        expression: talking ? "open" : "calm",
+        ground: () => 0,
+        lookAt: null,
+        moving: null,
+        pose: null,
+        poseArms: false,
+        speed: pace * 0.3,
+        time: seconds,
+        turn: 0,
+      });
+    },
+    root,
+  };
 }

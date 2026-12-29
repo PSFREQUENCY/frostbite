@@ -27,46 +27,51 @@ import { replay } from "./support/replay.ts";
 import { tellStory } from "./support/story.ts";
 import { subZeroDay } from "./support/freeze.ts";
 import { machineDay, tripDay } from "./support/trips.ts";
+import { slow } from "./support/slow.ts";
 
 // Every milestone can be earned by a legal day, and none by a day in which nothing is done.
 describe("the milestones", () => {
   const earned = (bot: ReturnType<typeof createBot>): readonly string[] =>
     degenRules.earned(bot.here());
 
-  it("are all within reach of legal days, each of which fits inside one day", () => {
-    const bots = [
-      busyDay(),
-      hotDay(),
-      stormDay(false),
-      stormDay(true),
-      drainDay(),
-      cornersDay(),
-      diamondDay(),
-      grassDay(),
-      nightDay(),
-      moonDay(),
-      machineDay(),
-      tripDay(),
-      saucerDay(["hardware", "pizza"], false, 0),
-      saucerDay([], true, 1),
-      saucerDay([]),
-      masksDay(),
-      roadTripDay(),
-      bigRigDay(),
-      roofDay(),
-      saucerPilotDay(),
-      lanternNight(),
-      subZeroDay(),
-      ...[1, 2, 3, 4, 5, 6, 7].map((day) =>
-        tellStory(createBot(10 + day, day % 9, day)),
-      ),
-    ];
-    for (const bot of bots) expect(bot.here().tick).toBeLessThan(maxTicks);
-    const reached = new Set(bots.flatMap(earned));
-    expect([...reached].sort()).toEqual([...milestoneIds].sort());
-    expect(new Set(milestoneIds).size).toBe(milestoneIds.length);
-    expect(milestoneIds.length).toBe(40);
-  });
+  it(
+    "are all within reach of legal days, each of which fits inside one day",
+    () => {
+      const bots = [
+        busyDay(),
+        hotDay(),
+        stormDay(false),
+        stormDay(true),
+        drainDay(),
+        cornersDay(),
+        diamondDay(),
+        grassDay(),
+        nightDay(),
+        moonDay(),
+        machineDay(),
+        tripDay(),
+        saucerDay(["hardware", "pizza"], false, 0),
+        saucerDay([], true, 1),
+        saucerDay([]),
+        masksDay(),
+        roadTripDay(),
+        bigRigDay(),
+        roofDay(),
+        saucerPilotDay(),
+        lanternNight(),
+        subZeroDay(),
+        ...[1, 2, 3, 4, 5, 6, 7].map((day) =>
+          tellStory(createBot(10 + day, day % 9, day)),
+        ),
+      ];
+      for (const bot of bots) expect(bot.here().tick).toBeLessThan(maxTicks);
+      const reached = new Set(bots.flatMap(earned));
+      expect([...reached].sort()).toEqual([...milestoneIds].sort());
+      expect(new Set(milestoneIds).size).toBe(milestoneIds.length);
+      expect(milestoneIds.length).toBe(40);
+    },
+    slow,
+  );
 
   it("are each earned for what the day did, and only that", () => {
     expect(earned(busyDay())).toEqual(["seed-paper", "grinder", "dead-locker"]);

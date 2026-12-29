@@ -1,13 +1,16 @@
-import { BoxGeometry, Group, Mesh, MeshToonMaterial } from "three";
+import { Group } from "three";
 
 import type { Ride } from "../rules/types.ts";
-import { buildKit, kits } from "./kits.ts";
+import { kitMaterial } from "./kit/material.ts";
+import { single, type KitName } from "./kit/kit.ts";
+import { modelFor } from "./kits.ts";
+import { addNeon, type Neon } from "./neon.ts";
 import { buildSaucer } from "./saucers.ts";
-import { toonSteps } from "./textures.ts";
 
-// The ride under the hero (`kits.ts` builds each): only one shows at a time. A ride taken from the kerb keeps its own colour, a car its
-// broken side window; the driver's door swings open and shut as the hero gets in; the helicopter's rotor turns, and the visitors' saucer
-// spins under the hero's feet.
+// The ride under the hero (`kits.ts` says which model): only one shows at a time. A ride taken from the kerb keeps its own colour; its
+// windows are clear, and the driver's door swings open and shut as the hero gets in; its wheels turn as far as it has
+// gone; the helicopter's rotor turns, and the visitors' saucer
+// spins under the hero's feet; the Fancy Lot's hover car glows.
 export interface Rides {
   readonly root: Group;
   show(
@@ -18,112 +21,121 @@ export interface Rides {
     turn: number,
     seconds: number,
     paint?: string,
-    broken?: boolean,
     // How far the driver's door is open (0 shut, 1 wide).
     door?: number,
+    // Which one it is, by its id, for a car is one of eight (`kits.ts`).
+    id?: string,
   ): void;
 }
 
-const kinds: readonly Exclude<Ride, "foot">[] = [
-  "bike",
-  "board",
-  "boat",
-  "car",
-  "heli",
-  "moto",
-  "saucer",
-  "scooter",
-  "semi",
-  "truck",
-  "van",
-];
 const standard: Readonly<Record<string, string>> = {
   bike: "#ff5d5d",
   board: "#ff7a1a",
   car: "#e0b341",
+  hover: "#e6e9f2",
   moto: "#11131c",
   scooter: "#5beac6",
   semi: "#2f6fb5",
   truck: "#3fae6b",
   van: "#f4f8ff",
 };
-// Where each ride with a driver's door has its hinge (the door's front edge, on the left) and how long and tall the door is (metres).
-const doors: Readonly<
-  Record<string, readonly [number, number, number, number, number]>
-> = {
-  car: [0.99, 0.82, 0.55, 1.3, 0.75],
-  semi: [1.27, 1.35, 2.1, 1.5, 1.4],
-  truck: [1.01, 0.95, 2.2, 1.2, 0.8],
-  van: [1.01, 0.8, 1.6, 1.1, 0.95],
+// Where each door has its hinge: the door's front edge, on the left (metres).
+const hinges: Readonly<Partial<Record<KitName, readonly [number, number]>>> = {
+  coupe: [0.98, 0.7],
+  hover: [1.03, 0.7],
+  hatch: [0.87, 0.88],
+  saloon: [0.97, 1],
+  sedan: [0.92, 0.98],
+  semi: [1.27, 0.77],
+  suv: [0.99, 0.95],
+  taxi: [0.92, 0.98],
+  truck: [1.02, 1.3],
+  van: [1, 1.18],
 };
+const rotorAt = -0.25;
+
+// One ride made ready: what hangs on a hinge or an axle on a pivot of its own.
+interface Ready {
+  readonly group: Group;
+  readonly hinge: Group | null;
+  readonly rotor: Group | null;
+}
 
 export function buildRides(): Rides {
   const root = new Group();
   root.name = "rides";
-  const built = new Map<Ride, Group>();
-  const hinges: Group[] = [];
-  const paint = new MeshToonMaterial({
-    color: "#e0b341",
-    gradientMap: toonSteps,
-  });
-  let rotor: Mesh | null = null;
-  const crack = new Mesh(
-    new BoxGeometry(0.04, 0.4, 0.8),
-    new MeshToonMaterial({ color: "#f4f8ff", gradientMap: toonSteps }),
-  );
-  crack.name = "broken-window";
+  const built = new Map<string, Ready>();
+  const paint = kitMaterial();
+  // Its windows are clear, to see who is inside.
+  const clear = kitMaterial({ glass: true, tint: 0.14 });
   let spinner: Group | null = null;
-  for (const ride of kinds) {
-    const group = buildKit(kits[ride], paint);
-    group.name = ride;
+  let glow: Neon | null = null;
+  const make = (ride: Exclude<Ride, "foot">, model: KitName): Ready => {
     // The visitors' saucer, small enough to stand on, turning under the hero's feet.
+    const group = ride === "saucer" ? new Group() : single(model, paint, clear);
     if (ride === "saucer") {
       spinner = buildSaucer();
       spinner.scale.setScalar(0.42);
       spinner.position.y = 0.32;
       group.add(spinner);
     }
-    if (ride === "heli") {
-      rotor = new Mesh(
-        new BoxGeometry(7, 0.08, 0.35),
-        new MeshToonMaterial({ color: "#11131c", gradientMap: toonSteps }),
+    const pivot = (part: string, x: number, z: number): Group | null => {
+      const meshes = [part, `${part}glass`].flatMap(
+        (name) => group.getObjectByName(name) ?? [],
       );
-      rotor.position.y = 2.8;
-      group.add(rotor);
+      if (meshes.length === 0) return null;
+      const on = new Group();
+      on.name = `${part}-pivot`;
+      on.position.set(x, 0, z);
+      for (const mesh of meshes) mesh.position.set(-x, 0, -z);
+      on.add(...meshes);
+      group.add(on);
+      return on;
+    };
+    const at = hinges[model];
+    // The hover car floats (`lift.ts`) over a pool of its own light, lit along its body.
+    if (ride === "hover") {
+      glow = addNeon(group, {
+        at: [0, 0.8, 0],
+        colour: "#ff3df2",
+        halo: 4,
+        pool: [4, 6.4],
+      });
+      const pool = glow.root.getObjectByName("neon-pool");
+      if (pool !== undefined) pool.position.y = -0.4;
     }
-    if (ride === "car") {
-      crack.position.set(0.84, 1.12, -0.2);
-      group.add(crack);
-    }
-    const hinge = doors[ride];
-    if (hinge !== undefined) {
-      const [hx, hy, hz, long, tall] = hinge;
-      const pivot = new Group();
-      pivot.name = "door";
-      pivot.position.set(hx, hy, hz);
-      const panel = new Mesh(new BoxGeometry(0.06, tall, long), paint);
-      panel.position.z = -long / 2;
-      pivot.add(panel);
-      group.add(pivot);
-      hinges.push(pivot);
-    }
-    built.set(ride, group);
     root.add(group);
-  }
+    return {
+      group,
+      hinge: at === undefined ? null : pivot("door", at[0], at[1]),
+      rotor: pivot("rotor", 0, rotorAt),
+    };
+  };
+  const last = { x: 0, z: 0 };
   return {
     root,
-    show(ride, x, y, z, turn, seconds, colour, broken = false, door = 0) {
-      for (const pivot of hinges) pivot.rotation.y = door * 1.15;
-      for (const [name, group] of built) {
-        group.visible = name === ride;
-        if (name !== ride) continue;
-        group.position.set(x, y, z);
-        group.rotation.y = turn;
-      }
+    show(ride, x, y, z, turn, seconds, colour, door = 0, id) {
+      for (const { group } of built.values()) group.visible = false;
+      if (ride === "foot") return;
+      const model = modelFor(ride, id);
+      const key = ride === "saucer" ? ride : model;
+      const ready = built.get(key) ?? make(ride, model);
+      built.set(key, ready);
+      const { group, hinge, rotor } = ready;
+      group.name = ride;
+      group.visible = true;
+      group.position.set(x, y, z);
+      group.rotation.y = turn;
+      if (hinge !== null) hinge.rotation.y = -door * 1.15;
+      // The wheels turn as far as it has gone the way it faces; a jump from one place to another turns nothing.
+      const gone =
+        (x - last.x) * Math.sin(turn) + (z - last.z) * Math.cos(turn);
+      if (Math.abs(gone) < 3) paint.userData.roll.value += gone;
+      Object.assign(last, { x, z });
       paint.color.set(colour ?? standard[ride] ?? "#e0b341");
-      crack.visible = broken;
       if (rotor !== null) rotor.rotation.y = seconds * 18;
       if (spinner !== null) spinner.rotation.y = seconds * 2.4;
+      if (ride === "hover") glow?.show(seconds);
     },
   };
 }

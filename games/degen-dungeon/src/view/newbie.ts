@@ -2,18 +2,13 @@ import type { Scene } from "three";
 
 import { echoAt } from "../rules/machine.ts";
 import type { DayState } from "../rules/types.ts";
-import { buildActor, heightOf, type Actor } from "./actor.ts";
+import { buildActor, type Actor } from "./actor.ts";
 import type { Subject } from "./camera.ts";
 import { metres } from "./city.ts";
-import { modelOf, rigged, type Model } from "./models/load.ts";
-import type { ModelName } from "./models/packed.ts";
 
 // The hero's newbie self on a trip back through the Time Machine: a second, smaller body of the hero who is travelling, standing where the
 // rules say and turned to face them. While it is being answered, the close-up is on it.
-export function createNewbie(
-  scene: Scene,
-  loaded: ReadonlyMap<ModelName, Model>,
-) {
+export function createNewbie(scene: Scene) {
   let echo: { readonly actor: Actor; readonly hero: number } | null = null;
   return {
     hide(): void {
@@ -32,11 +27,6 @@ export function createNewbie(
         echo = { actor: buildActor(state.hero), hero: state.hero };
         echo.actor.root.name = "echo";
         echo.actor.root.scale.multiplyScalar(0.85);
-        const name = modelOf[state.hero];
-        const model =
-          name === undefined || name === null ? undefined : loaded.get(name);
-        if (model !== undefined)
-          echo.actor.wear(rigged(model, heightOf(state.hero)));
         scene.add(echo.actor.root);
       }
       const body = echo.actor.root;

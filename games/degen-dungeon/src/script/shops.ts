@@ -1,5 +1,6 @@
 // What the mom-and-pop shops say over the counter, by kind (the rules' `counters`, whose prices the first answer names), the lantern
 // ground after dark, and the trip to the moon. Each line is written once. A draft for the owner.
+const lookRound = "Look around the ship first";
 export const shopTalks: Readonly<
   Record<string, { readonly answers: readonly string[]; readonly say: string }>
 > = {
@@ -72,36 +73,46 @@ export const shopTalks: Readonly<
     say: "Lint, and one lonely sock. Very clean lint, though.",
   },
   "window-empty": {
-    answers: ["Climb back out"],
-    say: "An empty flat with a sign that says TO LET. Bare floorboards, and an echo when you breathe.",
+    answers: ["Pocket it"],
+    say: "One floorboard rocks under your foot. Below it, in a biscuit tin: 15 DUN and a note that says for a rainy day.",
   },
   "window-loft": {
-    answers: ["Climb back out"],
-    say: "An artist's loft. The painter hands you a pencil and lets you sketch the rooftops from the sill.",
+    answers: ["Thank them"],
+    say: "The painter never looks up from the easel: everybody uses the stairs, you know. Then a pencil and a clean page for you. Sketch the rooftops while the light lasts.",
   },
   "window-shut": {
-    answers: ["Climb back out"],
+    answers: ["Hold on tight"],
     say: "Somebody is home, and not pleased to see a face at the window. It slams. They will mention it to the beat cop.",
   },
   "window-snack": {
-    answers: ["Climb back out"],
-    say: "A neighbour leaning on the sill offers you half a sandwich and the news from up here.",
+    answers: ["Thank them"],
+    say: "You must be the climber! Half a sandwich, a glass of water, and all the news from up here. Go on, have a look out of the window.",
   },
   abduction: {
     answers: [
       "Offer the glow sticks and pizza",
       "Show them your meme coins",
       "Go quietly",
+      lookRound,
     ],
-    say: "A hum, a light, and the street drops away. You are aboard a saucer. Small silver visitors blink at you, very politely, and wait.",
+    say: "The envoy, tall and silver with eyes like moons, bows. They point at your hands, very politely, and wait.",
   },
   visit: {
     answers: [
       "Share the glow sticks and pizza",
       "Trade them your meme coins",
       "Ask to be set down",
+      lookRound,
     ],
-    say: "The visitors know you now. A soft hum, a warm light, and you are aboard again among small silver friends, who blink hello.",
+    say: "A visitor waves all six fingers. The visitors know you now, and they blink hello in three colours.",
+  },
+  "alien-stall": {
+    answers: ["A star map, 20", "A moon rock, 30", "Zero-g gum, 7", "Leave"],
+    say: "The star stall floats a little off the deck. A visitor spreads out wonders from far away and hums a price.",
+  },
+  "alien-pad": {
+    answers: ["Beam me down", "Stay aboard"],
+    say: "A ring of light on the deck. Step in, and the beam carries you back down to the crossing.",
   },
   colony: {
     answers: ["Say hello", "Leave"],
