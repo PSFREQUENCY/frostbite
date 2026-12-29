@@ -14,7 +14,7 @@ import { faceOf, lookNames } from "./face.ts";
 import { type Hands, handsOf } from "./hands.ts";
 import { createMotion, type MotionInput } from "./motion.ts";
 import { gaits, type MoveName } from "./moves.ts";
-import { bindingsOf, coarser, giveLooks, people, shapeOf } from "./people.ts";
+import { bindingsOf, coarser, giveLooks, personOf, shapeOf } from "./people.ts";
 import { buildRig } from "./rig.ts";
 import { skinsOf } from "./skins.ts";
 
@@ -70,7 +70,7 @@ export function buildCharacter(
   options: CharacterOptions,
 ): Character {
   const { detail, tone } = options;
-  const person = people[hero];
+  const person = personOf(hero);
   const rig = buildRig(person.build, {
     bindings: bindingsOf(person),
     legs: person.legs,

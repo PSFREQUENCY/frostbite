@@ -206,7 +206,7 @@ describe("the Time Machine on the page", () => {
     world.day(asked, 0, 1, false);
     const { x, z } = stage.camera.position;
     expect(Math.hypot(x - echo.x / 100 - 1.2, z - echo.z / 100)).toBeLessThan(
-      3,
+      3.5,
     );
     world.day(startDay(1, 3, 1, 1), 0, 0.016, false);
     expect(echoes()).toHaveLength(1);

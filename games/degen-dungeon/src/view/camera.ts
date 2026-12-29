@@ -13,7 +13,8 @@ export interface Pose {
   readonly from: Vec;
   readonly look: Vec;
 }
-export type Intent = "follow" | "hands" | "ride" | "sky" | "talk" | "vista";
+export type Intent =
+  "follow" | "hands" | "ride" | "sky" | "talk" | "vista" | "window";
 // Who the camera is on: where they stand (metres) and the way they face (radians from east toward south).
 export interface Subject {
   readonly heading: number;
@@ -35,6 +36,8 @@ export interface Room {
     readonly z: number;
   } | null;
   readonly speed: number;
+  // How tall whoever it is on stands (metres), horns, hat and all, to keep a head in the frame of a close-up.
+  readonly tall?: number;
 }
 
 const closeUps: readonly Intent[] = ["hands", "talk"];
@@ -65,7 +68,10 @@ export function poseFor(
   };
   switch (intent) {
     case "follow": {
-      if (room.sealed) return back(5.4, 2.5, 2.5, 60);
+      if (room.sealed)
+        return room.sealed.reach < 5
+          ? back(2.7, 1.9, 1.6, 64)
+          : back(5.4, 2.5, 2.5, 60);
       if (room.indoors) return back(3.2, 1.9, 2, 58);
       const far = mix(4.4, 7.2, room.open) + room.speed * 1.4;
       const high = mix(2.2, 3.4, room.open) - (room.low ? 0.8 : 0);
@@ -85,16 +91,30 @@ export function poseFor(
       return back(8.5 + room.speed * 2, 3.4, 6, 58 + room.speed * 6);
     case "sky":
       return back(18, 11, 8, 60);
-    case "talk":
+    case "talk": {
+      // The top of the head a hand's breadth under the top of the frame, however tall they are; a little further off from someone big.
+      const tall = room.tall ?? 1.75;
+      const far = 1.6 + tall * 0.6;
+      const middle = tall + 0.14 - far * 0.285;
       return {
         fov: 30,
         from: [
-          x + ahead * 2.6 - aside * 0.9,
-          y + 1.5,
-          z + aside * 2.6 + ahead * 0.9,
+          x + ahead * far - aside * far * 0.35,
+          y + middle + 0.15,
+          z + aside * far + ahead * far * 0.35,
         ],
-        look: [x, y + 1.3, z],
+        look: [x, y + middle, z],
       };
+    }
+    case "window": {
+      // At an open window, leaning on the sill: the town outside it, from up here.
+      const at = room.sealed ?? { reach: 0, x, z };
+      return {
+        fov: 62,
+        from: [at.x + ahead * at.reach, y + 1.6, at.z + aside * at.reach],
+        look: [x + ahead * 14, y - 0.4, z + aside * 14],
+      };
+    }
     case "vista":
       // Over the shoulder of someone sitting up high, the whole city spread out ahead and below them.
       return {
@@ -132,8 +152,8 @@ export interface Rig {
   // How open the ground is round a point (metres): the share of rays that run 14 metres without meeting a building.
   openness(x: number, z: number): number;
   pose(): Pose;
-  // Puts the camera exactly at a pose (a clip's), keeping the way it looks for after.
-  set(pose: Pose): void;
+  // Puts the camera exactly at a pose (a clip's), keeping the way it looks for after; brought in out of any building if it is `clear` to.
+  set(pose: Pose, clear?: boolean): void;
   // The way the camera looks, which the stick's "up" means (radians from east toward south).
   yaw(): number;
 }
@@ -161,6 +181,12 @@ export function pulledIn(
 function within([x, y, z]: Vec, at: NonNullable<Room["sealed"]>): Vec {
   const [dx, dz] = [x - at.x, z - at.z];
   const part = Math.min(1, at.reach / Math.max(0.01, Math.hypot(dx, dz)));
+  // Under a flat's ceiling too, and in its corners, but not in its walls.
+  if (at.reach < 5) {
+    const hold = (d: number): number =>
+      Math.max(-at.reach, Math.min(at.reach, d));
+    return [at.x + hold(dx), Math.min(at.floor + 2.4, y), at.z + hold(dz)];
+  }
   return [at.x + dx * part, Math.max(at.floor + 1, y), at.z + dz * part];
 }
 
@@ -179,7 +205,8 @@ export function createRig(
       // Let into a saucer or out of one, it is there at once, and never comes in through the hull.
       const through = shut !== Boolean(room.sealed);
       shut = Boolean(room.sealed);
-      if (through) yaw = shut ? northward : yaw;
+      if (through)
+        yaw = (room.sealed?.reach ?? 0) > 5 ? northward : subject.heading;
       // The camera swings behind the hero while they go, unless they turned to face it.
       const turn = turnTo(yaw, subject.heading);
       if (moving && !closeUps.includes(intent) && Math.abs(turn) < 1.75)
@@ -240,8 +267,12 @@ export function createRig(
       return clear / 8;
     },
     pose: () => now,
-    set(pose) {
-      now = pose;
+    set(pose, clear = false) {
+      const [x, y, z] = pose.look;
+      now = clear && !inside(x, z) ? pulledIn(pose, inside) : pose;
+      const [fx, fy, fz] = now.from;
+      const floor = Math.min(ground(fx, fz) + 0.3, y);
+      if (fy < floor) now = { ...now, from: [fx, floor, fz] };
     },
     yaw: () => yaw,
   };

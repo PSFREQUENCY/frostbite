@@ -98,6 +98,10 @@ export function clothsOf(hero: PersonId, tone: Tone, uniform?: Wear): Cloths {
     tone,
     { ...twill, key: "jacket-twill" },
   );
+  const woven = (bottom: string, top: string) => () => ({
+    bottom: cloth(tone, "twill", bottom, { ...twill, sheen: 0.25 }),
+    top: cloth(tone, "waffle", top, waffle),
+  });
   // What each of Nakasato's townspeople wears (`art/people/cast.py`): Kojo's work shirt and trousers, Ama's shop shirt and wide trousers,
   // Dayo's neon hoodie and joggers, and Rosa's teal cardigan and wide trousers.
   const wear: Readonly<Record<PersonId, () => Omit<Cloths, "jacket">>> = {
@@ -117,6 +121,17 @@ export function clothsOf(hero: PersonId, tone: Tone, uniform?: Wear): Cloths {
       bottom: cloth(tone, "twill", "#1f4f5a", { ...twill, sheen: 0.25 }),
       top: cloth(tone, "waffle", "#3fd0c9", waffle),
     }),
+    arjun: woven("#3b3a36", "#2f7d6b"),
+    conor: woven("#4a3d30", "#5d6b4a"),
+    freya: woven("#2f3b52", "#3a6ea5"),
+    kenji: () => ({
+      bottom: cloth(tone, "fleece", "#3a3f4c", fleece),
+      top: cloth(tone, "fleece", "#23262e", fleece),
+    }),
+    lucia: woven("#1d1b22", "#c8323c"),
+    mateo: woven("#3a4a63", "#e9e2d0"),
+    mei: woven("#2f6f62", "#efe6da"),
+    priya: woven("#7a1f4a", "#e08a1e"),
   };
   if (uniform !== undefined)
     return {

@@ -126,7 +126,7 @@ function lookOf(spot: Spot): { look: Group; neon: Neon | null } | null {
   }
   const tool = tools[spot.id];
   if (tool !== undefined) {
-    const look = build(piecesById[spot.id] ?? pieces.tool ?? []);
+    const look = build(piecesById[spot.id] ?? []);
     const [shape, colour, hangs] = tool;
     const floating = clueShape(shape);
     floating.name = "floating";

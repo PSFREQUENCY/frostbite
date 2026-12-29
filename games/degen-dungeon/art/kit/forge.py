@@ -198,9 +198,12 @@ class Kit:
         for row in range(len(grid) - 1):
             for k in range(n if closed else n - 1):
                 j = (k + 1) % n
+                here = look(row, k) if callable(look) else look
+                if here is None:
+                    continue
                 quad = [grid[row][k], grid[row][j], grid[row + 1][j], grid[row + 1][k]]
                 face = bm.faces.new(quad)
-                face.material_index = self.mark(look(row, k) if callable(look) else look)
+                face.material_index = self.mark(here)
         for which, row in enumerate((0, -1)):
             if caps[which]:
                 face = bm.faces.new(grid[row] if which else grid[row][::-1])
@@ -263,7 +266,7 @@ class Kit:
                     by.setdefault(c, []).append(t)
             for corners, normal, area, mark in tris:
                 look = self.finishes[mark]
-                group = part or ("glass" if look["s"] else "")
+                group = part + "glass" if look["s"] else part
                 target = order.setdefault(group, [])
                 for c in corners:
                     n = Vector((0, 0, 0))
@@ -338,9 +341,10 @@ def shut(name, bm):
 
 
 def carve(kit, thing, cutters, look):
-    """Cuts closed things out of a closed thing, the walls of each cut in `look`."""
-    k = kit.mark(look)
-    for cutter in cutters:
+    """Cuts closed things out of a closed thing, the walls of each cut in `look` (or the look a cutter brings along)."""
+    for one in cutters:
+        cutter, own = one if isinstance(one, tuple) else (one, look)
+        k = kit.mark(own)
         for one in cutter.data.attributes["mark"].data:
             one.value = k
         mod = thing.modifiers.new("cut", "BOOLEAN")

@@ -131,6 +131,7 @@ describe("bumping into people", () => {
     walkers.show(1, 1, null);
     // The nearest of the first kind is drawn first: watch them, where they are.
     const torsos = meshOf(walkers.root, "company-0");
+    const awake = torsos?.count ?? 0;
     const before = first(torsos);
     expect(before.up).toBeCloseTo(1);
     const near = { x: before.at.x, z: before.at.z };
@@ -146,7 +147,7 @@ describe("bumping into people", () => {
     expect(first(torsos).up).toBeCloseTo(1);
     // At night the streets are emptier, and with nobody about nothing is drawn.
     walkers.show(9, 0.5, null, near);
-    expect(torsos?.count).toBe(8);
+    expect(torsos?.count).toBeLessThan(awake);
     walkers.show(9, 0, null);
     expect(walkers.root.visible).toBe(false);
     const crowd = buildCrowd();

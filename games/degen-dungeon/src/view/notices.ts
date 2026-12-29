@@ -12,6 +12,7 @@ import { hash } from "./hash.ts";
 import { kerbs, type Kerb } from "./kerbs.ts";
 import { many, type Placed } from "./kit/kit.ts";
 import { matte } from "./kit/matte.ts";
+import { roofAt } from "./lots.ts";
 import { lamps, screens } from "./pavement.ts";
 import { podiumAt } from "./podium.ts";
 import { createShell } from "./shell.ts";
@@ -61,7 +62,11 @@ export function buildNotices(): Group {
     );
   };
   const cases = kerbs(13, 0.08, 5).filter(
-    ({ x, z }, index) => hash(index, 2, 5) <= 0.5 && podiumAt(x, z) === null,
+    ({ turn, x, z }, index) =>
+      hash(index, 2, 5) <= 0.5 &&
+      podiumAt(x, z) === null &&
+      // Only where there is a wall to hang on: a lawn has none, and a landmark's stands back from the kerb.
+      roofAt(x - Math.sin(turn), z - Math.cos(turn)) !== null,
   );
   cases.forEach((kerb, index) => paste(kerb, 0.055, 0.61, 0.98, 1.84, index));
   lamps.forEach((kerb, index) => {

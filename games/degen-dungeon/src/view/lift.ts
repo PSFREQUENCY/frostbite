@@ -7,6 +7,7 @@ import type { DayState } from "../rules/types.ts";
 import { aboardFloor } from "../rules/constants.ts";
 import { storeyHeight } from "./haus-floors.ts";
 import { deckHeight as saucerDeck } from "./saucer-deck.ts";
+import { flatHeight } from "./flat-height.ts";
 import { roofAt } from "./lots.ts";
 
 // How high above the ground something carries the hero, in metres: the Green Line's lift up to the platform and the train along the
@@ -27,6 +28,7 @@ export function liftOf(
       | "beamed"
       | "done"
       | "elevator"
+      | "flat"
       | "floor"
       | "flyHigh"
       | "flyUntil"
@@ -55,6 +57,7 @@ export function liftOf(
   const steps = riseAt(state.x ?? 0, state.z ?? 0);
   if (steps !== null) return (steps / 1_000) * storeyHeight;
   if (state.floor === aboardFloor) return saucerDeck;
+  if (state.flat) return flatHeight(state.flat);
   if ((state.floor ?? 0) > 0) return (state.floor ?? 0) * storeyHeight;
   // The hover car rides on air, bobbing a little.
   if (state.ride === "hover")

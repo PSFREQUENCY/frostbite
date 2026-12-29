@@ -69,16 +69,23 @@ describe("where to go next", () => {
 });
 
 describe("the street", () => {
-  it("takes a car from its kerb, throws glass, and leaves it where the hero steps off", () => {
+  it("takes a car from its kerb, keeps its door to the pavement, and leaves it where the hero steps off", () => {
     if (car === undefined) throw new Error("no parked car");
     const parked = buildParked();
     const day = started(1, 7, 3);
-    const glass = parked.root.getObjectByName("glass-burst");
-    parked.show(day, 10, 10, 0, 0);
+    parked.show(day, 10, 10, 0);
+    // Its driver's door opens for the hero coming up to it, and for nobody across the street.
+    const kerb = parked.standsAt(car.id);
+    if (kerb === undefined) throw new Error("not parked");
+    const door = [
+      kerb.x + Math.cos(kerb.turn) * 1.45,
+      kerb.z - Math.sin(kerb.turn) * 1.45,
+    ] as const;
+    expect(parked.beside(day, ...door)?.id).toBe(car.id);
+    expect(parked.beside(day, door[0] + 9, door[1] + 9)?.id).not.toBe(car.id);
     const taken = { ...day, done: [car.id], ride: "car" as const, tick: 30 };
-    parked.show(taken, 10, 10, 0, 1);
-    parked.show(taken, 10, 10, 0, 1.3);
-    expect(glass?.visible).toBe(true);
+    parked.show(taken, 10, 10, 0);
+    expect(parked.beside(taken, ...door)?.id).not.toBe(car.id);
     const stepped = {
       ...taken,
       left: [{ id: car.id, ride: "car" as const, x: 2_000, z: 2_000 }],
@@ -86,14 +93,13 @@ describe("the street", () => {
       x: 2_000,
       z: 2_000,
     };
-    parked.show(stepped, 20, 20, 0, 3);
-    expect(glass?.visible).toBe(false);
+    parked.show(stepped, 20, 20, 0);
     expect(parked.leftAt(car.id)?.z).toBeCloseTo(21.35);
     expect(parked.leftAt("nobody")).toBeUndefined();
-    parked.show(stepped, 25, 25, 1, 3.1, car.id);
-    parked.show({ ...stepped, left: [] }, 25, 25, 1, 3.2);
+    parked.show(stepped, 25, 25, 1, car.id);
+    parked.show({ ...stepped, left: [] }, 25, 25, 1);
     expect(parked.leftAt(car.id)).toBeUndefined();
-    parked.show(stepped, 20, 20, 0, 3.3);
+    parked.show(stepped, 20, 20, 0);
     // Some car stands just where it was left.
     const matrix = new Matrix4();
     const places: number[] = [];

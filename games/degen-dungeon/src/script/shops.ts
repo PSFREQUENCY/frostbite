@@ -73,20 +73,20 @@ export const shopTalks: Readonly<
     say: "Lint, and one lonely sock. Very clean lint, though.",
   },
   "window-empty": {
-    answers: ["Climb back out"],
-    say: "An empty flat with a sign that says TO LET. Bare floorboards, and an echo when you breathe.",
+    answers: ["Pocket it"],
+    say: "One floorboard rocks under your foot. Below it, in a biscuit tin: 15 DUN and a note that says for a rainy day.",
   },
   "window-loft": {
-    answers: ["Climb back out"],
-    say: "An artist's loft. The painter hands you a pencil and lets you sketch the rooftops from the sill.",
+    answers: ["Thank them"],
+    say: "The painter never looks up from the easel: everybody uses the stairs, you know. Then a pencil and a clean page for you. Sketch the rooftops while the light lasts.",
   },
   "window-shut": {
-    answers: ["Climb back out"],
+    answers: ["Hold on tight"],
     say: "Somebody is home, and not pleased to see a face at the window. It slams. They will mention it to the beat cop.",
   },
   "window-snack": {
-    answers: ["Climb back out"],
-    say: "A neighbour leaning on the sill offers you half a sandwich and the news from up here.",
+    answers: ["Thank them"],
+    say: "You must be the climber! Half a sandwich, a glass of water, and all the news from up here. Go on, have a look out of the window.",
   },
   abduction: {
     answers: [

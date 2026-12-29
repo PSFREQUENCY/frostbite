@@ -21,8 +21,8 @@ export interface DashRoute {
     near?: { readonly x: number; readonly z: number },
   ): void;
 }
-// How many of each of the four kinds are drawn at most, and what they do: cheer, jump and wave.
-const each = 16;
+// How many of each of the kinds are drawn at most, and what they do: cheer, jump and wave.
+const most = 64;
 const cheers: readonly MoveName[] = ["cheer", "hop", "jacks", "waveGlad"];
 
 // The street way from one place to the next (centimetres): along one axis then the other, by whichever corner keeps to the streets, or
@@ -134,7 +134,7 @@ export function buildDashRoute(): DashRoute {
   const signs = new InstancedMesh(
     softBox(0.9, 0.55, 0.05),
     new MeshBasicMaterial({ color: "#ffffff" }),
-    each * 4,
+    most,
   );
   signs.name = "dash-signs";
   root.add(ribbon, signs);
@@ -163,12 +163,11 @@ export function buildDashRoute(): DashRoute {
         ribbon.instanceColor.needsUpdate = true;
       // The crowd cheers, jumps and waves, the nearest of each kind drawn, some with their signs up.
       if (crowd === null) {
-        crowd = gather(each * 4);
+        crowd = gather(most);
         crowd.company.group.name = "dash-crowd";
         root.add(crowd.company.group);
       }
       const drawn = crowd;
-      const counts = [0, 0, 0, 0];
       let held = 0;
       people
         .map((one, index) => ({
@@ -177,13 +176,10 @@ export function buildDashRoute(): DashRoute {
           one,
         }))
         .sort((a, b) => a.gap - b.gap)
+        .slice(0, most)
         .forEach(({ index, one: { face, phase, sign, x, z } }) => {
-          const kind = index % 4;
-          const slot = counts[kind] ?? 0;
-          if (slot >= each) return;
-          counts[kind] = slot + 1;
-          drawn.put(
-            slot * 4 + kind,
+          drawn.add(
+            index,
             x,
             0,
             z,
@@ -211,8 +207,8 @@ export function buildDashRoute(): DashRoute {
           );
           held += 1;
         });
-      drawn.company.show(counts);
-      drawn.company.settle();
+
+      drawn.settle();
       signs.count = held;
       signs.instanceMatrix.needsUpdate = true;
       if (signs.instanceColor !== null) signs.instanceColor.needsUpdate = true;

@@ -118,6 +118,7 @@
   }
   :root:root body main .actions #act::before {
     content: "ACT";
+    content: "ACT" / "";
     font-size: 0.9rem;
   }
   :root:root body main .actions #jump {
@@ -126,6 +127,7 @@
   }
   :root:root body main .actions #jump::before {
     content: "JUMP";
+    content: "JUMP" / "";
   }
   :root:root body main .actions #run {
     right: max(1.65rem, calc(env(safe-area-inset-right) + 1.15rem));
@@ -133,6 +135,7 @@
   }
   :root:root body main .actions #run::before {
     content: "RUN";
+    content: "RUN" / "";
   }
   :root:root body main .actions #duck {
     right: max(5.6rem, calc(env(safe-area-inset-right) + 5.1rem));
@@ -140,6 +143,7 @@
   }
   :root:root body main .actions #duck::before {
     content: "DUCK";
+    content: "DUCK" / "";
   }
   :root:root body main .actions #crawl {
     right: max(9.6rem, calc(env(safe-area-inset-right) + 9.1rem));
@@ -147,6 +151,7 @@
   }
   :root:root body main .actions #crawl::before {
     content: "CRAWL";
+    content: "CRAWL" / "";
   }
   :root:root body main .actions #look {
     right: max(1.65rem, calc(env(safe-area-inset-right) + 1.15rem));
@@ -155,6 +160,7 @@
   }
   :root:root body main .actions #look::before {
     content: "SEE\A" attr(data-left) "s";
+    content: "SEE\A" attr(data-left) "s" / "";
   }
   :root:root body main .actions #pack {
     right: max(5.6rem, calc(env(safe-area-inset-right) + 5.1rem));
@@ -162,6 +168,7 @@
   }
   :root:root body main .actions #pack::before {
     content: "BAG";
+    content: "BAG" / "";
   }
   :root:root body main .actions #up {
     right: max(1.65rem, calc(env(safe-area-inset-right) + 1.15rem));
@@ -169,6 +176,7 @@
   }
   :root:root body main .actions #up::before {
     content: "CLIMB";
+    content: "CLIMB" / "";
   }
   :root:root body main .actions #down {
     right: max(5.6rem, calc(env(safe-area-inset-right) + 5.1rem));
@@ -176,6 +184,7 @@
   }
   :root:root body main .actions #down::before {
     content: "DROP";
+    content: "DROP" / "";
   }
   :root:root body main .actions button:disabled {
     opacity: 0.45;
@@ -189,6 +198,8 @@
     :is(#jump, #run, #duck, #crawl, #look, #pack, #up, #down) {
     visibility: hidden;
   }
+  /* (There is nothing to pause yet, either.) */
+  :root:root body:not([data-awake="yes"]) main .actions #pause,
   :root body:not([data-awake="yes"]) main .bar {
     visibility: hidden;
   }

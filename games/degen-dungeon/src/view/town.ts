@@ -49,9 +49,9 @@ export interface Town {
   idle(seconds: number): void;
   // Where the hero's own lantern is (metres), while it rises; null otherwise.
   lantern(seconds: number): readonly [number, number, number] | null;
-  // The colour of a parked ride, by its id, and where one left on the street stands.
+  // The colour of a parked ride, by its id, and where those on the street stand.
   paintOf(id: string): string;
-  leftAt: Parked["leftAt"];
+  readonly parked: Pick<Parked, "beside" | "leftAt" | "standsAt">;
   readonly root: Group;
   show(
     day: DayState,
@@ -60,7 +60,7 @@ export interface Town {
     heading: number,
     seconds: number,
     dt: number,
-    // A ride left on the street that is drawn elsewhere for a moment (its door shutting).
+    // A ride on the street that is drawn elsewhere for a moment (its door open or shutting).
     hidden?: string,
   ): void;
   // Writes the player's message on the hero's lantern.
@@ -188,8 +188,8 @@ export function buildTown(): Town {
     },
     lantern: (seconds) =>
       sent !== null && seconds - sent < lanternShot ? lanterns.where() : null,
-    leftAt: (id) => parked.leftAt(id),
     paintOf: (id) => parked.paintOf(id),
+    parked,
     root,
     show(day, x, z, heading, seconds, dt, hidden = "") {
       const { along, dark } = timeOf(day.tick);
@@ -199,7 +199,7 @@ export function buildTown(): Town {
       street.run(seconds, dark);
       shops.show(x, z, dt);
       working.show(x, z, seconds, day.done);
-      parked.show(day, x, z, heading, seconds, hidden);
+      parked.show(day, x, z, heading, hidden);
       walkers.show(seconds, 1 - dark * 0.6, moverOf(day, x, z, heading), {
         x,
         z,

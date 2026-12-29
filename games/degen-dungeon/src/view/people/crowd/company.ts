@@ -95,6 +95,8 @@ const fragmentShader = /* glsl */ `
 
 export interface Kind {
   readonly figure: BufferGeometry;
+  // How many of it there may be at most.
+  readonly most: number;
   readonly packed: PackedPerson;
   // Its movements already written in a picture, to share between crowds; worked out here if not.
   readonly steps?: Steps;
@@ -105,24 +107,28 @@ export interface Doing {
 }
 export interface Company {
   readonly group: Group;
+  // A kind there was no figure for yet.
+  bring(kind: number, made: Kind): void;
   // The sun's and sky's colours, and which way the sun is.
   light(sun: string, sky: string, ground: string, way: Vector3): void;
-  // Where one of them stands, how much of them shows (0 to 1), what they are doing, and their own colour.
+  // Where one of a kind stands, how much of them shows (0 to 1), what they are doing, and their own colour.
   put(
-    index: number,
+    kind: number,
+    slot: number,
     matrix: Matrix4,
     shown: number,
     doing: Doing,
     colour: string,
   ): void;
-  // How many of them are drawn: as many in all, shared out among the kinds, or so many of each kind.
-  show(count: number | readonly number[]): void;
+  // How many of a kind there is room for.
+  room(kind: number): number;
+  // How many of each kind are drawn.
+  show(many: readonly number[]): void;
   settle(): void;
 }
 
 export function createCompany(
-  count: number,
-  kinds: readonly Kind[],
+  kinds: readonly (Kind | null)[],
   moves: readonly MoveName[],
 ): Company {
   const group = new Group();
@@ -134,8 +140,11 @@ export function createCompany(
     uSun: { value: new Color("#ffe2bd") },
     uSunWay: { value: new Vector3(-0.4, 0.8, 0.5) },
   };
-  const drawn = kinds.map(({ figure, packed, steps: written }, kind) => {
-    const many = Math.max(1, Math.ceil((count - kind) / kinds.length));
+  const make = (
+    { figure, most, packed, steps: written }: Kind,
+    kind: number,
+  ) => {
+    const many = Math.max(1, most);
     const steps: Steps = written ?? stepsOf(packed, moves);
     const shape = new BufferGeometry();
     for (const [name, attribute] of Object.entries(figure.attributes))
@@ -162,12 +171,20 @@ export function createCompany(
     mesh.frustumCulled = false;
     group.add(mesh);
     return { mesh, own, steps };
-  });
+  };
+  const drawn = kinds.map((one, kind) =>
+    one === null ? null : make(one, kind),
+  );
   const dye = new Color();
   return {
+    bring(kind, made) {
+      drawn[kind] ??= make(made, kind);
+    },
     group,
     light(sun, sky, ground, way) {
-      for (const { mesh } of drawn) {
+      for (const one of drawn) {
+        if (one === null) continue;
+        const { mesh } = one;
         const shared = mesh.material.uniforms;
         (shared.uSun?.value as Color | undefined)
           ?.set(sun)
@@ -177,31 +194,36 @@ export function createCompany(
         (shared.uSunWay?.value as Vector3 | undefined)?.copy(way);
       }
     },
-    put(index, matrix, shown, { at, move }, colour) {
-      const one = drawn[index % drawn.length];
-      if (one === undefined) return;
-      const slot = Math.floor(index / drawn.length);
-      if (slot >= one.mesh.instanceMatrix.count) return;
+    put(kind, slot, matrix, shown, { at, move }, colour) {
+      const one = drawn[kind];
+      if (
+        one === undefined ||
+        one === null ||
+        slot >= one.mesh.instanceMatrix.count
+      )
+        return;
       one.mesh.setMatrixAt(slot, matrix);
       one.own.shown.setX(slot, shown);
       dye.set(colour);
       one.own.own.setXYZ(slot, dye.r, dye.g, dye.b);
       one.own.rows.setXYZ(slot, one.steps.row(move, at), 0, 0);
     },
+    room: (kind) => drawn[kind]?.mesh.instanceMatrix.count ?? 0,
     settle() {
-      for (const { mesh, own } of drawn) {
+      for (const one of drawn) {
+        if (one === null) continue;
+        const { mesh, own } = one;
         mesh.instanceMatrix.needsUpdate = true;
         for (const attribute of Object.values(own))
           attribute.needsUpdate = true;
       }
     },
-    show(shown) {
-      drawn.forEach(({ mesh }, kind) => {
-        const wanted =
-          typeof shown === "number"
-            ? Math.ceil((shown - kind) / drawn.length)
-            : (shown[kind] ?? 0);
-        mesh.count = Math.max(0, Math.min(mesh.instanceMatrix.count, wanted));
+    show(many) {
+      drawn.forEach((one, kind) => {
+        if (one === null) return;
+        const { mesh } = one;
+        mesh.count = Math.min(mesh.instanceMatrix.count, many[kind] ?? 0);
+        mesh.visible = mesh.count > 0;
       });
     },
   };

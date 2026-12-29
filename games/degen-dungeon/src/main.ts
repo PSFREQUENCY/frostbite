@@ -169,7 +169,8 @@ const loop = createRunLoop({
     clips.watch(before, running.state());
     listEarned(earnedList, running.earned(), titles);
     show(dt);
-    if (!running.state().ended) return true;
+    // The day over, its last scene plays first.
+    if (!running.state().ended || clips.playing()) return true;
     void finish(running);
     return false;
   },
@@ -194,7 +195,7 @@ function choose(choice: Choice): void {
   wakeUntil = 0;
   listEarned(earnedList, running.earned(), titles);
   show();
-  if (!running.state().ended) return;
+  if (!running.state().ended || clips.playing()) return;
   loop.stop();
   void finish(running);
 }
@@ -266,7 +267,6 @@ async function connect(): Promise<void> {
   show();
 }
 
-// The hands, the keys and fingers that move them, and the buttons under the screen.
 const hands = handsFor({
   answers: (day) => panel.answers(day),
   bag: () => bag.toggle(),

@@ -11,7 +11,7 @@ from mathutils import Vector
 from forge import AMBER, BLACK, CHROME, GLASS, GLOSS, LAMP, PAINT, RUBBER, STEEL, TAIL, Kit, carve, finish, shut
 
 SEAM = finish("#08090a", 0.9)
-CABIN = finish("#1c1d22", 0.8, weave="leather")
+CABIN = finish("#45464e", 0.8, weave="leather")
 TAN = finish("#a87b52", 0.55, weave="leather")
 PLATE = finish("#f2f4f0", 0.4)
 
@@ -73,6 +73,15 @@ def wheel(kit, x, y, z, r, w, look="alloy", spokes=5, far=False):
                         ring.append((side * (x + depth + d), y + s * rr + c * q, z + (c * rr - s * q)))
                     rings.append(ring)
                 kit.skin(rings, rim, closed=False, out=(0, y, z))
+
+
+def block(name, x, y, z):
+    """A closed box between two corners, to cut with."""
+    cut = bmesh.new()
+    bmesh.ops.create_cube(cut, size=1)
+    for v in cut.verts:
+        v.co = Vector(mix(a, b, c + 0.5) for (a, b), c in zip((x, y, z), v.co))
+    return shut(name, cut)
 
 
 def car(name, s, far=False):
@@ -191,10 +200,17 @@ def car(name, s, far=False):
         for v in cut.verts:
             v.co = Vector((v.co.x * (W - 0.26), deepy + (v.co.y + 0.5) * 2, mix(b0, b1, v.co.z + 0.5)))
         cutters.append(shut("bed", cut))
-    if not far or "bed" in s:
-        kit.take(carve(kit, body, cutters, SEAM), None)
-    else:
-        kit.take(carve(kit, body, cutters, SEAM), None)
+    # Inside: a cabin hollowed out between the wheels for people to sit in, and the way in at the driver's door.
+    floor = max(low + 0.07, s.get("seat", 0.5) - 0.34)
+    ways = s.get("door")
+    front_wall = min(hi - 0.12, fa - r * deep - 0.04)
+    back_wall = max(lo + 0.2, ba + r * deep + 0.04, s.get("bed", (0, -9, 0))[1] + 0.06)
+    if not far:
+        half = W / 2 * s.get("cabinwide", 0.9) - 0.09
+        cutters.append((block("tub", (-half, half), (floor, 3), (back_wall, front_wall)), CABIN))
+        if ways:
+            cutters.append((block("way", (half - 0.033, W * 0.93), (max(sill(0) + 0.1, floor + 0.017), 2.7), (ways[0] + 0.006, ways[1] - 0.007)), CABIN))
+    kit.take(carve(kit, body, cutters, SEAM), None)
 
     # ---- the cabin ----------------------------------------------------------------------------------------------------------
     ty = H
@@ -246,7 +262,25 @@ def car(name, s, far=False):
                 return PAINT
         return GLASS
 
-    kit.skin(shells, pane, closed=True, out=(0, belt[1][1], (lo + hi) / 2))
+    # The driver's window goes with the door.
+    def goes(row, k):
+        if far or not ways or k < 0 or levels[row + 1] > 0.91:
+            return False
+        ang = ((k + 1) % ringn) / ringn * math.tau
+        a, b = shells[row][k], shells[row][(k + 1) % ringn]
+        return a[0] > 0 and b[0] > 0 and math.sin(ang) > abs(math.cos(ang)) * 1.05 and ways[0] + 0.03 <= (a[2] + b[2]) / 2 <= ways[1]
+
+    middle = (0, belt[1][1], (lo + hi) / 2)
+    kit.skin(shells, lambda row, k: None if goes(row, k) else pane(row, k), closed=True, out=middle)
+    if not far:
+        # From inside, the pillars and the lining of the roof.
+        lined = [[(x * 0.975, y - 0.012, mix(middle[2], z, 0.985)) for x, y, z in ring] for ring in shells]
+        kit.skin(lined, lambda row, k: None if pane(row, k) is GLASS or goes(row, k) else CABIN, closed=True, out=(0, 9, 0))
+        kit.part = "door"
+        kit.skin(shells, lambda row, k: pane(row, k) if goes(row, k) else None, closed=True, out=middle)
+        kit.part = "roof"
+        kit.skin([[(x * t, y, mix(middle[2], z, t)) for x, y, z in lined[-1]] for t in (1, 0.6)], CABIN, closed=True, caps=(False, True), out=(0, 9, 0))
+        kit.part = ""
     dome = [shells[-1]] + [[(x * t, y + 0.035 * (1 - t * t), mix((shells[-1][0][2] + shells[-1][ringn // 2][2]) / 2, z, t)) for x, y, z in shells[-1]] for t in ((0.5,) if far else (0.8, 0.45))]
     roofing = GLOSS if s.get("glassroof") else PAINT
     # Its roof is a piece of its own, to come off when a hero with horns gets in.
@@ -325,7 +359,7 @@ def car(name, s, far=False):
                 kit.box((0.5, 0.16, 0.5), (x, s.get("seat", 0.5), zz + 0.05), skin_, 0.06, rot=(-0.08, 0, 0))
                 kit.box((0.48, 0.56, 0.14), (x, s.get("seat", 0.5) + 0.32, zz - 0.22), skin_, 0.055, rot=(-0.2, 0, 0))
                 kit.box((0.26, 0.15, 0.09), (x, s.get("seat", 0.5) + 0.68, zz - 0.31), skin_, 0.04, rot=(-0.2, 0, 0))
-        dz = hi - s.get("dash", 0.62)
+        dz = hi - s.get("dash", 0.5)
         dy = s.get("seat", 0.5) + 0.36
         ring = [(0.38 + math.cos(a / 18 * math.tau) * 0.17, dy + math.sin(a / 18 * math.tau) * 0.16, dz - 0.18 - math.sin(a / 18 * math.tau) * 0.06) for a in range(18)]
         kit.tube(ring, 0.015, BLACK, 6, closed=True)
@@ -353,8 +387,6 @@ def car(name, s, far=False):
     # The driver's door: its own piece of the same skin, to swing.
     if not far and "door" in s:
         z0, z1 = s["door"]
-        kit.part = "doorway"
-        kit.skin([[(x + 0.004, y, z) for x, y, z in section(mix(z0 + 0.02, z1 - 0.02, k / 6))[1:len(side)]] for k in range(7)], CABIN, closed=False, out=(0, 0.6, (z0 + z1) / 2))
         kit.part = "door"
         outer = [[(x + 0.006, y, z) for x, y, z in section(mix(z0, z1, k / 6))[1:len(side)]] for k in range(7)]
         inner = [[(x - 0.05, y, z) for x, y, z in ring] for ring in outer]
@@ -365,10 +397,10 @@ def car(name, s, far=False):
 
 
 SEDAN = dict(size=(4.7, 1.84, 1.45), wheel=0.33, front=1.42, back=-1.36, belt=[(-2.35, 0.94), (-1.6, 0.98), (0.6, 0.94), (2.35, 0.8)], top=[(-2.35, 0.98), (-1.5, 1.04), (0.9, 0.99), (2.35, 0.86)],
-             cabin=(-1.92, 1.02), roof=(-1.05, 0.05), pillars=[(-0.36, -0.28)], seams=[1.0, -0.32, -1.18], handles=(-0.16, -1.04), door=(-0.3, 0.98), rows=(0.05, -0.85), bar=False)
+             cabin=(-1.92, 1.02), roof=(-1.05, 0.05), pillars=[(-0.36, -0.28)], seams=[1.0, -0.32, -1.18], handles=(-0.16, -1.04), door=(-0.3, 0.98), rows=(-0.12, -0.86), seat=0.42, bar=False)
 CARS = {
     "hatch": dict(SEDAN, size=(3.95, 1.74, 1.5), wheel=0.31, front=1.24, back=-1.24, belt=[(-1.97, 0.98), (-1.2, 0.98), (0.6, 0.93), (1.97, 0.82)], top=[(-1.97, 1.0), (-1.2, 1.02), (0.9, 0.99), (1.97, 0.88)],
-                  cabin=(-1.9, 1.02), roof=(-1.45, 0.1), pillars=[(-0.42, -0.34)], seams=[0.9, -0.38, -1.05], handles=(-0.22,), door=(-0.36, 0.88), rims="steel", round=0.62, flare=0.025, rows=(0.0, -0.8), nose=0.7),
+                  cabin=(-1.9, 1.02), roof=(-1.45, 0.1), pillars=[(-0.42, -0.34)], seams=[0.9, -0.38, -1.05], handles=(-0.22,), door=(-0.36, 0.88), rims="steel", round=0.62, flare=0.025, rows=(-0.14, -0.84), nose=0.7),
     "sedan": SEDAN,
     "taxi": dict(SEDAN, taxi=True, rims="steel"),
     "saloon": dict(SEDAN, size=(5.35, 1.94, 1.5), wheel=0.37, tread=0.25, front=1.72, back=-1.6, belt=[(-2.67, 0.96), (-1.8, 1.04), (0.7, 0.99), (2.67, 0.86)], top=[(-2.67, 1.0), (-1.6, 1.1), (1.0, 1.05), (2.67, 0.95)],
@@ -376,13 +408,13 @@ CARS = {
                    pipes=(0.6, 0.45), crease=0.7, bar=True),
     "coupe": dict(SEDAN, size=(4.45, 1.96, 1.2), wheel=0.355, tread=0.29, low=0.14, front=1.36, back=-1.28, belt=[(-2.22, 0.88), (-1.35, 0.93), (0.3, 0.8), (1.4, 0.78), (2.22, 0.58)], top=[(-2.22, 0.93), (-1.3, 0.97), (0.7, 0.87), (1.4, 0.82), (2.22, 0.63)],
                   cabin=(-1.75, 0.95), roof=(-0.62, -0.12), pillars=[(-0.72, -0.58)], seams=[0.72, -0.66], handles=(-0.45,), door=(-0.64, 0.7), grille="sport", rims="split", spokes=5, flare=0.075, roofwide=0.62, cabinwide=0.8, nose=0.66, rump=0.86, round=0.7,
-                  wing=(1.1, -2.02), pipes=(0.35, 0.22), rows=(-0.28,), seat=0.36, bar=True, rich=True, mirror=0.5, crease=0.5, lampat=(0.6, 0.97), lamps=(0.26, 0.6), square=3.6, glassroof=True),
+                  wing=(1.1, -2.02), pipes=(0.35, 0.22), rows=(-0.3,), seat=0.3, dash=0.56, bar=True, rich=True, mirror=0.5, crease=0.5, lampat=(0.6, 0.97), lamps=(0.26, 0.6), square=3.6, glassroof=True),
     "suv": dict(SEDAN, size=(4.85, 1.98, 1.8), wheel=0.4, tread=0.27, low=0.3, front=1.5, back=-1.46, belt=[(-2.42, 1.14), (-1.4, 1.16), (0.7, 1.12), (2.42, 1.0)], top=[(-2.42, 1.17), (-1.4, 1.2), (1.0, 1.18), (2.42, 1.08)],
-                cabin=(-2.34, 1.08), roof=(-2.0, 0.22), pillars=[(-0.34, -0.25), (-1.42, -1.33)], seams=[1.06, -0.3, -1.3], handles=(-0.12, -1.12), door=(-0.28, 1.04), rims="split", spokes=6, clad=True, rails=True, flare=0.05, roofwide=0.8, nose=0.88, rump=0.92, round=0.36,
-                seat=0.72, rows=(0.05, -0.9), bow=0.04, square=7, trim=True, pipes=(0.6,)),
+                cabin=(-2.34, 1.08), roof=(-2.0, 0.22), pillars=[(-0.34, -0.25), (-1.42, -1.33)], seams=[0.97, -0.27, -1.3], handles=(-0.12, -1.12), door=(-0.25, 0.95), rims="split", spokes=6, clad=True, rails=True, flare=0.05, roofwide=0.8, nose=0.88, rump=0.92, round=0.36,
+                seat=0.62, rows=(-0.08, -0.92), bow=0.04, square=7, trim=True, pipes=(0.6,)),
     "van": dict(SEDAN, size=(5.0, 2.0, 1.95), wheel=0.36, front=1.62, back=-1.52, belt=[(-2.5, 1.12), (0.9, 1.1), (2.5, 0.96)], top=[(-2.5, 1.15), (1.2, 1.14), (2.5, 1.04)], cabin=(-2.46, 1.95), roof=(-2.3, 0.85),
-                pillars=[(0.42, 0.52), (-0.9, -0.8)], seams=[1.62, 0.46, -0.85], handles=(0.62, 0.3), door=(0.48, 1.6), roofwide=0.84, nose=0.8, rump=0.94, round=0.4, bow=0.05, square=8, seat=0.7, rows=(1.0, 0.0, -1.0), dash=0.72, mirror=0.75, rims="steel", clad=True, pipes=(0.6,)),
+                pillars=[(0.16, 0.26), (-0.95, -0.85)], seams=[1.2, 0.2, -0.9], handles=(0.36, 0.04), door=(0.22, 1.18), roofwide=0.84, nose=0.8, rump=0.94, round=0.4, bow=0.05, square=8, seat=0.6, rows=(0.45, -0.3, -1.05), dash=0.9, mirror=0.75, rims="steel", clad=True, pipes=(0.6,)),
     "truck": dict(SEDAN, size=(5.6, 2.04, 1.92), wheel=0.43, tread=0.3, low=0.4, front=1.82, back=-1.7, belt=[(-2.8, 1.18), (0.3, 1.18), (1.6, 1.16), (2.8, 1.12)], top=[(-2.8, 1.2), (0.3, 1.2), (1.6, 1.24), (2.8, 1.2)],
-                  cabin=(-0.62, 1.62), roof=(-0.42, 0.7), pillars=[], seams=[1.62, 0.12, -0.72], handles=(0.3,), door=(0.14, 1.6), bed=(-2.68, -0.78, 0.86), rims="black", spokes=6, clad=True, flare=0.06, roofwide=0.8, nose=0.92, rump=0.96, round=0.26,
-                  bow=0.03, square=8, seat=0.82, rows=(0.72,), dash=0.68, trim=True, mirror=0.6, pipes=(0.6,)),
+                  cabin=(-0.62, 1.62), roof=(-0.42, 0.7), pillars=[], seams=[1.32, 0.02, -0.72], handles=(0.2,), door=(0.04, 1.3), bed=(-2.68, -0.78, 0.86), rims="black", spokes=6, clad=True, flare=0.06, roofwide=0.8, nose=0.92, rump=0.96, round=0.26,
+                  bow=0.03, square=8, seat=0.72, rows=(0.16,), dash=0.7, trim=True, mirror=0.6, pipes=(0.6,)),
 }

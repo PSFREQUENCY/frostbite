@@ -74,7 +74,14 @@ export function hotFor(
       words: flying ? "Rise" : day.level > 0 ? "Climb higher" : "Climb",
     });
   if (lifts.down)
-    hot.push({ doing: "down", words: flying ? "Come down" : "Climb down" });
+    hot.push({
+      doing: "down",
+      words: flying
+        ? "Come down"
+        : day.flat === null
+          ? "Climb down"
+          : "Out of the window",
+    });
   if (day.gun && day.form >= 0)
     hot.push({ doing: "shoot", words: "Fire the freeze ray" });
   return hot;

@@ -1,6 +1,6 @@
 import { Matrix4, Quaternion, Vector3 } from "three";
 
-import { bytesOf, type PackedPerson, placeOf } from "../body/people.ts";
+import { type PackedPerson, placeOf } from "../body/people.ts";
 
 // Where hair grows on a head: roots measured on the person as they were modelled, each with the way its skin faces and how far inside the
 // hairline it is; all about the joint of the head.
@@ -19,9 +19,7 @@ export interface Scalp {
 
 export function scalpOf(person: PackedPerson): Scalp {
   const { hair } = person;
-  const at = new Uint16Array(bytesOf(hair.at));
-  const to = new Int8Array(bytesOf(hair.to));
-  const deep = new Uint8Array(bytesOf(hair.deep));
+  const { at, deep, to } = hair;
   const low = placeOf(hair.low);
   const three = (values: ArrayLike<number>, i: number): Vector3 =>
     new Vector3(values[i * 3], values[i * 3 + 1], values[i * 3 + 2]);

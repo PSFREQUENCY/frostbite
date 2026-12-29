@@ -27,7 +27,14 @@ import { metres } from "./city.ts";
 export interface Chasers {
   readonly actors: readonly Actor[];
   hide(): void;
-  show(state: DayState, to: Subject, seconds: number, dt: number): void;
+  // `marked` picks the thief out, to be followed through a crowd: not in a scene, which has its eye on him already.
+  show(
+    state: DayState,
+    to: Subject,
+    seconds: number,
+    dt: number,
+    marked?: boolean,
+  ): void;
 }
 
 export function buildChasers(): Chasers {
@@ -79,7 +86,8 @@ export function buildChasers(): Chasers {
     hide() {
       for (const { root } of [cop, tux, vests, thief]) root.visible = false;
     },
-    show(state, to, seconds, dt) {
+    show(state, to, seconds, dt, marked = true) {
+      for (const mark of [ring, arrow, aura]) mark.visible = marked;
       chase(cop, state.cop, to, seconds, dt, isFrozen(state, "cop"));
       chase(tux, state.tux, to, seconds, dt, isFrozen(state, "tux"));
       chase(vests, state.vests, to, seconds, dt);

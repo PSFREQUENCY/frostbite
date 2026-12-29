@@ -14,7 +14,7 @@ import { build, type Piece } from "./pieces.ts";
 import { softBox } from "./kit/matte.ts";
 
 // Where the story's next beat is done, someone is waiting, with the things the beat is about: an auction's easels with gilt frames
-// under an AUCTION sign for the shiny frame, the Exchange's chart on a kiosk, an arcade cabinet, a spool of wire and a fuse box, a miner's
+// under an AUCTION sign for the shiny frame, a terminal for the Exchange, an arcade cabinet, a spool of wire and a fuse box, a miner's
 // lamp by a carved rock, a safe, a couch to carry, a club's door and rope, a snow pile and a shovel, a notice board, a stoop with
 // cards, a camera on its tripod, crates and buckets, a rowboat and a rod, a park bench, a pawn window. Which one is read from the beat's
 // own words (`sceneOf`); a beat with nothing to hold has the person alone. A gold "!" turns over their head. Talk to them to do it.
@@ -63,114 +63,41 @@ export const sceneOf = (line: string): Scene =>
   words.find(([pattern]) => pattern.test(line))?.[1] ?? "person";
 
 const gilt = "#e0b341";
-const post = (x: number, height: number, z = 0, colour = "#5a3a2f"): Piece => [
-  "box",
-  colour,
-  [0.07, height, 0.07],
-  [x, height / 2, z],
-];
-const frame = (x: number, colour: string, shine = false): Piece[] => [
-  post(x - 0.3, 1.5, -0.1),
-  post(x + 0.3, 1.5, -0.1),
-  ["box", gilt, [0.9, 0.72, 0.06], [x, 1.35, 0], shine],
-  ["box", colour, [0.72, 0.54, 0.07], [x, 1.35, 0.01]],
-];
 export const scenes: Readonly<
   Record<Exclude<Scene, "person">, readonly Piece[]>
 > = {
-  arcade: [
-    ["box", "#2a2350", [0.8, 1.8, 0.7], [0, 0.9, 0]],
-    ["box", "#5beac6", [0.6, 0.45, 0.02], [0, 1.35, 0.36], true],
-    ["box", "#ff3df2", [0.8, 0.2, 0.05], [0, 1.72, 0.36], true],
-  ],
+  arcade: [["cabinet", [0, 0, 0], 0, 1, "#3a2f7a"]],
   auction: [
-    ...frame(-0.6, "#3fae6b"),
-    ...frame(0.6, "#6aa8ff", true),
-    ["box", "#8a5a3a", [0.7, 1.1, 0.5], [-1.6, 0.55, 0.4]],
-    ["ball", gilt, [0.12, 0.12, 0.12], [-1.6, 1.2, 0.4], true],
+    ["auctionframe", [-0.6, 0, -0.1], 0.12, 0.92],
+    ["auctionframe", [0.6, 0, 0], -0.12],
+    ["easel", [-1.75, 0, -0.3], 0.4, 0.8],
   ],
-  bench: [
-    ["box", "#8a5a3a", [1.6, 0.08, 0.45], [0, 0.45, 0]],
-    ["box", "#8a5a3a", [1.6, 0.4, 0.06], [0, 0.75, -0.2]],
-    post(-0.7, 0.45),
-    post(0.7, 0.45),
-  ],
-  boat: [
-    ["ball", "#c98a4b", [0.9, 0.3, 0.45], [0, 0.3, 0]],
-    ["box", "#5a3a2f", [0.04, 1.6, 0.04], [0.8, 0.8, 0.3]],
-    ["post", "#11131c", [0.04, 1.9, 0.04], [-1, 0.95, -0.2]],
-  ],
+  bench: [["bench"]],
+  boat: [["rowboat", [0, 0, 0], 1.2]],
   camera: [
-    post(-0.15, 1.3),
-    post(0.15, 1.3),
-    ["box", "#11131c", [0.35, 0.25, 0.3], [0, 1.4, 0]],
-    ["ring", "#f4f8ff", [0.35, 0.35, 0.35], [0.9, 1.5, 0], true],
-    post(0.9, 1.2, 0, "#11131c"),
+    ["tripod", [-0.2, 0, 0.1], -0.3],
+    ["ringlight", [0.75, 0, -0.3], -0.2, 0.7],
   ],
   club: [
-    ["box", "#11131c", [1.2, 2.2, 0.1], [0, 1.1, -0.5]],
-    ["box", "#ff3df2", [1.2, 0.2, 0.05], [0, 2.35, -0.44], true],
-    post(-1, 0.9, 0.2, gilt),
-    post(1, 0.9, 0.2, gilt),
-    ["box", "#b3263a", [2, 0.05, 0.05], [0, 0.8, 0.2]],
+    ["backdoor", [0, 0, -0.5]],
+    ["ropeposts", [0, 0, 0.35], 0, 0.9],
   ],
-  couch: [
-    ["box", "#6a5acd", [1.8, 0.45, 0.8], [0, 0.25, 0]],
-    ["box", "#6a5acd", [1.8, 0.5, 0.2], [0, 0.65, -0.3]],
-    ["box", "#5a4ab5", [0.2, 0.3, 0.8], [-0.9, 0.55, 0]],
-    ["box", "#5a4ab5", [0.2, 0.3, 0.8], [0.9, 0.55, 0]],
-  ],
+  couch: [["sofa", [0, 0, 0], 0, 0.85, "#6a5acd"]],
   crates: [
-    ["box", "#c98a4b", [0.6, 0.5, 0.6], [-0.4, 0.25, 0]],
-    ["box", "#b37a40", [0.5, 0.45, 0.5], [-0.4, 0.72, 0]],
-    ["post", "#2f6fb5", [0.22, 0.4, 0.22], [0.5, 0.2, 0.2]],
-    ["post", "#d64545", [0.22, 0.4, 0.22], [0.95, 0.2, 0.2]],
+    ["parcels", [-0.9, 0, 0]],
+    ["bins", [0.2, 0, -0.9], 0, 0.7],
   ],
   lamp: [
-    ["box", "#4a3f66", [1.6, 1.6, 0.4], [0, 0.8, -0.4]],
-    ["box", "#5beac6", [0.9, 0.12, 0.02], [0, 1.05, -0.19], true],
-    post(0.9, 0.9, 0, "#11131c"),
-    ["ball", "#ffb000", [0.14, 0.18, 0.14], [0.9, 1, 0], true],
+    ["crystals-a", [-0.25, 0.1, -0.35]],
+    ["lantern", [0.8, 0.46, 0.15], 0.3],
   ],
-  notice: [
-    post(-0.55, 1.6),
-    post(0.55, 1.6),
-    ["box", "#8a5a3a", [1.3, 0.9, 0.06], [0, 1.35, 0]],
-    ["box", "#f4f1ea", [0.35, 0.45, 0.02], [-0.3, 1.35, 0.04]],
-    ["box", "#ffd166", [0.35, 0.45, 0.02], [0.2, 1.4, 0.04], true],
-  ],
-  pawn: [
-    ["box", "#5a4a6a", [1.6, 2.2, 0.8], [0, 1.1, -0.5]],
-    ["box", "#ffd166", [0.9, 0.6, 0.02], [0, 1.3, -0.09], true],
-  ],
-  screen: [
-    post(0, 1.2, 0, "#2a2f45"),
-    ["box", "#11131c", [1.4, 0.9, 0.08], [0, 1.6, 0]],
-    ["box", "#39e27d", [1.1, 0.05, 0.02], [0, 1.7, 0.05], true],
-    ["box", "#ff4d5e", [0.5, 0.05, 0.02], [0.3, 1.45, 0.05], true],
-  ],
-  snow: [
-    ["ball", "#f4f8ff", [0.9, 0.5, 0.7], [0, 0.2, 0]],
-    ["box", "#8a5a3a", [0.05, 1.2, 0.05], [0.8, 0.6, 0.2]],
-    ["box", "#9aa3b5", [0.35, 0.3, 0.04], [0.8, 0.12, 0.25]],
-  ],
-  stoop: [
-    ["box", "#b48a6a", [1.6, 0.2, 0.9], [0, 0.1, -0.4]],
-    ["box", "#b48a6a", [1.6, 0.2, 0.6], [0, 0.3, -0.55]],
-    ["box", "#2a2f45", [0.6, 0.6, 0.5], [0.9, 0.3, 0.3]],
-    ["box", "#f4f1ea", [0.4, 0.01, 0.3], [0.9, 0.61, 0.3]],
-  ],
-  vault: [
-    ["box", "#5d6470", [0.8, 0.9, 0.7], [0, 0.45, 0]],
-    ["ring", "#d8dee9", [0.16, 0.16, 0.16], [0, 0.5, 0.36]],
-    ["box", "#d8dee9", [0.05, 0.25, 0.05], [0.25, 0.5, 0.37]],
-  ],
-  wire: [
-    ["post", "#c98a4b", [0.4, 0.5, 0.4], [-0.6, 0.25, 0]],
-    post(0.5, 1.8, -0.2, "#5d6470"),
-    ["box", "#5d6470", [0.5, 0.6, 0.25], [0.5, 1.4, -0.05]],
-    ["box", "#ffd166", [0.15, 0.25, 0.02], [0.5, 1.4, 0.08], true],
-  ],
+  notice: [["noticeboard"]],
+  pawn: [["showcase"], ["safe", [-0.2, 0, -0.95], 0.2]],
+  screen: [["atm"], ["auctionframe", [0.95, 0, -0.15], -0.25, 0.85]],
+  snow: [["snowpile"]],
+  stoop: [["stoop"]],
+  vault: [["safe"]],
+  wire: [["fusebox"]],
 };
 
 export function buildBeatScenes(): BeatScenes {
@@ -226,7 +153,7 @@ export function buildBeatScenes(): BeatScenes {
             group.add(sign);
             // The shiny frame up for auction glows gold, sparkles circling it.
             shiny = addNeon(group, {
-              at: [0.6, 1.35, 0.06],
+              at: [0.6, 1.26, 0.1],
               colour: "#ffd166",
               halo: 1.9,
               ring: 0.75,

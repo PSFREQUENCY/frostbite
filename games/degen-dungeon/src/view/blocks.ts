@@ -1,6 +1,6 @@
 import { Group, Matrix4, Mesh, MeshStandardMaterial, Vector3 } from "three";
 
-import { buildLot, styles } from "./lots.ts";
+import { lawn, buildLot, styles } from "./lots.ts";
 import { createShell } from "./shell.ts";
 import { buildSkyline } from "./skyline.ts";
 import { streetTrees } from "./pavement.ts";
@@ -32,8 +32,7 @@ export function buildBlocks(city: Group): Blocks {
   styles.forEach((look, borough) => {
     const low = createShell();
     for (let corner = 0; corner < 4; corner += 1)
-      if (borough !== 2 || corner === 3)
-        buildLot(borough, corner, { fronts, low });
+      if (!lawn(borough, corner)) buildLot(borough, corner, { fronts, low });
     const [front] = look.walls;
     for (const [shell, wall, name] of [[low, front, "low"]] as const) {
       const material = new MeshStandardMaterial({

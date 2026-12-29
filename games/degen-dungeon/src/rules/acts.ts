@@ -20,7 +20,7 @@ import { isFrozen } from "./freeze.ts";
 import { landlordNode, lockedOut } from "./lofts.ts";
 import { concertNode, concertRefusal, concertTalks } from "./concert.ts";
 import { gangNear } from "./food.ts";
-import { enterWindow } from "./windows.ts";
+import { actInFlat, enterWindow } from "./windows.ts";
 import { cooled, heated } from "./heat.ts";
 import { heroes } from "./heroes.ts";
 import { actMachine, pickMachine } from "./machine.ts";
@@ -197,6 +197,7 @@ export function act(day: Draft): string | null {
   if (day.ride === "board") return stepOff(day);
   if (flying(day)) return "land first: use your power again";
   if (clinging(day)) return enterWindow(day);
+  if (day.flat !== null) return actInFlat(day);
   if (onTheRoof(day)) return "climb down first";
   if (flies(day.ride)) {
     if (day.level > 0) return "land before stepping out";

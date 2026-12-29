@@ -4,13 +4,16 @@ import type { Actor } from "./actor.ts";
 import type { Seat } from "./seat-pose.ts";
 import type { Subject } from "./camera.ts";
 import type { Way } from "./poses.ts";
-import { seatsOf } from "./seats.ts";
+import type { Boarding } from "./riding.ts";
+import { doorstep, fitIn, seatsOn, type Place } from "./seats.ts";
 import { flying } from "../rules/flight.ts";
 
 // How the hero moves this frame: the clock and the frame's time (seconds), how high a jump has them (metres) and how far through it
 // they are (-1 on the ground), and what they are doing on foot (`poses.ts`).
 export interface Motion {
   readonly air: number;
+  // Getting in or out of a ride (`riding.ts`).
+  readonly boarding?: Boarding | null;
   readonly dt: number;
   readonly hop: number;
   readonly seconds: number;
@@ -34,12 +37,12 @@ export function placeCast(
   cast: readonly Actor[],
   state: DayState,
   at: Subject & { readonly ground?: number },
-  { air, dt, hop, seconds, way: given }: Motion,
+  { air, boarding = null, dt, hop, seconds, way: given }: Motion,
 ): Actor | undefined {
   // The dragon in the air flies (`rules/flight.ts`): its model's hover, its wings beating.
   const way = flying(state) ? "fly" : given;
   const riding = state.ride !== "foot";
-  const seats = state.ride === "foot" ? [] : seatsOf[state.ride];
+  const seats = state.ride === "foot" ? [] : seatsOn(state.ride, state.rideId);
   const going = state.dir >= 0 && state.talk === null ? paceOf(state) : 0;
   const { heading } = at;
   const across = 0.8 + (halfWidth[state.ride] ?? 1);
@@ -74,10 +77,48 @@ export function placeCast(
     );
     if (lead && seat === null) actor.root.position.y += hop;
   };
+  // Someone in a seat, made to fit under the roof; on the way in or out, between the seat and the open door, or walking over to it.
+  const sit = (actor: Actor, slot: Place, crew: number): void => {
+    const part = boarding?.part ?? 1;
+    const size = slot.room === undefined ? 1 : fitIn(slot, actor.sits);
+    const inside = part > 0.5;
+    const { position, scale } = actor.root;
+    put(
+      actor,
+      slot.x,
+      at.y + slot.y - actor.hip() * size,
+      slot.z,
+      inside ? going : 6,
+      inside ? slot.seat : null,
+    );
+    if (boarding !== null && part < 1) {
+      const [across, along] = doorstep(boarding.ride);
+      const [x, z] = crew < 0 ? [across, along] : [-across, along - crew];
+      const door = {
+        x: at.x + Math.sin(heading) * x + Math.cos(heading) * z,
+        z: at.z - Math.cos(heading) * x + Math.sin(heading) * z,
+      };
+      const from = {
+        x: boarding.x + (door.x - boarding.x) * boarding.walked,
+        z: boarding.z + (door.z - boarding.z) * boarding.walked,
+      };
+      // Up into it as they go in, facing the way in.
+      if (!inside)
+        actor.root.rotation.y =
+          Math.PI / 2 - heading + (crew < 0 ? -1 : 1) * 1.2 * (1 - part);
+      position.set(
+        from.x + (position.x - from.x) * part,
+        at.y + (inside ? position.y - at.y : 0.25 * part),
+        from.z + (position.z - from.z) * part,
+      );
+    }
+    scale.setScalar(1 + (size - 1) * part);
+  };
   // Someone in a seat, or standing on board a boat or a helicopter, or (with no seat left) running beside the ride.
   const board = (actor: Actor, slot: number, crew: number): void => {
     const place = seats[slot];
-    if (place !== undefined) {
+    if (place?.seat === "seat") sit(actor, place, crew);
+    else if (place !== undefined) {
       const feet =
         place.seat === "deck" || place.seat === "board"
           ? place.y
@@ -102,9 +143,27 @@ export function placeCast(
         null,
       );
   };
+  // Out of the driver's seat onto the street: it is beside them, a door's width to their right.
+  const stepOut = (actor: Actor, { id, part, ride }: Boarding): void => {
+    const [place] = seatsOn(ride, id);
+    if (place === undefined) return;
+    const size = 1 + (fitIn(place, actor.sits) - 1) * part;
+    const inside = part > 0.5;
+    const feet = inside ? place.y - actor.hip() * size : 0.25 * part;
+    put(
+      actor,
+      (place.x - doorstep(ride)[0]) * part,
+      at.y + feet,
+      place.z * part,
+      0,
+      inside ? place.seat : null,
+    );
+    actor.root.scale.setScalar(size);
+  };
   const lead = cast[state.hero];
   if (lead !== undefined) {
     if (riding) board(lead, 0, -1);
+    else if (boarding !== null) stepOut(lead, boarding);
     // On a WAGMI letter's top the hero sits on its front edge, legs over the face.
     else if (way === "sit") put(lead, 0, at.y - lead.hip(), 0.16, 0, "ledge");
     else put(lead, 0, at.y, 0, going, null, true);

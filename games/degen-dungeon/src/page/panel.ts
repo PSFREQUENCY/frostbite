@@ -100,13 +100,15 @@ export function createPanel(hands: {
       const where =
         day === null
           ? ""
-          : `${day.ride} ${String(day.x)} ${String(day.z)} ${String(day.level)} ${String(day.talk)}`;
+          : `${day.ride} ${String(day.x)} ${String(day.z)} ${String(day.level)} ${String(day.floor)} ${String(day.talk)}`;
       if (where !== placed) {
         placed = where;
         const flying = day !== null && flies(day.ride);
         up.disabled = !flying && (day === null || !canClimb(day));
         down.disabled =
-          !flying && (day === null || !(clinging(day) || onTheRoof(day)));
+          !flying &&
+          (day === null ||
+            (day.flat === null && !clinging(day) && !onTheRoof(day)));
       }
       const talk = day === null ? null : talkOf(day);
       box.hidden = talk === null;

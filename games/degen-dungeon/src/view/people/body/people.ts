@@ -10,71 +10,49 @@ import {
 } from "three";
 
 import type { PersonId } from "../town.ts";
-import kojo from "../data/kojo.json" with { type: "json" };
 import ama from "../data/ama.json" with { type: "json" };
+import arjun from "../data/arjun.json" with { type: "json" };
+import conor from "../data/conor.json" with { type: "json" };
 import dayo from "../data/dayo.json" with { type: "json" };
+import freya from "../data/freya.json" with { type: "json" };
+import kenji from "../data/kenji.json" with { type: "json" };
+import kojo from "../data/kojo.json" with { type: "json" };
+import lucia from "../data/lucia.json" with { type: "json" };
+import mateo from "../data/mateo.json" with { type: "json" };
+import mei from "../data/mei.json" with { type: "json" };
+import priya from "../data/priya.json" with { type: "json" };
 import rosa from "../data/rosa.json" with { type: "json" };
-import type { Build } from "./rig.ts";
+import {
+  unpackPerson,
+  type PackedPart,
+  type PackedPerson,
+  type SqueezedPerson,
+} from "./unpack.ts";
 
-// The family as they were modelled (`art/people`): MakeHuman's public-domain body shaped, dressed and painted for each of them, packed as
-// small whole numbers. Here they are unpacked: every part as a shape hung on the game's own skeleton, their pictures, and what was measured
-// on them.
-interface PackedLook {
-  readonly far: number;
-  readonly move: string;
-  readonly on: string;
-}
-interface PackedPart {
-  readonly at: string;
-  readonly bone: string;
-  // Where, in the index, a part's second half starts (a shirt's sleeves, which a jacket hides).
-  readonly first?: number | undefined;
-  readonly index: string;
-  readonly looks?: Readonly<Record<string, PackedLook | undefined>> | undefined;
-  readonly low: readonly number[];
-  readonly name: string;
-  readonly span: number;
-  readonly to: string;
-  readonly tone: string;
-  readonly uv: string;
-  readonly uvLow: readonly number[];
-  readonly uvSpan: number;
-  readonly weight: string;
-}
-export interface PackedPerson {
-  readonly build: Build;
-  readonly ears: readonly (readonly number[])[];
-  readonly eyes: readonly (readonly number[])[];
-  readonly frames: Readonly<Record<string, readonly number[]>>;
-  readonly hair: {
-    readonly at: string;
-    readonly centre: readonly number[];
-    readonly deep: string;
-    readonly low: readonly number[];
-    readonly span: number;
-    readonly to: string;
-    readonly unit: number;
-  };
-  readonly height: number;
-  readonly legs: number;
-  readonly names: readonly string[];
-  readonly offsets: Readonly<Record<string, readonly number[]>>;
-  readonly parts: readonly PackedPart[];
-  readonly pictures: { readonly look: string; readonly skin: string };
-}
+export type { PackedPerson } from "./unpack.ts";
 
-export const people: Readonly<Record<PersonId, PackedPerson>> = {
-  kojo,
+// The townspeople as they were modelled (`art/people`): MakeHuman's public-domain body shaped, dressed and painted for each of them. Here
+// every part is a shape hung on the game's own skeleton, with their pictures and what was measured on them. Each is unpacked the first time
+// they are wanted.
+const squeezed: Readonly<Record<PersonId, SqueezedPerson>> = {
   ama,
+  arjun,
+  conor,
   dayo,
+  freya,
+  kenji,
+  kojo,
+  lucia,
+  mateo,
+  mei,
+  priya,
   rosa,
 };
-
-export function bytesOf(base64: string): ArrayBuffer {
-  const letters = atob(base64);
-  const bytes = new Uint8Array(letters.length);
-  for (let i = 0; i < letters.length; i += 1) bytes[i] = letters.charCodeAt(i);
-  return bytes.buffer;
+const opened = new Map<PersonId, PackedPerson>();
+export function personOf(id: PersonId): PackedPerson {
+  const known = opened.get(id) ?? unpackPerson(squeezed[id]);
+  opened.set(id, known);
+  return known;
 }
 
 export const placeOf = (at: readonly number[] | undefined): Vector3 =>
@@ -89,51 +67,30 @@ export function shapeOf(
   boneOf: (packed: number) => number,
 ): BufferGeometry {
   const shape = new BufferGeometry();
-  const at = new Uint16Array(bytesOf(part.at));
-  const spots = new Float32Array(at.length);
-  for (let i = 0; i < at.length; i += 1)
-    spots[i] = (part.low[i % 3] ?? 0) + ((at[i] ?? 0) / 65535) * part.span;
-  shape.setAttribute("position", new Float32BufferAttribute(spots, 3));
+  // (Each shape has places and an index of its own, for it may be made coarser or stood off a body.)
   shape.setAttribute(
-    "normal",
-    new Float32BufferAttribute(shares(new Int8Array(bytesOf(part.to)), 127), 3),
+    "position",
+    new Float32BufferAttribute(part.at.slice(), 3),
   );
+  shape.setAttribute("normal", new Float32BufferAttribute(part.to, 3));
   // Colours are kept as their square roots, which spends the numbers where the eye does.
   shape.setAttribute(
     "color",
     new Float32BufferAttribute(
-      shares(new Uint8Array(bytesOf(part.tone)), 255).map((n) => n * n),
+      shares(part.tone, 255).map((n) => n * n),
       3,
     ),
   );
-  const uv = new Uint16Array(bytesOf(part.uv));
-  shape.setAttribute(
-    "uv",
-    new Float32BufferAttribute(
-      Float32Array.from(
-        uv,
-        (n, i) => (part.uvLow[i % 2] ?? 0) + (n / 65535) * part.uvSpan,
-      ),
-      2,
-    ),
-  );
+  shape.setAttribute("uv", new Float32BufferAttribute(part.uv, 2));
   shape.setAttribute(
     "skinIndex",
-    new Uint16BufferAttribute(
-      Uint16Array.from(new Uint8Array(bytesOf(part.bone)), boneOf),
-      4,
-    ),
+    new Uint16BufferAttribute(Uint16Array.from(part.bone, boneOf), 4),
   );
   shape.setAttribute(
     "skinWeight",
-    new Float32BufferAttribute(
-      shares(new Uint8Array(bytesOf(part.weight)), 255),
-      4,
-    ),
+    new Float32BufferAttribute(shares(part.weight, 255), 4),
   );
-  shape.setIndex(
-    new Uint16BufferAttribute(new Uint16Array(bytesOf(part.index)), 1),
-  );
+  shape.setIndex(new Uint16BufferAttribute(part.index, 1));
   return shape;
 }
 
@@ -147,15 +104,12 @@ export function giveLooks(
   shape.morphTargetsRelative = true;
   shape.morphAttributes.position = names.map((name) => {
     const moved = new Float32Array(count * 3);
-    const look = part.looks?.[name];
-    if (look !== undefined) {
-      const move = new Int8Array(bytesOf(look.move));
-      new Uint16Array(bytesOf(look.on)).forEach((vertex, k) => {
-        for (let axis = 0; axis < 3; axis += 1)
-          moved[vertex * 3 + axis] =
-            ((move[k * 3 + axis] ?? 0) / 127) * look.far;
-      });
-    }
+    const look = part.looks[name];
+    look?.on.forEach((vertex, k) => {
+      for (let axis = 0; axis < 3; axis += 1)
+        moved[vertex * 3 + axis] =
+          ((look.move[k * 3 + axis] ?? 0) / 127) * look.far;
+    });
     const made = new Float32BufferAttribute(moved, 3);
     made.name = name;
     return made;

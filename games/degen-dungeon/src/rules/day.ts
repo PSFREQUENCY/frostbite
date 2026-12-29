@@ -153,6 +153,7 @@ export function startDay(
     dhJob: 0,
     idCard: false,
     fizz: 0,
+    flat: null,
     x: home.x,
     z: home.z,
   };

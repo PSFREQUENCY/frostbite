@@ -9,7 +9,8 @@ import {
 import { describe, expect, it } from "vitest";
 
 import { crowdMoves, doingOf, gather } from "../src/view/crowd-people.ts";
-import { people } from "../src/view/people/body/people.ts";
+import { folk, kindOfWho } from "../src/view/folk.ts";
+import { personOf } from "../src/view/people/body/people.ts";
 import { createCompany } from "../src/view/people/crowd/company.ts";
 import { close, figureOf, tufts } from "../src/view/people/crowd/figures.ts";
 import { onBeat } from "../src/view/people/crowd/numbers.ts";
@@ -45,7 +46,7 @@ describe("the crowd as people", () => {
   });
 
   it("writes every moment of every movement in one picture and finds its row; fingers go with their hands", () => {
-    const steps = stepsOf(people.ama, ["cheer", "hop"]);
+    const steps = stepsOf(personOf("ama"), ["cheer", "hop"]);
     const { height, width } = steps.picture.image;
     expect(width).toBe(jointNames.length * 3);
     expect(steps.row("cheer", 0)).toBe(0);
@@ -59,9 +60,12 @@ describe("the crowd as people", () => {
   });
 
   it("makes a figure of one piece, coarser further off, with hair on the head", () => {
-    const fine = figureOf(people.rosa, { cell: 0.03 });
-    const coarse = figureOf(people.rosa, {
-      add: [...close(people.rosa), ...tufts(people.rosa, { long: 5 })],
+    const fine = figureOf(personOf("rosa"), { cell: 0.03 });
+    const coarse = figureOf(personOf("rosa"), {
+      add: [
+        ...close(personOf("rosa")),
+        ...tufts(personOf("rosa"), { long: 5 }),
+      ],
       cell: 0.08,
       face: 0.03,
     });
@@ -77,30 +81,44 @@ describe("the crowd as people", () => {
     ).filter((w) => w > 0).length;
     expect(dyed).toBeGreaterThan(0);
     expect(dyed).toBeLessThan(tint.count / 2);
-    expect(tufts(people.ama).length).toBe(120);
+    expect(tufts(personOf("ama")).length).toBe(120);
   });
 
   it("draws a whole crowd in one call a kind, each where they are put, in their own colour, as many as are shown", () => {
     const company = createCompany(
-      10,
       [
-        { figure: figureOf(people.kojo, { cell: 0.1 }), packed: people.kojo },
-        { figure: figureOf(people.dayo, { cell: 0.1 }), packed: people.dayo },
+        {
+          figure: figureOf(personOf("kojo"), { cell: 0.1 }),
+          most: 5,
+          packed: personOf("kojo"),
+        },
+        null,
       ],
       ["cheer"],
     );
+    expect([company.room(0), company.room(1)]).toEqual([5, 0]);
+    // Nobody of a kind that is not made yet.
+    company.put(1, 0, new Matrix4(), 1, { at: 0, move: "cheer" }, "#ffffff");
+    company.show([1, 1]);
+    company.settle();
+    company.bring(1, {
+      figure: figureOf(personOf("dayo"), { cell: 0.1 }),
+      most: 5,
+      packed: personOf("dayo"),
+    });
     const meshes = company.group.children.filter(
       (child) => child instanceof InstancedMesh,
     );
     expect(meshes.map(({ name }) => name)).toEqual(["company-0", "company-1"]);
     company.put(
-      3,
+      1,
+      1,
       new Matrix4().makeTranslation(4, 0, 2),
       0.5,
       { at: 1, move: "cheer" },
       "#ff0000",
     );
-    company.put(99, new Matrix4(), 1, { at: 0, move: "cheer" }, "#ffffff");
+    company.put(0, 99, new Matrix4(), 1, { at: 0, move: "cheer" }, "#ffffff");
     company.settle();
     const [, second] = meshes;
     if (second === undefined) throw new Error("no second kind");
@@ -111,9 +129,9 @@ describe("the crowd as people", () => {
     ]);
     expect(second.geometry.getAttribute("shown").getX(1)).toBe(0.5);
     expect(second.geometry.getAttribute("own").getX(1)).toBeCloseTo(1);
-    company.show(3);
+    company.show([2, 1]);
     expect(meshes.map(({ count }) => count)).toEqual([2, 1]);
-    company.show(99);
+    company.show([99, 99]);
     expect(meshes.map(({ count }) => count)).toEqual([5, 5]);
     company.light("#ffffff", "#000000", "#101010", new Vector3(0, 1, 0));
     const uniforms = (meshes[0]?.material as ShaderMaterial).uniforms;
@@ -122,13 +140,17 @@ describe("the crowd as people", () => {
   });
 
   it("stands each of the crowd where they are put, facing their way, tipped over if knocked, a little taller or shorter", () => {
-    const crowd = gather(8);
-    crowd.put(0, 1, 0, 2, Math.PI / 2, null, 1.05, "#5beac6", {
-      at: 0,
-      move: "stamp",
-    });
-    crowd.put(
-      4,
+    const eye = new Vector3(100, 0, 100);
+    const crowd = gather(8, eye);
+    for (let k = 0; k < folk.length; k += 1) crowd.settle();
+    // Two Amas (any hundred numbers in a row are the city, in a mixed order).
+    const amas = Array.from({ length: 100 }, (_, who) => who).filter(
+      (who) => folk[kindOfWho(who)] === "ama",
+    );
+    const doing = { at: 0, move: "stamp" as const };
+    crowd.add(amas[0] ?? 0, 1, 0, 2, Math.PI / 2, null, 1.05, "#5beac6", doing);
+    crowd.add(
+      amas[1] ?? 0,
       3,
       0.2,
       4,
@@ -138,11 +160,10 @@ describe("the crowd as people", () => {
       "#ff5d5d",
       { at: 0, move: "cheer" },
     );
-    crowd.company.settle();
-    const [first] = crowd.company.group.children.filter(
-      (child) => child instanceof InstancedMesh,
-    );
-    if (first === undefined) throw new Error("no crowd");
+    crowd.settle();
+    const first = crowd.company.group.getObjectByName("company-0");
+    if (!(first instanceof InstancedMesh)) throw new Error("no crowd");
+    expect(first.count).toBe(2);
     const matrix = new Matrix4();
     first.getMatrixAt(0, matrix);
     const scale = new Vector3();
@@ -151,5 +172,12 @@ describe("the crowd as people", () => {
     expect(new Vector3(0, 0, 1).transformDirection(matrix).x).toBeCloseTo(1);
     first.getMatrixAt(1, matrix);
     expect(new Vector3(0, 1, 0).transformDirection(matrix).y).toBeLessThan(0.3);
+    // Right in front of the camera they are the finer make of themselves; and there is only room for so many.
+    crowd.add(amas[0] ?? 0, 100, 0, 101, 0, null, 1, "#5beac6", doing);
+    for (let k = 0; k < 20; k += 1)
+      crowd.add(k, 5, 0, 5, 0, null, 1, "#5beac6", doing);
+    crowd.settle();
+    const feet = crowd.company.group.getObjectByName("crowd-feet");
+    expect(feet instanceof InstancedMesh ? feet.count : 0).toBeLessThan(9);
   });
 });

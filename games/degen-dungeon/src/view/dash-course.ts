@@ -16,7 +16,7 @@ import { openTo, spotNamed } from "../rules/places.ts";
 import type { DayState } from "../rules/types.ts";
 import { painted } from "./signs/neon-board.ts";
 import { metres } from "./city.ts";
-import { storey } from "./climbing.ts";
+import { storey } from "./flat-height.ts";
 import { single } from "./kit/kit.ts";
 import { kitMaterial } from "./kit/material.ts";
 import { roofAt } from "./lots.ts";

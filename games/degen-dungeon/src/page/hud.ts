@@ -7,6 +7,7 @@ import { swimming } from "../rules/swim.ts";
 import { onLetterTop } from "../rules/mountain.ts";
 import { starsOf } from "../rules/heat.ts";
 import { echoAt, inReach, risen, statue } from "../rules/machine.ts";
+import { flatPlaceAt } from "../rules/flats.ts";
 import { sighted, watcherAt } from "../rules/mystery.ts";
 import { beatOf } from "../rules/story.ts";
 import { flies, type DayState } from "../rules/types.ts";
@@ -23,9 +24,21 @@ import { questLine } from "./words.ts";
 export const starsText = (heat: number): string =>
   "★".repeat(starsOf(heat)) + "☆".repeat(5 - starsOf(heat));
 
+// What can be done in the flat behind a window.
+const flatUses = {
+  find: "Lift the loose floorboard",
+  host: "Talk to whoever lives here",
+  stairs: "Take the stairs down",
+  window: "Climb out of the window",
+} as const;
+
 // What the act button would do right here, or null where there is nothing in reach.
 export function useOf(day: DayState): string | null {
   if (day.talk !== null || day.elevator !== null) return null;
+  if (day.flat !== null) {
+    const place = flatPlaceAt(day);
+    return place === null ? null : flatUses[place];
+  }
   if (clinging(day)) return "Climb in the window";
   if (flies(day.ride)) return day.level === 0 ? "Step out" : null;
   if (day.ride === "board") return "Step off";
@@ -94,6 +107,11 @@ export function noteFor(day: DayState): string {
   const spot = nearest(day);
   if (spot?.kind === "statue")
     return `${spot.label}: its mask wakes once the story is won.`;
+  if (day.flat !== null)
+    return byInput(
+      "In somebody's flat. Look round; the window (F) or the stairs at the back lead out.",
+      "In somebody's flat. Look round; the window (Drop) or the stairs at the back lead out.",
+    );
   if (day.floor === aboardFloor) return deckNote;
   if (inAdor(day.x, day.z)) return adorNote(day.floor, laneAt(day.x, day.z));
   if (day.floor > 0) return byInput(...floorLines(day.floor, false));

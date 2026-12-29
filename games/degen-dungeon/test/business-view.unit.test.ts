@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { lineLift, lineTicks, stopAt } from "../src/rules/business.ts";
 import { beamWait, invasionTick } from "../src/rules/invasion.ts";
 import type { DayState } from "../src/rules/types.ts";
+import { folk } from "../src/view/folk.ts";
 import { buildChasers } from "../src/view/chasers.ts";
 import { createClimber } from "../src/view/climbing.ts";
 import { buildClues } from "../src/view/clues.ts";
@@ -122,7 +123,7 @@ describe("the scenery of the shop, the train, the beams and the clues", () => {
     const saucers = buildSaucers();
     const down = { ...started(1, 7, 3), tick: invasionTick };
     saucers.show(down, 10, false);
-    saucers.show(down, 15, false);
+    for (let k = 0; k < folk.length; k += 1) saucers.show(down, 15, false);
     const risers = saucers.root.getObjectByName("beamed");
     let drawn = 0;
     risers?.traverse((part) => {

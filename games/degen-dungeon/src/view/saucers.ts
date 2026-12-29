@@ -139,7 +139,7 @@ export function buildSaucers(): Saucers {
           risers.add(people.company.group);
         }
         const part = ((seconds + index * 1.7) % floatTime) / floatTime;
-        people.put(
+        people.add(
           index,
           beam.x / 100 + Math.sin(seconds * 2 + index) * 0.4,
           part * part * (hover - 3),
@@ -151,7 +151,7 @@ export function buildSaucers(): Saucers {
           doingOf("party", seconds, index, index % 2 === 1, false),
         );
       });
-      people?.company.settle();
+      people?.settle();
       // The fleet circling overhead is the alarm's: it lifts away once the alarm is over, and visitors come without it.
       const fleet = leaving * leaving * 5 + drop * drop * 90;
       for (const saucer of flying)

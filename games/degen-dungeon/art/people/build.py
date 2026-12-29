@@ -389,7 +389,7 @@ def build(base, who):
         "names": skeleton.names,
         "offsets": {n: five(x) for n, x in skeleton.offsets.items()},
         "parts": [part.packed(skeleton) for part in parts],
-        "pictures": {"look": picture(look, 78), "skin": picture(colour, 88)},
+        "pictures": {"look": picture(look, 70), "skin": picture(colour, 84)},
     }
     print(who, {p.name: len(p.at) for p in parts}, sum(len(p.at) for p in parts), "pictures", [len(x) // 1024 for x in packed["pictures"].values()])
     return packed

@@ -1,4 +1,5 @@
 import { bodyRadius, reach } from "./constants.ts";
+import { flatFloor } from "./flats.ts";
 import type { Box } from "./rooms.ts";
 import type { DayState, Draft, Point } from "./types.ts";
 
@@ -87,6 +88,7 @@ export const inLift = (
   day: Pick<DayState, "floor" | "ride" | "x" | "z">,
 ): boolean =>
   day.ride === "foot" &&
+  day.floor !== flatFloor &&
   (day.floor > 0 || inLobby(day.x, day.z)) &&
   Math.max(Math.abs(day.x - liftAt.x), Math.abs(day.z - liftAt.z)) <= reach;
 

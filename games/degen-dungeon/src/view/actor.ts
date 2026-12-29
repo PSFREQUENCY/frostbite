@@ -1,6 +1,7 @@
 import { Group } from "three";
 
 import type { Seat } from "./seat-pose.ts";
+import type { Sits } from "./seats.ts";
 import type { Way } from "./poses.ts";
 import {
   bitLook,
@@ -35,16 +36,33 @@ export interface Actor {
   // How it rides from now on (null on foot), and how high its hips are above its feet (metres) to sit it on a seat.
   seat(kind: Seat): void;
   hip(): number;
+  // How far it reaches sitting down, to fit it in a car.
+  readonly sits: Sits;
   // Puts a model on, in place of what was there.
   wear(model: Rigged): void;
 }
 
 export const heroCount = heroLooks.length;
+// How far each hero reaches sitting down (metres, measured off the models): up from the hips, out to a side, and ahead.
+const reaches: readonly Sits[] = [
+  [1.2, 0.47, 0.86],
+  [1.02, 0.78, 0.41],
+  [1.19, 0.6, 0.69],
+  [2.36, 1.48, 1.6],
+  [1.44, 0.62, 1.17],
+  [0.99, 0.45, 0.56],
+  [0.96, 0.39, 0.53],
+  [1.4, 0.64, 0.74],
+  [1.33, 0.61, 0.74],
+  [1.29, 0.45, 0.57],
+  [1, 0.38, 0.52],
+];
 
 function actorOf(
   look: Look,
   name: string,
   dressed: Rigged | null = null,
+  sits: Sits = [1.1, 0.4, 0.65],
 ): Actor {
   const root = new Group();
   root.name = name;
@@ -60,6 +78,7 @@ function actorOf(
     seat(kind) {
       riding = kind;
     },
+    sits,
     wear(next) {
       if (model !== null) root.remove(model.root);
       model = next;
@@ -78,6 +97,7 @@ export const buildActor = (hero: number): Actor => {
     look,
     `hero-${String(hero)}`,
     rigged(modelOf[hero] ?? "bit", look.height),
+    reaches[hero],
   );
 };
 export const buildTux = (): Actor => buildLooked(tuxLook, "tux");
@@ -91,5 +111,8 @@ export const buildForm = (statue: number): Actor =>
     `form-${String(statue)}`,
     rigged("runner", 1.9, (figure) => carved(figure, statue)),
   );
-export const heightOf = (hero: number): number =>
+// How tall a hero is to the crown of the head, and how tall they stand, horns, hat and all (metres).
+export const crownOf = (hero: number): number =>
   (heroLooks[hero] ?? bitLook).height;
+const tops = [1.89, 1.33, 1.65, 3.18, 2.19, 1.6, 1.54, 2.14, 2.02, 1.96, 1.54];
+export const heightOf = (hero: number): number => tops[hero] ?? 1.75;

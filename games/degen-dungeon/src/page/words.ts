@@ -127,7 +127,7 @@ function urgentLine(day: DayState): string | null {
 
 // What one of today's quests asks: the street days' own lines, a hero's beat, the dream, the party, the last door, the tunnel.
 // A crewmate's name: one of the heroes, or Bit.
-const mateName = (mate: number): string => heroes[mate]?.name ?? "Bit";
+export const mateName = (mate: number): string => heroes[mate]?.name ?? "Bit";
 
 export function questLineOf(day: DayState, quest: Quest): string {
   if (quest === "beach") return tunnelLine;

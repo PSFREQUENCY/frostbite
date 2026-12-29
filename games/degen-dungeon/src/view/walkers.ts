@@ -112,8 +112,8 @@ export function wayRound(
   return [x + px, z + pz, heading];
 }
 
-// How many of each of the four kinds are drawn at most, nearest first.
-const each = 16;
+// How many are drawn at most, nearest first.
+const most = 64;
 const tipAxis = new Vector3();
 
 export function buildWalkers(): Walkers {
@@ -130,7 +130,7 @@ export function buildWalkers(): Walkers {
       root.visible = busy > 0;
       if (!root.visible) return;
       if (made === null) {
-        made = gather(each * 4);
+        made = gather(most);
         root.add(made.company.group);
       }
       const crowd = made;
@@ -140,7 +140,7 @@ export function buildWalkers(): Walkers {
             ? [180, 180]
             : [hero.x, hero.z]
           : [near.x, near.z];
-      // Where everybody is now, before any is drawn, so the nearest of each kind can be found.
+      // Where everybody is now, before any is drawn, so the nearest can be found.
       walkers.forEach((walker, index) => {
         const [x, z] = wayRound(
           walker.box,
@@ -163,74 +163,69 @@ export function buildWalkers(): Walkers {
             });
         }
       });
-      const shown = Math.round(each * Math.min(1, busy));
-      for (let kind = 0; kind < 4; kind += 1) {
-        const nearest = spots
-          .map((spot, index) => ({ gap: spot.gap, index }))
-          .filter(({ index }) => index % 4 === kind)
-          .sort((a, b) => a.gap - b.gap)
-          .slice(0, shown);
-        nearest.forEach(({ index }, slot) => {
-          const spot = spots[index];
-          if (spot === undefined) return;
-          const at = placed(index, spot.x, spot.z, seconds, hero);
-          const tip =
-            at.tip === null || at.tip.lean === 0
-              ? null
-              : tipQ.setFromAxisAngle(
-                  tipAxis.set(at.tip.z, 0, -at.tip.x).normalize(),
-                  at.tip.lean,
-                );
-          const coat =
-            coats[Math.floor(hash(index, 1, 7) * coats.length)] ?? "#ffffff";
-          const tall = 0.94 + hash(index, 5, 7) * 0.12;
-          const walker = walkers[index];
-          if (walker !== undefined) {
-            const [, , heading] = round(
-              walker.box,
-              walker.phase + walker.speed * seconds,
-            );
-            const turn =
-              Math.PI / 2 - heading + (walker.speed < 0 ? Math.PI : 0);
-            const doing = {
-              at: (seconds + walker.phase) * Math.abs(walker.speed) * 0.8,
-              move: walks[kind] ?? "walkEasy",
-            };
-            crowd.put(
-              slot * 4 + kind,
-              at.x,
-              at.lift + hillAt(at.x, at.z),
-              at.z,
-              turn,
-              tip,
-              tall,
-              coat,
-              at.tip === null ? doing : { at: 0, move: "standEasy" },
-            );
-            return;
-          }
-          // One of a pair: the left one talks with their hands, the right one listens and laughs now and then.
-          const talker = (index - walkers.length) % 2 === 0;
-          const move = talker
-            ? "answer"
-            : Math.sin(seconds * 0.4 + index) > 0.7
-              ? "laugh"
-              : "standEasy";
-          crowd.put(
-            slot * 4 + kind,
+      const shown = Math.round(most * Math.min(1, busy));
+      const nearest = spots
+        .map((spot, index) => ({ gap: spot.gap, index }))
+        .sort((a, b) => a.gap - b.gap)
+        .slice(0, shown);
+      for (const { index } of nearest) {
+        const spot = spots[index];
+        if (spot === undefined) continue;
+        const at = placed(index, spot.x, spot.z, seconds, hero);
+        const tip =
+          at.tip === null || at.tip.lean === 0
+            ? null
+            : tipQ.setFromAxisAngle(
+                tipAxis.set(at.tip.z, 0, -at.tip.x).normalize(),
+                at.tip.lean,
+              );
+        const coat =
+          coats[Math.floor(hash(index, 1, 7) * coats.length)] ?? "#ffffff";
+        const tall = 0.94 + hash(index, 5, 7) * 0.12;
+        const walker = walkers[index];
+        if (walker !== undefined) {
+          const [, , heading] = round(
+            walker.box,
+            walker.phase + walker.speed * seconds,
+          );
+          const turn = Math.PI / 2 - heading + (walker.speed < 0 ? Math.PI : 0);
+          const doing = {
+            at: (seconds + walker.phase) * Math.abs(walker.speed) * 0.8,
+            move: walks[index % walks.length] ?? "walkEasy",
+          };
+          crowd.add(
+            index,
             at.x,
             at.lift + hillAt(at.x, at.z),
             at.z,
-            talker ? Math.PI / 2 : -Math.PI / 2,
+            turn,
             tip,
             tall,
             coat,
-            { at: seconds + index, move },
+            at.tip === null ? doing : { at: 0, move: "standEasy" },
           );
-        });
+          continue;
+        }
+        // One of a pair: the left one talks with their hands, the right one listens and laughs now and then.
+        const talker = (index - walkers.length) % 2 === 0;
+        const move = talker
+          ? "answer"
+          : Math.sin(seconds * 0.4 + index) > 0.7
+            ? "laugh"
+            : "standEasy";
+        crowd.add(
+          index,
+          at.x,
+          at.lift + hillAt(at.x, at.z),
+          at.z,
+          talker ? Math.PI / 2 : -Math.PI / 2,
+          tip,
+          tall,
+          coat,
+          { at: seconds + index, move },
+        );
       }
-      crowd.company.show(shown * 4);
-      crowd.company.settle();
+      crowd.settle();
     },
   };
 }

@@ -185,9 +185,14 @@ export function buildConcert(): Concert {
     const z = metres(flyers?.z ?? 0) - 5;
     const stand = one("posterframe");
     stand.position.set(x, 0, z);
-    const sheet = new Mesh(new PlaneGeometry(1.16, 1.7), poster);
-    sheet.position.set(x, 1.36, z + 0.09);
-    root.add(stand, sheet);
+    root.add(stand);
+    // On both its sides, for people come by either way.
+    for (const back of [0, 1]) {
+      const sheet = new Mesh(new PlaneGeometry(1.16, 1.7), poster);
+      sheet.position.set(x, 1.36, z + (back === 0 ? 0.09 : -0.09));
+      sheet.rotation.y = back * Math.PI;
+      root.add(sheet);
+    }
   }
   // Miss Mirinda on The Long Game's floor.
   const partner = concertSites.find(({ id }) => id === "partner");
@@ -225,7 +230,7 @@ export function buildConcert(): Concert {
         }
         const dancing = crowd;
         benches.slice(0, fanCount).forEach(([x, y, z], index) => {
-          dancing.put(
+          dancing.add(
             index,
             x,
             y + 0.2,
@@ -243,7 +248,7 @@ export function buildConcert(): Concert {
             ),
           );
         });
-        dancing.company.settle();
+        dancing.settle();
         lux.move(live ? 9 : 0, seconds, dt, false, live);
         lux.root.rotation.y = live ? Math.sin(seconds * 1.7) * 0.9 : 0;
         lux.root.position.y = 1.2 + (live ? beat * 0.12 : 0);

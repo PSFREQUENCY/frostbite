@@ -1,6 +1,6 @@
 import type { PersonId } from "../town.ts";
 import packed from "../data/moves.json" with { type: "json" };
-import { bytesOf } from "./people.ts";
+import { bytesOf } from "./unpack.ts";
 
 // How real people move, recorded: walks, runs, ways of standing, waves, cheers, dances and the things people do when they are left alone,
 // cut from the CMU motion capture database and put on the family's own joints (`art/motion`). Each is unpacked the first time it is used.
@@ -154,6 +154,18 @@ export interface Gait {
   // How far a hanging arm is held out from the side (radians), so a hand swings clear of the hips.
   readonly wide: number;
 }
+// How the rest of the townspeople carry themselves: each like one of the first four.
+type Way = "easy" | "glad" | "light" | "steady";
+const others = <T>(ways: Readonly<Record<Way, T>>) => ({
+  arjun: ways.steady,
+  conor: ways.steady,
+  freya: ways.light,
+  kenji: ways.light,
+  lucia: ways.easy,
+  mateo: ways.steady,
+  mei: ways.glad,
+  priya: ways.easy,
+});
 export const gaits: Readonly<Record<PersonId, Gait>> = {
   kojo: {
     run: "runSteady",
@@ -169,18 +181,46 @@ export const gaits: Readonly<Record<PersonId, Gait>> = {
   },
   dayo: { run: "runLight", stand: "standLight", walk: "walkLight", wide: 0.05 },
   rosa: { run: "runGlad", stand: "standGlad", walk: "walkGlad", wide: 0.07 },
+  ...others({
+    easy: { run: "runEasy", stand: "standEasy", walk: "walkEasy", wide: 0.13 },
+    glad: { run: "runGlad", stand: "standGlad", walk: "walkGlad", wide: 0.08 },
+    light: {
+      run: "runLight",
+      stand: "standLight",
+      walk: "walkLight",
+      wide: 0.05,
+    },
+    steady: {
+      run: "runSteady",
+      stand: "standSteady",
+      walk: "walkSteady",
+      wide: 0.05,
+    },
+  }),
 };
 export const danceOf: Readonly<Record<PersonId, MoveName>> = {
   kojo: "danceSteady",
   ama: "danceEasy",
   dayo: "danceLight",
   rosa: "danceGlad",
+  ...others({
+    easy: "danceEasy",
+    glad: "danceGlad",
+    light: "danceLight",
+    steady: "danceSteady",
+  }),
 };
 export const waveOf: Readonly<Record<PersonId, MoveName>> = {
   kojo: "waveSteady",
   ama: "waveEasy",
   dayo: "waveLight",
   rosa: "waveGlad",
+  ...others({
+    easy: "waveEasy",
+    glad: "waveGlad",
+    light: "waveLight",
+    steady: "waveSteady",
+  }),
 };
 
 // How the fingers are held in a movement (how far curled, how far spread): the recordings have none.

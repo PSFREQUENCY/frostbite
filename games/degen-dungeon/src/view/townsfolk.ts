@@ -1,8 +1,15 @@
-import { Vector3, type Scene } from "three";
+import {
+  Mesh,
+  MeshStandardMaterial,
+  Vector3,
+  type Object3D,
+  type Scene,
+} from "three";
 
 import { buildCharacter, type Character } from "./people/body/character.ts";
 import type { Expression } from "./people/body/face.ts";
-import type { MoveName } from "./people/body/moves.ts";
+import { personOfWho } from "./folk.ts";
+import { waveOf, type MoveName } from "./people/body/moves.ts";
 import { picturesRead } from "./people/body/people.ts";
 import { clock } from "./people/matter.ts";
 import { personIds, type PersonId } from "./people/town.ts";
@@ -34,27 +41,41 @@ export interface Townsfolk {
 export const closeBy = 22;
 const aloneAfter = 4;
 const antics: readonly MoveName[] = ["laugh", "shrug", "peek", "yawn"];
-const waves: Readonly<Record<PersonId, MoveName>> = {
-  ama: "waveEasy",
-  dayo: "waveLight",
-  kojo: "waveSteady",
-  rosa: "waveGlad",
-};
 const hashOf = (text: string): number =>
   [...text].reduce(
     (sum, letter) => (sum * 31 + (letter.codePointAt(0) ?? 0)) >>> 0,
     7,
   );
-// Whose place it is: Rosa's own, and everybody else's by the place's name among the other three.
+// Whose place it is: Rosa's own, and everybody else's by the place's name, in the city's own shares (`folk.ts`).
 export const personAt = (id: string): PersonId =>
-  id === "rosa"
-    ? "rosa"
-    : ((["ama", "dayo", "kojo"] as const)[hashOf(id) % 3] ?? "ama");
+  id === "rosa" ? "rosa" : personOfWho(hashOf(id));
+
+const kept = 6;
+// Frees what somebody was drawn with.
+function letGo(root: Object3D): void {
+  root.traverse((part) => {
+    if (!(part instanceof Mesh)) return;
+    const { geometry, material } = part as Mesh;
+    geometry.dispose();
+    for (const one of [material].flat()) {
+      if (one instanceof MeshStandardMaterial)
+        for (const map of [
+          one.map,
+          one.normalMap,
+          one.bumpMap,
+          one.roughnessMap,
+        ])
+          map?.dispose();
+      one.dispose();
+    }
+  });
+}
 
 interface Placed {
   readonly person: Character;
   at: string | null;
   // When they came, when they were last spoken to or moved, and what they are doing for it.
+  seen: boolean;
   since: number;
   doing: { readonly name: MoveName; readonly until: number } | null;
 }
@@ -67,15 +88,23 @@ export function createTownsfolk(
   },
 ): Townsfolk {
   const placed = new Map<PersonId, Placed>();
-  let ready = false;
-  void picturesRead().then(() => {
-    ready = true;
-  });
   const tone = { value: 1 };
   const look = new Vector3();
   const made = (id: PersonId): Placed => {
     const known = placed.get(id);
     if (known !== undefined) return known;
+    // So many real people at once are as many as are kept: past that, whoever has been out of sight the longest goes, pictures and all.
+    if (placed.size >= kept) {
+      const [oldest] = [...placed]
+        .filter(([, one]) => one.at === null)
+        .sort(([, a], [, b]) => a.since - b.since);
+      if (oldest !== undefined) {
+        const [gone, { person }] = oldest;
+        placed.delete(gone);
+        scene.remove(person.root);
+        letGo(person.root);
+      }
+    }
     const person = buildCharacter(id, {
       detail: quality.detail,
       hairAmount: quality.hair,
@@ -83,7 +112,17 @@ export function createTownsfolk(
     });
     person.root.visible = false;
     scene.add(person.root);
-    const one: Placed = { at: null, doing: null, person, since: 0 };
+    const one: Placed = {
+      at: null,
+      doing: null,
+      person,
+      seen: false,
+      since: 0,
+    };
+    // Nobody is seen before their face is: till its picture is read they stay the coarse figure they were.
+    void picturesRead().then(() => {
+      one.seen = true;
+    });
     placed.set(id, one);
     return one;
   };
@@ -100,29 +139,28 @@ export function createTownsfolk(
       builtThisFrame = false;
       const claimed = new Set<string>();
       const chosen = new Map<PersonId, Candidate>();
-      if (ready)
-        for (const each of [...candidates]
-          .map((candidate) => ({
-            candidate,
-            gap: Math.hypot(candidate.x - hero.x, candidate.z - hero.z),
-          }))
-          .filter(({ gap }) => gap < closeBy)
-          .sort((a, b) => a.gap - b.gap)) {
-          const id = personAt(each.candidate.id);
-          if (chosen.has(id)) continue;
-          // One new person is built a frame, so a street full of them never stalls the picture.
-          if (!placed.has(id)) {
-            if (builtThisFrame) continue;
-            builtThisFrame = true;
-          }
-          chosen.set(id, each.candidate);
+      for (const each of [...candidates]
+        .map((candidate) => ({
+          candidate,
+          gap: Math.hypot(candidate.x - hero.x, candidate.z - hero.z),
+        }))
+        .filter(({ gap }) => gap < closeBy)
+        .sort((a, b) => a.gap - b.gap)) {
+        const id = personAt(each.candidate.id);
+        if (chosen.has(id)) continue;
+        // One new person is built a frame, so a street full of them never stalls the picture.
+        if (!placed.has(id)) {
+          if (builtThisFrame) continue;
+          builtThisFrame = true;
         }
+        chosen.set(id, each.candidate);
+      }
       for (const id of personIds) {
         const spot = chosen.get(id);
         const one = spot === undefined ? placed.get(id) : made(id);
         if (one === undefined) continue;
-        one.person.root.visible = spot !== undefined;
-        if (spot === undefined) {
+        one.person.root.visible = spot !== undefined && one.seen;
+        if (spot === undefined || !one.seen) {
           one.at = null;
           continue;
         }
@@ -131,7 +169,7 @@ export function createTownsfolk(
           // Come up to: a wave hello.
           one.at = spot.id;
           one.since = seconds;
-          one.doing = { name: waves[id], until: seconds + 2.6 };
+          one.doing = { name: waveOf[id], until: seconds + 2.6 };
         }
         if (spot.talking) one.since = seconds;
         if (one.doing !== null && seconds > one.doing.until) one.doing = null;

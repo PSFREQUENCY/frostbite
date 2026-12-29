@@ -92,6 +92,9 @@ export function coreOf(
 // Whether a lot holds a landmark instead of a ring of buildings.
 const landmark = (borough: number, corner: number): boolean =>
   venues.some(({ id }) => id === `venue-${String(borough)}-${String(corner)}`);
+// The Old Floe's three lawns, with nothing built on them.
+export const lawn = (borough: number, corner: number): boolean =>
+  borough === 2 && corner < 3;
 // The north-west corner of a lot (metres).
 export const cornerOf = (
   borough: number,
@@ -110,7 +113,7 @@ export interface Piece {
   readonly roll: number;
 }
 const rings = new Map<number, readonly Piece[]>();
-// The ring of low buildings round a lot, as `buildLot` builds it (and as a climber walks its roofs): none on a landmark's lot.
+// The ring of low buildings round a lot, as `buildLot` builds it (and as a climber walks its roofs): none on a landmark's lot or a lawn.
 export function ringOf(borough: number, corner: number): readonly Piece[] {
   const key = borough * 4 + corner;
   const kept = rings.get(key);
@@ -118,7 +121,8 @@ export function ringOf(borough: number, corner: number): readonly Piece[] {
   const look = styles[borough];
   const pieces: Piece[] = [];
   rings.set(key, pieces);
-  if (look === undefined || landmark(borough, corner)) return pieces;
+  if (look === undefined || landmark(borough, corner) || lawn(borough, corner))
+    return pieces;
   const lane = Math.floor(corner / 2);
   const column = corner % 2;
   const [x0, z0] = cornerOf(borough, corner);

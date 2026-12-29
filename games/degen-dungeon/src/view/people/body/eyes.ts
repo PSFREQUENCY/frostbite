@@ -50,6 +50,14 @@ const lights: Readonly<Record<PersonId, string>> = {
   ama: "#c06bff",
   dayo: "#2fd8ff",
   rosa: "#ff6fc4",
+  arjun: "#7a4a22",
+  conor: "#7fa3b8",
+  freya: "#8fb4cf",
+  kenji: "#4a2f1e",
+  lucia: "#7a4a26",
+  mateo: "#5f6b3a",
+  mei: "#5a3520",
+  priya: "#6b3f1f",
 };
 
 export interface Eyes {

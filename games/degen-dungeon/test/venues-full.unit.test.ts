@@ -5,6 +5,7 @@ import { caveSites } from "../src/rules/caves.ts";
 import { rooms } from "../src/rules/rooms.ts";
 import type { DayState } from "../src/rules/types.ts";
 import { venues } from "../src/rules/venues.ts";
+import { folk } from "../src/view/folk.ts";
 import { bazaarPlans, buildBazaar, stalls } from "../src/view/bazaar.ts";
 import { buildDexFloor } from "../src/view/dex-floor.ts";
 import { hallPlans, type Plan } from "../src/view/insider-plans.ts";
@@ -98,7 +99,8 @@ describe("the people inside", () => {
       x: dex?.middle.x ?? 0,
       z: dex?.middle.z ?? 0,
     };
-    insiders.show(inside, null, 1);
+    // A new kind of them is made a frame, until all are about.
+    for (let k = 0; k < folk.length; k += 1) insiders.show(inside, null, 1);
     const traders = hallPlans.filter(
       ({ place }) => place === placeOfKind("bank"),
     ).length;

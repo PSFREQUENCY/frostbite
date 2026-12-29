@@ -1,4 +1,6 @@
 // One day in Nakasato, as the rules hold it. Everything is a whole number or a name, so a replay ends exactly where the player did.
+import type { Flat } from "./flats.ts";
+
 export type Ride =
   | "bike"
   | "board"
@@ -227,6 +229,8 @@ export interface DayState {
   readonly dhJob: number;
   // A Nakasato ID, carried from day to day once made (`stores.ts`), and a Fuzzy's fizz left (ticks).
   readonly idCard: boolean;
+  // The flat the hero has climbed into (`flats.ts`).
+  readonly flat: Flat | null;
   readonly fizz: number;
   readonly x: number;
   readonly z: number;

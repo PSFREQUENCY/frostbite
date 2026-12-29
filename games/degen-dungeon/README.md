@@ -75,8 +75,8 @@ of one hero. DUN is in-game credit only.
   the tallest towers finish it. Every name is an original gag.
 - **Rides on the street:** cars, scooters, bikes, minivans, motorbikes, pickups and semi cabs are parked along the kerbs. Anything with
   an engine brings a star of heat; a scooter or a bike is free. The hero sits in the saddle and pedals a bike, sits astride a motorbike,
-  stands on a scooter's deck, and climbs in through a swinging driver's door to sit inside the rest, behind tinted glass. The crew take
-  the other seats; whoever has no seat runs alongside. Step off anywhere (act again) and the ride stays where you left it, the last six
+  stands on a scooter's deck, and sits down inside the rest: come up to the driver's side and the door opens, act and the hero steps in,
+  sits behind clear windows, and the car draws out once it is driven. The crew take the other seats; whoever has no seat runs alongside. Step off anywhere (act again) and the ride stays where you left it, the last six
   of them, to be taken again.
 - **The saucers:** in the mania (day 3), a quarter of the way in, flying saucers come down over four street crossings with their beams
   on the ground, and more circle the sky; townspeople float up every beam, one after another. Stand still in a beam and you float up
@@ -159,6 +159,9 @@ of one hero. DUN is in-game credit only.
   (every thirty seconds), where about one in thirty goes a hundred times up and the rest go to nothing. A lucky shot pays for a seat on
   the shuttle (500,000 DUN, pocket first, then the freezer, on foot and with no heat). Up there, in a helmet, walk the moon's ground,
   meet the colony, take a rock from a crater rim, and fly home from the pad.
+- **Scenes for the quests:** every quest begins and ends in a short film of two to four shots (`src/script/scenes.ts`): Frost's speech on
+  the steps, the purse snatched and the chase, the catch and its return, a gig taken and delivered, the train, a trade, a beat told, a
+  mate joining, the tunnel, the beach and lights out; then a look at where the next one is. The day waits, and any key or tap skips.
 - **Cinematic clips:** walking into a shop or landmark for the first time today, finishing an activity or a story beat, a letter, a
   ride, a lantern, a moonshot landing or rugging, and the shuttle each play a short letterboxed clip with a title. The day waits while
   it plays, and any key or tap skips it.
@@ -218,9 +221,9 @@ of one hero. DUN is in-game credit only.
   (gold where the quest goes).
 - **Nakasato's townspeople, up close:** the clerks, hustlers and people at the island's talks nearest you are real people, modelled
   with the 3D people kit: Ama (a shopkeeper with a big cloud of coils), Kojo (broad, bearded, in locs), Dayo (young, in a neon hoodie)
-  and Rosa (small, quick and silver-haired, the Rosa of ADOR's door). They turn to look you in the eye, wave as you come up, talk with
+  Rosa (small, quick and silver-haired, the Rosa of ADOR's door), and Lucia, Mateo, Priya, Arjun, Freya, Conor, Mei and Kenji. They turn to look you in the eye, wave as you come up, talk with
   their lips while their talk is up, and, left alone, laugh, shrug, peek or yawn. Their walks and gestures are recordings of real
-  movement (see Ownership). Further off, the same four made coarse stand in for them, so walking up only sharpens them. The ride
+  movement (see Ownership). Further off, the same people made coarse stand in for them, so walking up only sharpens them. The ride
   stands show their rides. Each story beat
   has someone waiting with what it is about: the shiny frame's beat is an auction in the Meme Market, easels of gilt frames under an
   AUCTION sign; others get an arcade cabinet, a fuse box and a spool of wire, a miner's lamp by a carved rock, a couch, a club's door,
@@ -233,8 +236,9 @@ of one hero. DUN is in-game credit only.
   halo for the moon. The low buildings have real walls (render or brick, windows set back in frames), the streets worn asphalt, stone
   kerbs and pavers, the palms and conifers painted fronds and needles, Ticker Square holographic charts, and the sky a dome.
 - **Real people everywhere:** the FREE FROST riot, the parties, the parade, the walkers on every pavement and the pairs talking on the
-  corners, the people inside the landmarks, shops and bazaar, the Degen Dash's spectators and the concert's fans are the four
-  townspeople made coarse for a crowd, drawn all at once and dancing on the beat (only the nearest are drawn, so a city of them costs
+  corners, the people inside the landmarks, shops and bazaar, the Degen Dash's spectators and the concert's fans are the city's
+  folk, the shares its owner set (`src/view/folk.ts`, in every hundred): 63 Black people, 6 Spanish, 6 Indian, 6 European and 6 Asian,
+  women and men alike, 3 aliens, 3 animals, 3 HUSS trolls, 3 rare creatures (two unicorns and a snowman) and a robot. They are made coarse for a crowd, drawn all at once and dancing on the beat (only the nearest are drawn, so a city of them costs
   what a street does); the beat cop, the man in the tux, the Vests, the purse snatcher, the band, Lux, the gang and the bazaar's
   sellers become real people in their own colours as they come out.
 - **Knock it off the shelf:** brush past a corner store's or a station's aisle and what you touch tumbles to the floor (running, you
@@ -242,8 +246,9 @@ of one hero. DUN is in-game credit only.
 - **Climb any building's wall:** from the pavement beside one (Climb on a phone, R on a keyboard), a storey at a time up to three, and
   back down with Drop or F. Up a wall nobody walks, uses anything or gets on a ride; the beat cop waits underneath (he only catches feet
   on the ground), but a tux at four stars still reaches. The hero turns to the wall, climbs hand over hand and hangs there. On the
-  wall, act climbs in at the window in front of you (once a window a day): a neighbour shares a snack (frost vision), an artist lets
-  you sketch from the loft (standing), a flat stands empty, or somebody shuts the window on you (a little heat).
+  wall there is a real window in front of you: act slides it open and climbs in to the flat behind it. Walk about, talk to a neighbour
+  (a snack, frost vision) or a painter (a sketch, standing), lift an empty flat's loose floorboard (15 DUN), look out over the town, and
+  leave by the window or the stairs. Now and then somebody shuts the window on you (a little heat).
 - **Walk the roofs:** from the top storey, climb once more to step onto the roof. Walk the ring of roofs round the block (not out over
   its courtyard); at an edge over a street, Drop or F climbs back down that wall.
 - **Bodies that move:** every hero and every person built in code bends at the hips, knees, ankles, spine, shoulders, elbows and wrists:
@@ -345,7 +350,7 @@ The heroes made for this game (`src/view/models/hero-packed.ts`) are built in Bl
 `python3 art/heroes/robot.py`, then `python3 art/heroes/pack.py`; set `HEROES_OUT` for where the models go); its `lib.py`, `anim.py`
 and `pack.py` are adapted from Floe Run's `art/blender/`. The city, its skyline, its textures and its trees are made in code.
 
-The townspeople (`src/view/people/`, made by `art/people/` with `python3 art/people/build.py <name> --out src/view/people/data` and
-MakeHuman's data through MPFB) are shaped from MakeHuman's CC0 base mesh and targets; their movements are from the CMU Graphics Lab
+The townspeople (`src/view/people/`, made by `art/people/` with `python3 art/people/build.py <name> --out <folder>` and MakeHuman's data
+through MPFB, then squeezed with `python3 art/people/squeeze.py <in.json> src/view/people/data/<name>.json`) are shaped from MakeHuman's CC0 base mesh and targets; their movements are from the CMU Graphics Lab
 Motion Capture Database (free for research and commercial use; the recordings are not for resale). The code that draws them is adapted
 from the 3D people kit and Peaceful Savage's port of it. `assets/third-party-notices.txt` has the credits as they are owed.

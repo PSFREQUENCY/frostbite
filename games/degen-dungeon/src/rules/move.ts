@@ -12,6 +12,7 @@ import { hoverStand } from "./deal.ts";
 import { flightPace, flying, skyOf } from "./flight.ts";
 import { adorGallery, adorGround, gallery } from "./ador.ts";
 import { onFloor } from "./haus.ts";
+import { onFlat } from "./flats.ts";
 import { onDeck } from "./saucer-deck.ts";
 import { onFurniture } from "./furniture.ts";
 import { heroes } from "./heroes.ts";
@@ -125,6 +126,7 @@ export const paceOf = (
 // Where a body may be: the moon's ground once the shuttle sets down, a boat on the water, a helicopter in the sky, wheels on the streets,
 // and feet on the island and in the shops (and in the oldest tunnel and on SHA Beach once the Genesis Room is open).
 function free(day: Draft): (x: number, z: number) => boolean {
+  if (day.flat !== null) return onFlat(day.flat);
   if (day.floor === aboardFloor) return onDeck;
   if (day.floor > 0)
     return (x, z) =>

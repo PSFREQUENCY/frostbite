@@ -43,6 +43,8 @@ diffuseColor.rgb = kitColour * mix(0.62, 1.0, vExtra.x);
 
 export interface KitLook {
   readonly glass?: boolean;
+  // How much of what is behind it glass keeps back (0 to 1).
+  readonly tint?: number;
 }
 export type KitMaterial = MeshStandardMaterial & {
   // How far a single thing has rolled (metres), for its wheels.
@@ -58,7 +60,7 @@ export function kitMaterial(look: KitLook = {}): KitMaterial {
       depthWrite: !glass,
       envMap: skins().sky,
       envMapIntensity: 1,
-      opacity: glass ? 0.34 : 1,
+      opacity: glass ? (look.tint ?? 0.34) : 1,
       transparent: glass,
       vertexColors: true,
     }),

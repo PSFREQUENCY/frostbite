@@ -65,7 +65,7 @@ function plainOf(
 }
 
 // The middle of somebody's skull, as they were modelled.
-const headOf = (packed: PackedPerson): Vector3 => {
+export const headOf = (packed: PackedPerson): Vector3 => {
   const head = bindingsOf(packed).get("head");
   const at = placeOf(packed.hair.centre);
   return head === undefined ? at : at.applyMatrix4(head.clone().invert());
@@ -112,6 +112,76 @@ export function tufts(
     );
     return plainOf(one, colour, 0, onHead);
   });
+}
+
+// A modelled thing (`kit/`), its own colours kept, hung on a joint: a head about the middle of the skull, or a part of a whole body.
+export function modelled(
+  shape: BufferGeometry,
+  joint: string,
+  at: Vector3 | null,
+): BufferGeometry {
+  // Only the points its own faces use, for its parts share all of them.
+  const used = shape.toNonIndexed();
+  if (at !== null) used.translate(at.x, at.y, at.z);
+  used.setIndex(
+    Array.from({ length: used.getAttribute("position").count }, (_, k) => k),
+  );
+  const plain = plainOf(used, "#ffffff", 0, () => [[joint, 1]]);
+  const own = used.getAttribute("color");
+  const tint = plain.getAttribute("tint");
+  for (let k = 0; k < tint.count; k += 1)
+    tint.setXYZW(k, own.getX(k), own.getY(k), own.getZ(k), 0);
+  return plain;
+}
+
+// Falling hair as a few thick locks, each a three-sided tube along its path.
+export function falling(
+  packed: PackedPerson,
+  paths: readonly (readonly Vector3[])[],
+  colour: string,
+  thick = 0.02,
+): BufferGeometry {
+  const at: number[] = [];
+  const to: number[] = [];
+  const index: number[] = [];
+  const sides = 4;
+  for (const path of paths) {
+    const kept = path.filter((_, k) => k % 2 === 0 || k === path.length - 1);
+    const base = at.length / 3;
+    kept.forEach((here, k) => {
+      const t = k / (kept.length - 1);
+      const wide = thick * (0.6 + 0.8 * Math.sin(Math.PI * (0.2 + 0.7 * t)));
+      const ahead = (kept[k + 1] ?? here).clone().sub(kept[k - 1] ?? here);
+      const across = new Vector3(ahead.z, 0, -ahead.x).normalize();
+      const other = across.clone().cross(ahead).normalize();
+      for (let s = 0; s < sides; s += 1) {
+        const a = (s / sides) * Math.PI * 2;
+        const out = across
+          .clone()
+          .multiplyScalar(Math.cos(a))
+          .addScaledVector(other, Math.sin(a));
+        at.push(
+          here.x + out.x * wide,
+          here.y + out.y * wide,
+          here.z + out.z * wide,
+        );
+        to.push(out.x, out.y, out.z);
+        const [p, q] = [
+          base + k * sides + s,
+          base + k * sides + ((s + 1) % sides),
+        ];
+        if (k + 1 < kept.length)
+          index.push(p, q + sides, q, p, p + sides, q + sides);
+      }
+    });
+  }
+  const shape = new BufferGeometry();
+  shape.setAttribute("position", new Float32BufferAttribute(at, 3));
+  shape.setAttribute("normal", new Float32BufferAttribute(to, 3));
+  shape.setIndex(index);
+  const head = bindingsOf(packed).get("head");
+  if (head !== undefined) shape.applyMatrix4(head.clone().invert());
+  return plainOf(shape, colour, 0, onHead);
 }
 
 // Hair close to the head, over the whole scalp it was measured on: by itself a crop, and under a cloud what keeps a figure from being
@@ -166,11 +236,17 @@ export function figureOf(
     cell = 0.024,
     colours = {},
     face = 0.01,
+    headless = false,
+    only,
   }: {
     readonly add?: readonly BufferGeometry[];
     readonly cell?: number;
     readonly colours?: Colours;
     readonly face?: number;
+    // Which of their own parts are drawn (all, if it does not say).
+    readonly only?: readonly string[];
+    // Left without a head of their own, for another to go on.
+    readonly headless?: boolean;
   } = {},
 ): BufferGeometry {
   const joints = packed.names.map(danceJoint);
@@ -184,7 +260,12 @@ export function figureOf(
     top: colours.top ?? "#94958f",
   };
   const parts = packed.parts
-    .filter(({ name }) => name in tones)
+    .filter(
+      ({ name }) =>
+        name in tones &&
+        !(headless && name === "face") &&
+        (only === undefined || only.includes(name)),
+    )
     .map((part) => {
       const shape = coarser(
         shapeOf(part, (joint) => joints[joint] ?? 0),

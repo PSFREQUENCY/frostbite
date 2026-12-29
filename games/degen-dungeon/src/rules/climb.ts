@@ -7,6 +7,7 @@ import {
   seatNear,
 } from "./mountain.ts";
 import { onRoof, onStreet, wallBeside } from "./world.ts";
+import { leaveFlat } from "./flats.ts";
 import { inLift, rideLift } from "./haus.ts";
 
 // Going up and down: a helicopter climbs and drops a level at a time (three at most, and it lands only on the street), and on foot the
@@ -68,6 +69,11 @@ export const canClimb = (
     : day.level < storeys || (day.level === storeys && roofStep(day) !== null));
 
 export function lift(day: Draft, by: number): string | null {
+  // In a flat, down is out of its window.
+  if (day.flat !== null)
+    return by < 0 && day.talk === null
+      ? leaveFlat(day)
+      : "climb out of the window first";
   // In Haus De Savage's glass elevator, up or down a floor.
   if (inLift(day)) return rideLift(day, day.floor + by);
   if (day.ride === "foot") return climb(day, by);

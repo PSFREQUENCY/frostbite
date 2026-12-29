@@ -62,8 +62,8 @@ const anchors = new Map(
     anchorOf(place),
   ]),
 );
-// How many are drawn at most, of each of the four kinds.
-const each = 24;
+// How many are drawn at most, of each of the kinds.
+const most = 96;
 const dances = ["groove", "danceEasy", "danceLight", "swing"] as const;
 // What a person in a place is doing, as one of the crowd's movements.
 const movementOf = (plan: Plan, kind: number, seconds: number): Movement => {
@@ -103,7 +103,7 @@ export function buildInsiders(): Insiders {
   const root = new Group();
   root.name = "insiders";
   const kit = (model: KitName, name: string): InstancedMesh => {
-    const made = new InstancedMesh(whole(model), sharedKit().solid, each * 4);
+    const made = new InstancedMesh(whole(model), sharedKit().solid, most);
     made.name = name;
     // The people move between places all over the city (and under it), so no one bounding sphere holds them.
     made.frustumCulled = false;
@@ -139,19 +139,17 @@ export function buildInsiders(): Insiders {
         ];
       });
       if (made === null && here.length > 0) {
-        made = gather(each * 4);
+        made = gather(most);
         made.company.group.name = "insider-people";
         root.add(made.company.group);
       }
       const crowd = made;
-      const counts = [0, 0, 0, 0];
+      let inside = 0;
       let bagged = 0;
       let boarded = 0;
       for (const { index, plan, where } of here.sort((a, b) => a.gap - b.gap)) {
-        const kind = index % 4;
-        const slot = counts[kind] ?? 0;
-        if (crowd === null || slot >= each) continue;
-        counts[kind] = slot + 1;
+        if (crowd === null || inside >= most) break;
+        inside += 1;
         // Only people on the hero's floor can be bumped into.
         const ground =
           Math.abs(where.y - plan.y) < 0.01 &&
@@ -175,8 +173,8 @@ export function buildInsiders(): Insiders {
           moved.lift +
           (skating ? 0.125 : 0) +
           (plan.y === 0 ? hillAt(where.x, where.z) : 0);
-        crowd.put(
-          slot * 4 + kind,
+        crowd.add(
+          index,
           moved.x,
           y,
           moved.z,
@@ -184,11 +182,11 @@ export function buildInsiders(): Insiders {
           lean > 0 ? tip : null,
           1,
           plan.coat,
-          movementOf(plan, kind, seconds),
+          movementOf(plan, index % walks.length, seconds),
         );
         spin.setFromAxisAngle(axis.set(0, 1, 0), where.face);
         matrix.compose(at.set(moved.x, y, moved.z), tip.multiply(spin), one);
-        if (plan.bag && bagged < each * 4) {
+        if (plan.bag && bagged < most) {
           part.makeTranslation(0.36, 0.74, 0.05);
           bags.setMatrixAt(bagged, turn.multiplyMatrices(matrix, part));
           bags.setColorAt(
@@ -199,15 +197,14 @@ export function buildInsiders(): Insiders {
           );
           bagged += 1;
         }
-        if (skating && boarded < each * 4) {
+        if (skating && boarded < most) {
           part.makeTranslation(0, -0.125, 0);
           boards.setMatrixAt(boarded, turn.multiplyMatrices(matrix, part));
           boards.setColorAt(boarded, paint.set("#ff7a1a"));
           boarded += 1;
         }
       }
-      crowd?.company.show(counts);
-      crowd?.company.settle();
+      crowd?.settle();
       for (const [kit, drawn] of [
         [bags, bagged],
         [boards, boarded],

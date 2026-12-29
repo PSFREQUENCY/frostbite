@@ -93,8 +93,13 @@ describe("the cinematic clips", () => {
     clips.skip();
     clips.step(1);
     expect(clips.playing()).toBe(false);
-    clips.watch(day, { ...day, done: ["did-read"], ended: true });
+    // A day that ends arrested or run out of time shows nothing more; one slept off does.
+    clips.watch(day, { ...day, cause: "vested", ended: true });
     expect(clips.playing()).toBe(false);
+    clips.watch(day, { ...day, cause: "home", ended: true });
+    expect(document.getElementById("clip-title")?.textContent).toBe(
+      "LIGHTS OUT",
+    );
     clips.reset();
   });
 

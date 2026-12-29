@@ -3,13 +3,15 @@ import { Group } from "three";
 import type { Actor } from "./actor.ts";
 import type { Rigged } from "./heroes/hero.ts";
 import { buildCharacter, type Character } from "./people/body/character.ts";
+import { picturesRead } from "./people/body/people.ts";
 import { clock } from "./people/matter.ts";
 import type { PersonId } from "./people/town.ts";
+import { personOfWho } from "./folk.ts";
 import type { Look } from "./looks.ts";
 
 // Everyone on the island who is a person (the beat cop, the man in the tux, the Vests, the purse snatcher, the band and its singer, the
 // gang, the bazaar's sellers, the clerks in a story's scene) as a real person (`people/`) in their own colours: a top and trousers over
-// one of the four townspeople's builds (the cop is Kojo's, the tux and the thief Dayo's, the Vests Ama's, anyone else by their name).
+// one of the townspeople's builds (the cop is Kojo's, the tux and the thief Dayo's, the Vests Ama's, anyone else by their name).
 // Each is made the first time it moves, one person every fifth of a second at most, so a crowd of them arriving never stalls the picture. They run as people run, by how fast they go, and stand breathing.
 const builds: Readonly<Record<string, PersonId>> = {
   cop: "kojo",
@@ -17,14 +19,11 @@ const builds: Readonly<Record<string, PersonId>> = {
   tux: "dayo",
   vest: "ama",
 };
-const everyone: readonly PersonId[] = ["ama", "dayo", "kojo", "rosa"];
 export const personFor = (name: string): PersonId =>
   builds[name] ??
-  everyone[
-    [...name].reduce((sum, letter) => sum + (letter.codePointAt(0) ?? 0), 0) %
-      everyone.length
-  ] ??
-  "kojo";
+  personOfWho(
+    [...name].reduce((sum, letter) => sum + (letter.codePointAt(0) ?? 0), 0),
+  );
 // A pace is centimetres a tick, thirty ticks a second.
 const metresPerSecond = 0.3;
 let lastBuilt = Number.NEGATIVE_INFINITY;
@@ -39,6 +38,11 @@ function rigOf(person: Character): Rigged {
   let time = 0;
   const root = new Group();
   root.add(person.root);
+  // Nobody is seen before the picture of their face is.
+  person.root.visible = false;
+  void picturesRead().then(() => {
+    person.root.visible = true;
+  });
   return {
     hip: person.legs,
     root,

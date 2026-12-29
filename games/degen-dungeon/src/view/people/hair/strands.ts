@@ -1,6 +1,7 @@
 import {
   type BufferGeometry,
   BufferGeometry as Shape,
+  Color,
   Float32BufferAttribute,
   InstancedBufferAttribute,
   InstancedMesh,
@@ -90,6 +91,8 @@ export function ringlet(
 export interface StrandLook {
   // Whether the galaxy shows in it (0 or 1), and how brightly.
   readonly galaxy: { value: number };
+  // Its own colours, at the root and at the tip, for hair that is not black.
+  readonly dye?: readonly [root: Color, tip: Color];
   // How grey it has gone (0 to 1).
   readonly grey?: number;
   // How far the ends are pulled by the head's own movement (metres).
@@ -105,6 +108,9 @@ export function strandLook(look: StrandLook, tone: Tone): MeshStandardMaterial {
   made.customProgramCacheKey = () => "savage-strand";
   made.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, {
+      dyed: { value: look.dye === undefined ? 0 : 1 },
+      dyeRoot: { value: look.dye?.[0] ?? new Color() },
+      dyeTip: { value: look.dye?.[1] ?? new Color() },
       galaxy: look.galaxy,
       grey: { value: look.grey ?? 0 },
       pull: look.pull,
@@ -147,7 +153,7 @@ varying vec3 vAlong; varying vec3 vAcross; varying vec2 vStrand; varying vec4 vL
         "#include <common>",
         `#include <common>
 varying vec3 vAlong; varying vec3 vAcross; varying vec2 vStrand; varying vec4 vLock; varying vec3 vPlace;
-uniform float savageClock; uniform float savageColour; uniform float savageFade; uniform float galaxy; uniform float grey; uniform vec3 spread;`,
+uniform float savageClock; uniform float savageColour; uniform float savageFade; uniform float galaxy; uniform float grey; uniform vec3 spread; uniform float dyed; uniform vec3 dyeRoot; uniform vec3 dyeTip;`,
       )
       .replace("void main() {", `${tools}\n${nebula}\nvoid main() {`)
       .replace(
@@ -164,6 +170,7 @@ uniform float savageClock; uniform float savageColour; uniform float savageFade;
   float out_ = vLock.x;
   vec3 warm_ = mix(vec3(0.040, 0.016, 0.010), vec3(0.125, 0.044, 0.023), vLock.y * vLock.y);
   diffuseColor.rgb = mix(vec3(0.012, 0.006, 0.005), warm_, out_ * (0.35 + 0.65 * vStrand.y));
+  if (dyed > 0.5) diffuseColor.rgb = mix(dyeRoot * 0.45, mix(dyeRoot, dyeTip, 0.25 + 0.75 * vLock.y), out_ * (0.5 + 0.5 * vStrand.y));
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.29, 0.28) * (0.45 + 0.55 * out_) * (0.6 + 0.4 * vStrand.y), grey);`,
       )
       .replace(

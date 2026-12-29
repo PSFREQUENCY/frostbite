@@ -1,71 +1,188 @@
 import type { DayState, Ride } from "../rules/types.ts";
-import type { Subject } from "./camera.ts";
+import { turnTo, type Subject } from "./camera.ts";
 import type { Rides } from "./rides.ts";
-import { doored, doorLength, swing } from "./seats.ts";
+import { doored, doorLength, swing, through } from "./seats.ts";
 import type { Town } from "./town.ts";
 
-// The ride under the hero, and its door: getting into a car, minivan, pickup or cab swings the driver's door open and shut, and getting
-// out does too, on the ride now standing where it was left (the town leaves out its own copy until the door has shut).
+// The ride under the hero, and its door. Come up to the driver's side of anything with a door and it opens; press to get in and the hero
+// steps through it and sits down inside, and it shuts behind them. The ride stays where it was parked until it is driven, and then draws
+// out into the street, to where the rules have it. Getting out it pulls over, the door opens, and the hero steps out beside it (the town
+// leaves out its own copy of whatever is drawn here).
 export interface Riding {
-  // Before the town is drawn: notes a change of ride, and names the ride left on the street the town should not draw ("" for none).
-  track(state: DayState, seconds: number): string;
-  show(state: DayState, at: Subject, turn: number, seconds: number): void;
+  // Before the town is drawn: notes a change of ride and whose door the hero is at, and names the ride on the street the town should not
+  // draw ("" for none).
+  track(state: DayState, at: Subject, seconds: number, dt: number): string;
+  // Where the ride (or the hero on foot) is shown, for where the rules have it.
+  where(state: DayState, at: Subject): Subject;
+  // Someone on their way through its door, or null once they are in, or out.
+  boarding(state: DayState, at: Subject, seconds: number): Boarding | null;
+  show(state: DayState, at: Subject, seconds: number): void;
+}
+
+// Where someone getting in or out is: how far through the door (0 standing at it, 1 sitting inside), how far they have walked over to
+// it, and where they set out from (metres).
+export interface Boarding {
+  readonly id: string;
+  readonly part: number;
+  readonly ride: Exclude<Ride, "foot">;
+  readonly walked: number;
+  readonly x: number;
+  readonly z: number;
+}
+
+interface Open {
+  readonly id: string;
+  readonly ride: Exclude<Ride, "foot">;
+  part: number;
 }
 
 export function createRiding(rides: Rides, town: Town): Riding {
   let was: Ride = "foot";
   let wasId = "";
   let since = -99;
-  let out: { readonly id: string; readonly ride: Ride } | null = null;
-  const shutting = (seconds: number): boolean =>
-    out !== null && seconds - since < doorLength;
+  // The one just got out of, and where it was shown then; the one whose door stands open as the hero comes up.
+  let out: {
+    readonly from: Subject;
+    readonly id: string;
+    readonly ride: Exclude<Ride, "foot">;
+  } | null = null;
+  let door: Open | null = null;
+  // How far from the rules' place the ride is still shown, and the way it faces, until it has drawn out.
+  let off = { heading: 0, part: 0, x: 0, z: 0 };
+  let last: Subject = { heading: 0, x: 0, y: 0, z: 0 };
+  const facing = (turn: number): number => Math.PI / 2 - turn;
+  const where = (state: DayState, at: Subject): Subject =>
+    state.ride === "foot" || off.part <= 0
+      ? at
+      : {
+          heading:
+            at.heading +
+            turnTo(at.heading, off.heading) * Math.min(1, off.part),
+          x: at.x + (off.x - at.x) * off.part,
+          y: at.y,
+          z: at.z + (off.z - at.z) * off.part,
+        };
+  const parkedAt = (id: string): Subject | null => {
+    const at = town.parked.standsAt(id);
+    return at === undefined
+      ? null
+      : { heading: facing(at.turn), x: at.x, y: 0, z: at.z };
+  };
+  const draw = (
+    ride: Exclude<Ride, "foot">,
+    id: string,
+    at: Subject,
+    seconds: number,
+    open: number,
+  ): void =>
+    rides.show(
+      ride,
+      at.x,
+      at.y,
+      at.z,
+      facing(at.heading),
+      seconds,
+      id === "" ? undefined : town.paintOf(id),
+      open,
+      id,
+    );
   return {
-    show(state, at, turn, seconds) {
-      const door = swing(seconds - since);
+    boarding(state, at, seconds) {
+      const t = seconds - since;
+      const { x, z } = at;
+      if (t < 0 || t >= doorLength) return null;
+      if (state.ride !== "foot")
+        return doored(state.ride)
+          ? {
+              id: state.rideId,
+              part: through(t),
+              ride: state.ride,
+              walked: Math.min(1, t / 0.45),
+              x,
+              z,
+            }
+          : null;
+      return out === null
+        ? null
+        : { id: out.id, part: 1 - through(t), ride: out.ride, walked: 1, x, z };
+    },
+    show(state, at, seconds) {
+      const t = seconds - since;
       if (state.ride !== "foot") {
-        rides.show(
+        const open = doored(state.ride) ? swing(t) : 0;
+        // Already open as the hero came up: it stays so until they are in.
+        const held = door !== null && t < 0.6 ? door.part : 0;
+        draw(
           state.ride,
-          at.x,
-          at.y,
-          at.z,
-          turn,
-          seconds,
-          state.rideId === "" ? undefined : town.paintOf(state.rideId),
-          state.ride === "car" && state.rideId !== "",
-          doored(state.ride) ? door : 0,
           state.rideId,
+          where(state, at),
+          seconds,
+          Math.max(open, held),
         );
         return;
       }
-      const left =
-        out === null || !shutting(seconds) ? undefined : town.leftAt(out.id);
-      if (out === null || left === undefined)
-        rides.show("foot", 0, 0, 0, 0, seconds);
-      else
-        rides.show(
-          out.ride,
-          left.x,
-          0,
-          left.z,
-          left.turn,
-          seconds,
-          town.paintOf(out.id),
-          out.ride === "car",
-          door,
-          out.id,
-        );
+      if (out !== null && t < doorLength) {
+        const to = town.parked.leftAt(out.id);
+        if (to !== undefined) {
+          const part = Math.min(1, t / 0.45);
+          const { from } = out;
+          draw(
+            out.ride,
+            out.id,
+            {
+              heading:
+                from.heading + turnTo(from.heading, facing(to.turn)) * part,
+              x: from.x + (to.x - from.x) * part,
+              y: 0,
+              z: from.z + (to.z - from.z) * part,
+            },
+            seconds,
+            swing(t),
+          );
+          return;
+        }
+      }
+      const by = door === null ? null : parkedAt(door.id);
+      if (door === null || by === null) rides.show("foot", 0, 0, 0, 0, seconds);
+      else draw(door.ride, door.id, by, seconds, door.part);
     },
-    track(state, seconds) {
-      if (state.ride !== was) {
+    track(state, at, seconds, dt) {
+      const { ride, rideId } = state;
+      if (ride !== was) {
         since = seconds;
         out =
-          state.ride === "foot" && doored(was) && wasId !== ""
-            ? { id: wasId, ride: was }
+          ride === "foot" && was !== "foot" && doored(was) && wasId !== ""
+            ? { from: last, id: wasId, ride: was }
             : null;
-        was = state.ride;
-        wasId = state.rideId;
+        const from = ride === "foot" ? null : parkedAt(rideId);
+        off =
+          from === null
+            ? { heading: 0, part: 0, x: 0, z: 0 }
+            : { heading: from.heading, part: 1, x: from.x, z: from.z };
+        if (door?.id !== rideId) door = null;
+        [was, wasId] = [ride, rideId];
       }
-      return out !== null && shutting(seconds) ? out.id : "";
+      if (ride !== "foot") {
+        // Once it is driven it draws out into the street.
+        if (state.dir >= 0 && state.talk === null)
+          off = { ...off, part: Math.max(0, off.part - dt / 0.9) };
+        last = where(state, at);
+        return "";
+      }
+      if (out !== null && seconds - since < doorLength) return out.id;
+      const near =
+        state.level > 0 ? null : town.parked.beside(state, at.x, at.z);
+      if (near !== null && near.id !== door?.id)
+        door = { id: near.id, part: door === null ? 0 : 0.01, ride: near.ride };
+      if (door !== null) {
+        door.part = Math.min(
+          1,
+          door.part + (near?.id === door.id ? 3.5 : -3) * dt,
+        );
+        if (door.part < 0) door = null;
+      }
+      return door?.id ?? "";
     },
+    where,
   };
 }

@@ -66,15 +66,21 @@ const cast = (mesh: Mesh): Mesh => {
 };
 
 // One thing seen close: its body in `paint`, clear glass, and each moving part a mesh called after it.
-export function single(name: KitName, paint = kitMaterial()): Group {
+export function single(
+  name: KitName,
+  paint = kitMaterial(),
+  glass = sharedKit().glass,
+): Group {
   const group = new Group();
   group.name = name;
   for (const one of Object.keys(packs[name]?.spans ?? {})) {
     const shape = part(name, one);
     if (shape === null) continue;
-    const mesh = new Mesh(shape, one === "glass" ? sharedKit().glass : paint);
+    // Clear glass, on its own or in something that moves (a door's window).
+    const glazed = one.endsWith("glass");
+    const mesh = new Mesh(shape, glazed ? glass : paint);
     mesh.name = one;
-    group.add(one === "glass" ? mesh : cast(mesh));
+    group.add(glazed ? mesh : cast(mesh));
   }
   return group;
 }

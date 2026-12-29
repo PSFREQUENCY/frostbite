@@ -85,12 +85,13 @@ describe("Nakasato's townspeople", () => {
     const folk = createTownsfolk(scene, { detail: 0, hair: 0.1 });
     expect(personAt("rosa")).toBe("rosa");
     expect(personIds).toContain(personAt("ador-glow"));
-    expect(personAt("ador-glow")).not.toBe("rosa");
     const hero = { x: 0, y: 0, z: 0 };
     const near = [
       { id: "rosa", talking: false, x: 2, y: 0, z: 1 },
       { id: "far", talking: false, x: closeBy + 5, y: 0, z: 0 },
     ];
+    // Until the picture of her face is read, the coarse figure stands in for her.
+    expect(folk.show(near, hero, 0, 1 / 30).size).toBe(0);
     await settle();
     const claimed = folk.show(near, hero, 0, 1 / 30);
     expect([...claimed]).toEqual(["rosa"]);

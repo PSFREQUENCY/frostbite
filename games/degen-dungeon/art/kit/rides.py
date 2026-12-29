@@ -1,8 +1,10 @@
 """Everything ridden: the cars (`cars.py`), and the bikes, boards, big rig, yacht, helicopter and hover car made here. +z is ahead."""
 import math
 
-from cars import CARS, SEDAN, car, mix, wheel
-from forge import AMBER, BLACK, CHROME, GLASS, GLOSS, LAMP, PAINT, RUBBER, STEEL, TAIL, Kit, finish
+import bmesh
+
+from cars import CABIN, CARS, SEDAN, block, car, mix, wheel
+from forge import AMBER, BLACK, CHROME, GLASS, GLOSS, LAMP, PAINT, RUBBER, STEEL, TAIL, Kit, carve, finish, shut
 
 LEATHER = finish("#1d1b1c", 0.5, weave="leather")
 BROWN = finish("#6a4128", 0.5, weave="leather")
@@ -197,18 +199,40 @@ def semi():
             rings.append(ring)
         k.skin(rings, look, caps=caps)
     shell([(1.0, 0.98, 0.95, 2.2), (1.4, 0.94, 0.95, 2.14), (2.05, 0.86, 0.95, 2.0), (2.3, 0.8, 0.98, 1.92), (2.36, 0.74, 1.05, 1.85)], PAINT)
-    shell([(-0.98, 1.16, 1.02, 3.2), (-0.9, 1.22, 0.97, 3.32), (0.0, 1.24, 0.95, 3.4), (0.42, 1.24, 0.95, 3.3), (0.75, 1.2, 0.95, 3.02), (0.86, 1.18, 0.95, 2.9)], PAINT, 7)
-    shell([(0.8, 1.17, 0.95, 2.9), (0.97, 1.13, 0.95, 2.2), (1.06, 1.06, 0.95, 2.12)], PAINT, 7)
-    # glass: a split screen, the doors' windows, a sun visor over them
+    # The cab: hollow, with openings for the split screen, the side windows and the driver's door.
+    cab = []
+    for z, w, y0, y1 in [(-0.98, 1.16, 1.02, 3.2), (-0.9, 1.22, 0.97, 3.32), (0.0, 1.24, 0.95, 3.4), (0.42, 1.24, 0.95, 3.3), (0.75, 1.2, 0.95, 3.02), (0.86, 1.18, 0.95, 2.9), (0.97, 1.13, 0.95, 2.2), (1.06, 1.06, 0.95, 2.12)]:
+        ring = []
+        for a in range(44):
+            c, s = math.cos(a / 44 * TAU), math.sin(a / 44 * TAU)
+            q = (abs(c) ** 7 + abs(s) ** 7) ** (-1 / 7)
+            ring.append((c * q * w, mix(y0, y1, 0.5 + 0.5 * s * q), z))
+        cab.append(ring)
+    bm = bmesh.new()
+    grid = [[bm.verts.new(p) for p in ring] for ring in cab]
+    for one, other in zip(grid, grid[1:]):
+        for a in range(44):
+            bm.faces.new((one[a], one[(a + 1) % 44], other[(a + 1) % 44], other[a]))
+    bm.faces.new(grid[0][::-1])
+    bm.faces.new(grid[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    for face in bm.faces:
+        face.material_index = k.mark(PAINT)
+    k.take(carve(k, shut("cab", bm), [
+        (block("room", (-1.12, 1.12), (1.45, 2.93), (-0.8, 0.62)), CABIN),
+        block("screen", (0.05, 1.02), (2.18, 2.84), (0.6, 1.2)),
+        block("screen", (-1.02, -0.05), (2.18, 2.84), (0.6, 1.2)),
+        block("window", (-1.5, -1.0), (2.14, 2.76), (-0.1, 0.66)),
+        (block("way", (1.0, 1.5), (1.45, 2.78), (-0.12, 0.76)), CABIN),
+        block("bunk", (1.0, 1.5), (2.2, 2.7), (-0.75, -0.35)),
+        block("bunk", (-1.5, -1.0), (2.2, 2.7), (-0.75, -0.35)),
+    ], BLACK), None)
     for x in (1, -1):
-        k.box((0.98, 0.66, 0.03), (x * 0.52, 2.5, 0.925), GLASS, 0.02, rot=(-0.22, x * 0.06, 0))
+        k.box((0.98, 0.72, 0.03), (x * 0.52, 2.5, 0.925), GLASS, 0.02, rot=(-0.22, x * 0.06, 0))
     k.box((0.05, 0.72, 0.04), (0, 2.5, 0.94), GLOSS, 0.01, rot=(-0.22, 0, 0))
     k.box((2.2, 0.05, 0.34), (0, 2.93, 1.0), PAINT, 0.02, rot=(0.35, 0, 0))
-    k.box((0.03, 0.62, 0.72), (1.235, 2.45, 0.32), GLASS, 0.05, mirror=True)
+    k.box((0.03, 0.62, 0.78), (-1.225, 2.45, 0.28), GLASS, 0.05)
     k.box((0.02, 0.5, 0.4), (1.24, 2.45, -0.55), GLASS, 0.05, mirror=True)
-    for z in (-0.12, 0.78):
-        k.box((0.012, 1.8, 0.012), (1.243, 1.95, z), BLACK, 0.002, segments=1, mirror=True)
-    k.box((0.03, 0.035, 0.18), (1.25, 1.82, 0.02), CHROME, 0.01, mirror=True)
     # face
     k.box((1.16, 0.98, 0.07), (0, 1.42, 2.37), CHROME, 0.04)
     k.box((1.06, 0.88, 0.05), (0, 1.42, 2.395), finish("#0a0b0c", 0.9), 0.02)
@@ -233,13 +257,19 @@ def semi():
     k.tube([(1.05, 1.5, -1.12), (1.05, 2.7, -1.12)], 0.12, STEEL, 18, mirror=True)
     k.tube([(1.2, 2.85, 0.86), (1.5, 2.8, 0.95), (1.5, 2.05, 0.95), (1.2, 2.0, 0.9)], 0.014, CHROME, 6, mirror=True)
     k.box((0.2, 0.42, 0.06), (1.5, 2.42, 0.95), CHROME, 0.02, mirror=True)
+    k.tube([(0.55 + math.cos(a / 18 * TAU) * 0.23, 2.2 + math.sin(a / 18 * TAU) * 0.16, 0.5 - math.sin(a / 18 * TAU) * 0.16) for a in range(18)], 0.017, BLACK, 6, closed=True)
+    k.box((2.1, 0.3, 0.3), (0, 2.02, 0.68), CABIN, 0.08)
     k.box((0.34, 0.05, 0.6), (1.1, 0.62, 0.3), STEEL, 0.012, mirror=True)
     k.tube([(0.35, 3.42, -0.2), (0.35, 3.45, 0.35)], [0.02, 0.06], CHROME, 12, mirror=True)
     for x in (0.55, -0.55):
         k.box((0.56, 0.18, 0.55), (x, 1.72, 0.1), LEATHER, 0.06)
         k.box((0.54, 0.72, 0.16), (x, 2.1, -0.2), LEATHER, 0.06, rot=(-0.15, 0, 0))
     k.part = "door"
-    k.box((0.05, 1.05, 0.88), (1.27, 1.52, 0.33), PAINT, 0.03)
+    k.box((0.07, 0.72, 0.9), (1.225, 1.8, 0.32), PAINT, 0.03)
+    k.box((0.03, 0.62, 0.8), (1.225, 2.45, 0.3), GLASS, 0.04)
+    k.box((0.05, 0.05, 0.9), (1.22, 2.77, 0.32), PAINT, 0.02)
+    k.box((0.05, 0.66, 0.05), (1.222, 2.45, -0.1), PAINT, 0.02)
+    k.box((0.03, 0.035, 0.18), (1.27, 1.98, 0.02), CHROME, 0.01)
     k.part = ""
     return k
 

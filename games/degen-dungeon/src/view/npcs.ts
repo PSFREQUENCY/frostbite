@@ -8,6 +8,7 @@ import {
 
 import { questAt } from "../quest.ts";
 import { aboardFloor } from "../rules/constants.ts";
+import { flatPlaces, inFlat } from "../rules/flats.ts";
 import { isFrozen } from "../rules/freeze.ts";
 import { openTo, spots, type Spot } from "../rules/places.ts";
 import type { DayState } from "../rules/types.ts";
@@ -19,7 +20,7 @@ import { hillAt } from "./hill.ts";
 import { createRayView } from "./ray-view.ts";
 import { standAt } from "./stand.ts";
 import { createFarPeople, type Far } from "./far-people.ts";
-import { createTownsfolk } from "./townsfolk.ts";
+import { createTownsfolk, type Candidate } from "./townsfolk.ts";
 import { buildWallet } from "./wallet.ts";
 import { softBox } from "./kit/matte.ts";
 
@@ -92,6 +93,15 @@ function buildBubbles(): Group {
   bubbles.position.y = 2.3;
   return bubbles;
 }
+// Whoever is at home in the flat the hero has climbed into.
+const hostOf = (state: DayState, y: number): Candidate[] => {
+  const { flat } = state;
+  if (flat === null || flat.home === "empty") return [];
+  const [u, w] = flatPlaces.host[flat.home];
+  const { x, z } = inFlat(flat, u, w);
+  const talking = state.talk !== null;
+  return [{ id: `host-${flat.id}`, talking, x: x / 100, y, z: z / 100 }];
+};
 // The places whose people are people (not a hero): drawn as real people near the hero (`townsfolk.ts`).
 const humans = new Set(
   people.filter(({ kind }) => kind !== "recruit").map(({ id }) => id),
@@ -134,22 +144,25 @@ export function createPeople(
       wallet.show(state, seconds);
       const goal = questAt(state);
       const claimed = folk.show(
-        people.flatMap((spot) => {
-          const { x, z } = standAt(spot);
-          return humans.has(spot.id) &&
-            openTo(spot, state) &&
-            !isFrozen(state, `person-${spot.id}`)
-            ? [
-                {
-                  id: spot.id,
-                  talking: state.talk === spot.id,
-                  x,
-                  y: groundOf(spot, x, z),
-                  z,
-                },
-              ]
-            : [];
-        }),
+        [
+          ...hostOf(state, at.y),
+          ...people.flatMap((spot) => {
+            const { x, z } = standAt(spot);
+            return humans.has(spot.id) &&
+              openTo(spot, state) &&
+              !isFrozen(state, `person-${spot.id}`)
+              ? [
+                  {
+                    id: spot.id,
+                    talking: state.talk === spot.id,
+                    x,
+                    y: groundOf(spot, x, z),
+                    z,
+                  },
+                ]
+              : [];
+          }),
+        ],
         at,
         seconds,
         dt,

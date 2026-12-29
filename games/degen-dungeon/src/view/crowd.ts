@@ -148,7 +148,7 @@ export function buildCrowd(eye?: Vector3): Crowd {
         const row = Math.floor(index / 12);
         const way =
           Math.atan2(toX - at.x, toZ - at.z) + (hash(index, 7, 2) - 0.5) * 0.7;
-        people?.put(
+        people?.add(
           index,
           at.x,
           at.lift,
@@ -166,7 +166,7 @@ export function buildCrowd(eye?: Vector3): Crowd {
       }
       cards.settle();
       robots.instanceMatrix.needsUpdate = true;
-      people?.company.settle();
+      people?.settle();
     },
   };
 }

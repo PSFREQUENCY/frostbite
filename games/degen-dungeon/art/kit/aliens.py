@@ -26,11 +26,11 @@ def mothership():
     a ribbed glass dome."""
     k = Kit("mothership", 30)
     seams = lambda r, c: DARK if c % 12 == 0 else HULL
-    lathe(k, [(-0.05, 13.05), (-0.25, 14.1), (-0.55, 14.8), (-0.85, 14.8), (-1.25, 14.0), (-1.8, 11.8), (-2.4, 8.8), (-2.9, 6.0), (-3.15, 4.2)], seams, 96)
+    lathe(k, [(-0.05, 13.05), (-0.25, 14.1), (-0.55, 14.8), (-0.85, 14.8), (-1.25, 14.0), (-1.8, 11.8), (-2.4, 8.8), (-2.9, 6.0), (-3.15, 4.2)], seams, 72)
     lathe(k, [(-3.15, 4.2), (-3.5, 3.9), (-3.7, 3.0), (-3.55, 2.5), (-3.2, 2.3)], DARK)
     lathe(k, [(-3.4, 2.75), (-3.42, 0.02)], AQUA)
     for y, r in ((-0.7, 14.84), (-2.15, 10.12)):
-        k.tube([(math.cos(a / 96 * TAU) * r, y, math.sin(a / 96 * TAU) * r) for a in range(96)], 0.09, ROSE if y > -1 else AQUA, 6, closed=True)
+        k.tube([(math.cos(a / 72 * TAU) * r, y, math.sin(a / 72 * TAU) * r) for a in range(72)], 0.09, ROSE if y > -1 else AQUA, 6, closed=True)
     for q in range(24):
         t = q / 24 * TAU
         k.ball((0.42, 0.26, 0.42), (math.cos(t) * 12.9, -1.55, math.sin(t) * 12.9), AQUA if q % 2 else LIME, around=12)
@@ -39,7 +39,7 @@ def mothership():
     for r0, r1, look in ((0, 1.9, DARK), (2.0, 5.4, DECK), (5.5, 9.0, DECK2), (9.1, 12.95, DECK)):
         lathe(k, [(0, max(r0, 0.02)), (0, r1)], look, 72, out=(0, -9, 0))
     for r in (1.95, 5.45, 9.05):
-        k.turn([(r + 0.045, -0.004), (r + 0.045, 0.006), (r - 0.045, 0.006), (r - 0.045, -0.004)], (0, 0, 0), AQUA, around=96)
+        k.turn([(r + 0.045, -0.004), (r + 0.045, 0.006), (r - 0.045, 0.006), (r - 0.045, -0.004)], (0, 0, 0), AQUA, around=72)
     for q in range(18):
         t = q / 18 * TAU
         c, s = math.cos(t), math.sin(t)
@@ -64,7 +64,7 @@ def mothership():
     k.turn([(r, y - 0.12), (0, y - 0.05)], (0, 0, 0), AQUA, around=36)
     # A rail and a bench of consoles round the rim.
     lathe(k, [(0, 12.95), (0.55, 12.95), (0.62, 12.7), (0.62, 12.35), (0.5, 12.25), (0, 12.4)], IVORY)
-    k.turn([(12.2, 0.44), (12.17, 0.47), (12.2, 0.5)], (0, 0, 0), ROSE, around=96)
+    k.turn([(12.2, 0.44), (12.17, 0.47), (12.2, 0.5)], (0, 0, 0), ROSE, around=72)
     for q in range(12):
         t = (q + 0.5) / 12 * TAU
         c, s = math.cos(t), math.sin(t)

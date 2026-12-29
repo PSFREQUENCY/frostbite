@@ -4,13 +4,15 @@ import type { PersonId } from "../town.ts";
 import type { PackedPerson } from "../body/people.ts";
 import type { Tone } from "../palette.ts";
 import { cloudOfCoils, frame, type Plenty, type Spring } from "./clouds.ts";
+import { styles } from "./cuts.ts";
+import { flowing } from "./flowing.ts";
 import { freeAfro } from "./free.ts";
 import { locs } from "./locs.ts";
 import { type Scalp, scalpOf } from "./roots.ts";
 import { closeHair } from "./styles.ts";
 
 // Each one's hair (the kit's coily styles): Kojo's locs, Ama's big cloud of coils, Dayo's afro, free and full, and Rosa's smaller cloud, gone
-// silver. Hair grows from the scalp it was measured on, and keeps off the face.
+// silver; and the falling hair of the rest (`flowing.ts`). Hair grows from the scalp it was measured on, and keeps off the face.
 export interface Hair {
   // The joints a bounce moves, each with where it rests.
   readonly springs: readonly Spring[];
@@ -82,6 +84,23 @@ export function hairOf(
       }
     };
   switch (hero) {
+    case "arjun":
+    case "conor":
+    case "freya":
+    case "kenji":
+    case "lucia":
+    case "mateo":
+    case "mei":
+    case "priya": {
+      const { drawn, thin: thinned } = flowing(
+        scalp,
+        styles[hero],
+        tone,
+        plenty,
+      );
+      head.add(drawn);
+      return { springs: [], thin: thinned, ties: [] };
+    }
     case "kojo":
       closeHair(head, scalp, tone, plenty, null);
       return {
