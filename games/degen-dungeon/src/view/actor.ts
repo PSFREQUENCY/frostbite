@@ -23,10 +23,10 @@ import { rigged, type Rigged } from "./heroes/hero.ts";
 import { carved } from "./statues.ts";
 import { modelOf } from "./heroes/load.ts";
 import { riggedGuest } from "./heroes/guest.ts";
-import { guest } from "../rules/heroes.ts";
+import { guestNamed, heroes } from "../rules/heroes.ts";
 import { asPerson } from "./people-actors.ts";
 
-// Someone on the island: the eleven heroes, Bit, the tux, the beat cop and Max's Vests. A hero is a sculpted
+// Someone on the island: the twelve heroes, Bit, the tux, the beat cop and Max's Vests. A hero is a sculpted
 // figure (`heroes/`) from the start; anyone else is a real person, there as soon as there is
 // time to make them. The root faces along +z.
 export interface Actor {
@@ -72,6 +72,7 @@ const reaches: readonly Sits[] = [
   [1.33, 0.61, 0.74],
   [1.29, 0.45, 0.57],
   [1, 0.5, 0.62],
+  [1.15, 0.5, 0.65],
   [1, 0.38, 0.52],
 ];
 
@@ -117,12 +118,14 @@ function actorOf(
 // Anyone else, with a look of their own (the band, the singer): a real person (`people-actors.ts`).
 export const buildLooked = (look: Look, name: string): Actor =>
   asPerson(look, name, actorOf(look, name));
-// The figure a hero has: the guest his own (`heroes/guest.ts`), and everyone else the one sculpted for them.
-const figureOf = (hero: number, height: number): Rigged =>
-  hero === guest
-    ? riggedGuest(height)
-    : rigged(modelOf[hero > guest ? hero - 1 : hero] ?? "bit", height);
-// A hero by number (11 is Bit, the robot).
+// The figure a hero has: a guest their own (`heroes/guest.ts`), and everyone else the one sculpted for them.
+const figureOf = (hero: number, height: number): Rigged => {
+  const who = guestNamed(hero);
+  if (who !== null) return riggedGuest(who, height);
+  const guests = heroes.slice(0, hero).filter((one) => one.guest).length;
+  return rigged(modelOf[hero - guests] ?? "bit", height);
+};
+// A hero by number (12 is Bit, the robot).
 export const buildActor = (hero: number): Actor => {
   const look = heroLooks[hero] ?? bitLook;
   return actorOf(
@@ -147,6 +150,6 @@ export const buildForm = (statue: number): Actor =>
 export const crownOf = (hero: number): number =>
   (heroLooks[hero] ?? bitLook).height;
 const tops = [
-  1.89, 1.33, 1.65, 3.18, 2.19, 1.6, 1.54, 2.14, 2.02, 1.96, 1.93, 1.54,
+  1.89, 1.33, 1.65, 3.18, 2.19, 1.6, 1.54, 2.14, 2.02, 1.96, 1.93, 1.9, 1.54,
 ];
 export const heightOf = (hero: number): number => tops[hero] ?? 1.75;

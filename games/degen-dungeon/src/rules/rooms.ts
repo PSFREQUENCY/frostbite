@@ -104,7 +104,7 @@ function roomOf(
 }
 
 // Each hero's loft (`lofts.ts`), where they wake on a story day: on their borough's middle street in the north-west lot, between its shop
-// and the avenue, or in the south-east lot where Mount WAGMI's lawns fill the others (Slip's is on the outer side of Nib's lot, and Sid's of Rally's).
+// and the avenue, or in the south-east lot where Mount WAGMI's lawns fill the others (Slip's is on the outer side of Nib's lot, and Sid's of Rally's, Chaos's of Omen's).
 export const lofts: readonly Room[] = heroes.map((hero, id) => {
   const [corner, west] = hero.borough === 2 ? [3, 8_000] : [0, 2_900];
   return {

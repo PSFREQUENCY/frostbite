@@ -5,6 +5,7 @@ import {
   heatPerStar,
   powerCooldown,
 } from "../src/rules/constants.ts";
+import { nudgeFor } from "../src/page/nudges.ts";
 import { degenRules } from "../src/rules/index.ts";
 import { advance } from "../src/rules/day.ts";
 import { flightPace, flightTicks, flying, skyOf } from "../src/rules/flight.ts";
@@ -16,6 +17,7 @@ import {
   powerLevel,
   powerOf,
   powers,
+  weirdOf,
 } from "../src/rules/powers.ts";
 import type { DayState } from "../src/rules/types.ts";
 import { onStreet } from "../src/rules/world.ts";
@@ -49,7 +51,7 @@ const findRoof = (): { readonly x: number; readonly z: number } => {
 
 describe("the heroes' powers", () => {
   it("give every hero their own, a level for each top skill mastered today up to three, cooling for twenty seconds", () => {
-    expect(powers).toHaveLength(11);
+    expect(powers).toHaveLength(12);
     expect([powerOf(0), powerOf(3), powerOf(7), powerOf(8)]).toEqual([
       "sense",
       "breath",
@@ -131,6 +133,38 @@ describe("the heroes' powers", () => {
     expect(
       refusal({ ...out(4), facing: 12, z: 17_100 }, "power", { tick: 1_000 }),
     ).toBe("nowhere open to land that way");
+  });
+
+  it("does one of three things for Chaos, never the same for certain, each more at each level, and he says which", () => {
+    const hero = powers.indexOf("weird");
+    const seen = new Set<string>();
+    const said = new Set<string>();
+    for (let tick = 1_000; tick < 1_040; tick += 1) {
+      const more = { fomo: 80, heat: 400, pocket: 10, tick };
+      const [before, after] = [out(hero, more), use(out(hero, more))];
+      const high = use(
+        out(hero, { ...more, done: ["mastered-a", "mastered-b"] }),
+      );
+      const came = weirdOf(after);
+      seen.add(came);
+      const changed = {
+        feet: after.boostUntil > tick && high.boostUntil > after.boostUntil,
+        laugh:
+          after.heat === before.heat - heatPerStar &&
+          after.fomo === 65 &&
+          high.heat < after.heat,
+        rain: after.pocket === 70 && high.pocket === 190,
+      };
+      for (const [name, happened] of Object.entries(changed))
+        expect(happened, `${name} at ${String(tick)}`).toBe(name === came);
+      said.add(nudgeFor(after).said);
+      expect(nudgeFor(after).said).toMatch(/^Stay weird!/u);
+      // Said for a few seconds, and then it is back to the day.
+      expect(nudgeFor({ ...after, tick: tick + 200 }).said).not.toMatch(
+        /weird/u,
+      );
+    }
+    expect([seen.size, said.size]).toEqual([3, 3]);
   });
 
   it("carries the dragon over the sea and the streets while it flies, and nobody on the ground can catch it", () => {

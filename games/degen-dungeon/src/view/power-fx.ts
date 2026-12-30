@@ -17,7 +17,7 @@ import {
 import { ticksPerSecond } from "../rules/constants.ts";
 import { flying } from "../rules/flight.ts";
 import { units } from "../rules/move.ts";
-import { powerOf, type Power } from "../rules/powers.ts";
+import { powerOf, type Power, weirdOf } from "../rules/powers.ts";
 import type { DayState } from "../rules/types.ts";
 import { hash } from "./hash.ts";
 import { hillAt } from "./hill.ts";
@@ -26,7 +26,7 @@ import { liftOf } from "./lift.ts";
 // What a power keeps doing after the first burst (`powers.ts` has the burst): a glow round the hero in the power's colour; sparks that
 // do what the power does: dirt and stones thrown up round a dig (and the gem, when one is found, spinning up out of the hole), frost
 // blown ahead by the ice giant, dust kicked out by the bear's stamp, a rainbow swirling up round the unicorn, eyes' light round the
-// dog and the cat, a puff where the wizard left and one where they land; streaks of speed behind a charge; and while the dragon flies,
+// dog and the cat, a fountain of three colours from Chaos, a puff where the wizard left and one where they land; streaks of speed behind a charge; and while the dragon flies,
 // a trail of green sparks behind it. It reads the day and decides nothing.
 export interface PowerFx {
   readonly root: Group;
@@ -47,6 +47,7 @@ export const lasting: Readonly<Record<Power, number>> = {
   sight: 1.6,
   strength: 1.2,
   vision: 1.6,
+  weird: 2.4,
 };
 const matrix = new Matrix4();
 const turn = new Quaternion();
@@ -55,6 +56,7 @@ const size = new Vector3();
 const none = new Matrix4().makeScale(0, 0, 0);
 const upward = new Vector3(0, 1, 0);
 const dirt = ["#8a5a3a", "#6b4a2f", "#b48a6a"];
+const shirt = ["#ff4b2b", "#19c3ff", "#ffb84d"];
 const rainbow = [
   "#ff5d5d",
   "#ffd166",
@@ -182,6 +184,19 @@ export function buildPowerFx(): PowerFx {
           where.copy(back).addScaledVector(aside, (b - 0.5) * 0.8);
           where.y = back.y + 0.3 + c * 1.4;
           tint = power === "fly" ? "#7be36b" : colour;
+        } else if (power === "weird") {
+          // Thrown up in a fountain all round and down again, in the three colours of his shirt; DUN when it rains.
+          const [angle, out] = [b * 6.3, part * (1.2 + a * 3)];
+          const up = part * (5 + c * 2) * (1 - part) * 2;
+          where.set(
+            x + Math.cos(angle) * out,
+            y + 0.4 + up + (1 - part) * 0.8,
+            z + Math.sin(angle) * out,
+          );
+          tint =
+            weirdOf(day) === "rain"
+              ? "#ffd166"
+              : (shirt[index % shirt.length] ?? colour);
         } else {
           // A swirl rising round the hero: a rainbow for the unicorn, light round the dog's and the cat's eyes.
           const angle = b * 6.3 + age * 4;

@@ -1,7 +1,6 @@
 // Packs a rigged GLB (a partner's character) into the small JSON the game carries: its skeleton, its two or so parts made lighter, their
 // pictures as WebP, and the moves the game uses, sampled at a steady rate. Run beside a copy of @gltf-transform/{core,extensions,functions},
 // meshoptimizer and sharp: node pack.mjs in.glb out.json
-import { Buffer } from "node:buffer";
 import console from "node:console";
 import { writeFileSync } from "node:fs";
 import process from "node:process";
@@ -9,10 +8,10 @@ import { NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { simplify, weld } from "@gltf-transform/functions";
 import { MeshoptSimplifier } from "meshoptimizer";
-import sharp from "sharp";
 
-import { b64, round } from "./numbers.mjs";
 import { packMoves } from "./moves.mjs";
+import { round } from "./numbers.mjs";
+import { packShape, picture } from "./shapes.mjs";
 
 const [, , from, to, keep = "0.45"] = process.argv;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
@@ -118,14 +117,6 @@ const bones = order.map((n) => ({
     .map((v) => round(v, 1e6)),
 }));
 
-const picture = async (texture, side, quality, channels = {}) => {
-  let one = sharp(Buffer.from(texture.getImage()))
-    .resize(side, side, { fit: "fill" })
-    .removeAlpha();
-  const out = await one.webp({ quality, effort: 6, ...channels }).toBuffer();
-  console.log("picture", side, out.length);
-  return `data:image/webp;base64,${out.toString("base64")}`;
-};
 const parts = [];
 for (const node of nodes) {
   const mesh = node.getMesh();
@@ -136,71 +127,35 @@ for (const node of nodes) {
       uv = p.getAttribute("TEXCOORD_0"),
       j = p.getAttribute("JOINTS_0"),
       w = p.getAttribute("WEIGHTS_0");
-    const index = p.getIndices().getArray();
-    const used = [...new Set(index)];
-    const slot = new Map(used.map((v, k) => [v, k]));
-    const n = used.length;
-    const lo = [9, 9, 9],
-      hi = [-9, -9, -9];
-    const v3 = [],
-      v4 = [];
-    for (const v of used) {
-      at.getElement(v, v3);
-      v3.forEach((x, k) => {
-        lo[k] = Math.min(lo[k], x);
-        hi[k] = Math.max(hi[k], x);
-      });
-    }
-    const P = new Uint16Array(n * 3),
-      N = new Int8Array(n * 3),
-      U = new Uint16Array(n * 2),
-      J = new Uint8Array(n * 4),
-      W = new Uint8Array(n * 4);
-    used.forEach((v, k) => {
-      at.getElement(v, v3).forEach((x, i) => {
-        P[k * 3 + i] = Math.round(((x - lo[i]) / (hi[i] - lo[i])) * 65535);
-      });
-      nor.getElement(v, v3).forEach((x, i) => {
-        N[k * 3 + i] = Math.round(x * 127);
-      });
-      uv.getElement(v, v3)
-        .slice(0, 2)
-        .forEach((x, i) => {
-          U[k * 2 + i] = Math.round(Math.min(1, Math.max(0, x)) * 65535);
-        });
-      const js = [...j.getElement(v, v4)],
-        ws = w.getElement(v, []);
-      const sum = ws.reduce((a, b) => a + b, 0) || 1;
-      let left = 255;
-      ws.forEach((x, i) => {
-        let near = all[js[i]];
-        while (near && !order.includes(near)) near = parentOf.get(near);
-        J[k * 4 + i] = Math.max(0, order.indexOf(near));
-        W[k * 4 + i] =
-          i === 3 ? left : Math.min(left, Math.round((x / sum) * 255));
-        left -= W[k * 4 + i];
-      });
+    const slotOf = (joint) => {
+      let near = all[joint];
+      while (near && !order.includes(near)) near = parentOf.get(near);
+      return Math.max(0, order.indexOf(near));
+    };
+    const shape = packShape({
+      at: (v) => at.getElement(v, []),
+      bone: (v) => j.getElement(v, []).map(slotOf),
+      index: p.getIndices().getArray(),
+      to: (v) => nor.getElement(v, []),
+      uv: (v) => uv.getElement(v, []),
+      weight: (v) => w.getElement(v, []),
     });
-    const I = Uint16Array.from(index, (v) => slot.get(v));
     const m = p.getMaterial();
     const part = {
       name: m.getName(),
-      lo: lo.map((x) => round(x)),
-      hi: hi.map((x) => round(x)),
-      at: b64(P),
-      to: b64(N),
-      uv: b64(U),
-      bone: b64(J),
-      weight: b64(W),
-      index: b64(I),
-      colour: await picture(m.getBaseColorTexture(), 1024, 80),
+      ...shape,
+      colour: await picture(m.getBaseColorTexture().getImage(), 1024, 80),
     };
     if (m.getNormalTexture())
-      part.bumps = await picture(m.getNormalTexture(), 512, 72);
+      part.bumps = await picture(m.getNormalTexture().getImage(), 512, 72);
     if (m.getMetallicFactor() > 0)
-      part.metal = await picture(m.getMetallicRoughnessTexture(), 256, 80);
+      part.metal = await picture(
+        m.getMetallicRoughnessTexture().getImage(),
+        256,
+        80,
+      );
     parts.push(part);
-    console.log(part.name, n, "corners", I.length / 3, "triangles");
+    console.log(part.name);
   }
 }
 const out = packMoves(root, order, bones);

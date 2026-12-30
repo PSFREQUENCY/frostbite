@@ -52,7 +52,7 @@ describe("the story", () => {
     expect([
       chapterOf(0, 1),
       chapterOf(0, 2),
-      chapterOf(12, moonNight),
+      chapterOf(heroes.length, moonNight),
     ]).toEqual([[], [], []]);
   });
 

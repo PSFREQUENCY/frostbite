@@ -73,7 +73,7 @@ export interface DayState {
   readonly cause: Cause | null;
   // A beat cop on a scooter, out at two stars.
   readonly cop: Point | null;
-  // The heroes who have joined today, two at most (a crew is three with the lead). 11 is Bit, the robot.
+  // The heroes who have joined today, two at most (a crew is three with the lead). 12 is Bit, the robot.
   readonly crew: readonly number[];
   // Whether the offer the seed decides is a scam today.
   readonly crooked: boolean;

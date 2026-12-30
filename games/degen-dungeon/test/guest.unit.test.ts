@@ -5,7 +5,12 @@ import { join } from "node:path";
 import { Group, Scene, type SkinnedMesh, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 
-import { guest, heroes } from "../src/rules/heroes.ts";
+import {
+  guest,
+  guestNamed,
+  heroes,
+  type GuestName,
+} from "../src/rules/heroes.ts";
 import { buildActor, crownOf } from "../src/view/actor.ts";
 import { riggedGuest } from "../src/view/heroes/guest.ts";
 import type { Way } from "../src/view/poses.ts";
@@ -14,7 +19,8 @@ import type { Seat } from "../src/view/seat-pose.ts";
 import type { Stage } from "../src/view/stage.ts";
 
 const dt = 1 / 30;
-const made = () => riggedGuest(1.86);
+const made = (name: GuestName = "Sid") => riggedGuest(name, 1.86);
+const both = ["Sid", "Chaos"] as const;
 const boneAt = (root: Group, name: string): Vector3 => {
   root.updateMatrixWorld(true);
   const bone = root.getObjectByName(name);
@@ -22,22 +28,66 @@ const boneAt = (root: Group, name: string): Vector3 => {
   return bone.getWorldPosition(new Vector3());
 };
 
-describe("the guest", () => {
-  it("is Sid, a hero like the others, in the partner's own body with their credit in the notices", () => {
+describe("the guests", () => {
+  it("are Sid and Chaos, heroes like the others, in the partner's own bodies with their credit in the notices", () => {
     expect(heroes[guest]?.name).toBe("Sid");
-    const { root } = made();
-    const skins: SkinnedMesh[] = [];
-    root.traverse((part) => {
-      if ("isSkinnedMesh" in part) skins.push(part as SkinnedMesh);
-    });
-    expect(skins.length).toBeGreaterThan(1);
+    const [sid, chaos] = both.map((name) =>
+      heroes.findIndex((one) => one.name === name),
+    );
+    expect([sid, chaos].map((id = -1) => guestNamed(id))).toEqual([...both]);
+    expect([guestNamed(0), guestNamed(99)]).toEqual([null, null]);
+    const notices = readFileSync(
+      join(import.meta.dirname, "../assets/third-party-notices.txt"),
+      "utf8",
+    );
+    for (const name of both) {
+      const { root } = made(name);
+      const skins: SkinnedMesh[] = [];
+      root.traverse((part) => {
+        if ("isSkinnedMesh" in part) skins.push(part as SkinnedMesh);
+      });
+      expect(skins.length, name).toBeGreaterThan(1);
+      expect(root.name).toBe(`model-${name.toLowerCase()}`);
+      expect(notices).toContain(name);
+    }
     expect(crownOf(guest)).toBeGreaterThan(1.6);
-    expect(
-      readFileSync(
-        join(import.meta.dirname, "../assets/third-party-notices.txt"),
-        "utf8",
-      ),
-    ).toMatch(/APPRECIATORS/u);
+    expect(notices).toMatch(/APPRECIATORS/u);
+  });
+
+  it("have one skeleton between them, so that Chaos walks as Sid was recorded, with a tail and a wing besides", () => {
+    const [sid, chaos] = both.map((name) => {
+      // (Each as tall as they were made.)
+      const one = riggedGuest(name, name === "Sid" ? 1.86 : 1.965);
+      for (let k = 0; k < 40; k += 1) one.update(5, dt, false);
+      return one;
+    });
+    if (sid === undefined || chaos === undefined) return;
+    for (const name of ["hand_l", "foot_r", "head"])
+      expect(
+        boneAt(chaos.root, name).distanceTo(boneAt(sid.root, name)),
+        name,
+      ).toBeLessThan(1e-4);
+    expect(sid.root.getObjectByName("tail_1")).toBeUndefined();
+    expect(chaos.root.getObjectByName("wing")).toBeDefined();
+  });
+
+  it("never holds the tail still, and has it swing with the step and stream out in the air", () => {
+    const swung = (pace: number, air = -1): number => {
+      const chaos = made("Chaos");
+      const at: Vector3[] = [];
+      for (let k = 0; k < 90; k += 1) {
+        chaos.update(pace, dt, false, null, "upright", air);
+        const hips = boneAt(chaos.root, "pelvis");
+        at.push(boneAt(chaos.root, "tail_5").sub(hips));
+      }
+      const late = at.slice(45);
+      const first = late[0] ?? new Vector3();
+      return Math.max(...late.map((one) => one.distanceTo(first)));
+    };
+    const [still, run, jump] = [swung(0), swung(14), swung(0, 0.5)];
+    expect(still).toBeGreaterThan(0.02);
+    expect(run).toBeGreaterThan(still);
+    expect(jump).toBeGreaterThan(0.02);
   });
 
   it("does all of it: walks, runs, ducks, jumps, swims, flies, cheers, crawls, climbs and hangs, with every bone in its place", () => {

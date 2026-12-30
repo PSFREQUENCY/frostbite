@@ -38,7 +38,8 @@ import {
 } from "../script/lofts.ts";
 import { boroughs } from "../rules/world.ts";
 import { flying } from "../rules/flight.ts";
-import { flyingLine } from "../script/powers.ts";
+import { powerOf, weirdOf } from "../rules/powers.ts";
+import { flyingLine, weirdLines } from "../script/powers.ts";
 import { danceHint } from "../script/concert.ts";
 import { hungryLine } from "../script/food.ts";
 import { starving } from "../rules/food.ts";
@@ -75,6 +76,13 @@ export const clockText = (ticks: number): string => {
   const seconds = Math.max(0, Math.floor(ticks / ticksPerSecond));
   return `${String(Math.floor(seconds / 60))}:${String(seconds % 60).padStart(2, "0")}`;
 };
+
+// What Chaos says for a few seconds after his power, once he sees what it did this time.
+export function weirdLine(day: DayState): string | null {
+  const since = day.tick - day.powerAt;
+  const now = day.powerAt >= 0 && since < 5 * ticksPerSecond;
+  return now && powerOf(day.hero) === "weird" ? weirdLines[weirdOf(day)] : null;
+}
 
 // Pip's line on a Degen Dash: the stage, what it asks, and the clock against par.
 export function dashLine(day: DayState): string | null {

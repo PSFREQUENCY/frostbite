@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { dayPockets, maxInputs, maxTicks } from "../src/rules/constants.ts";
 import { advance } from "../src/rules/day.ts";
+import { heroes } from "../src/rules/heroes.ts";
 import { degenRules } from "../src/rules/index.ts";
 import { refusal, started } from "./support/replay.ts";
 
@@ -22,7 +23,7 @@ describe("starting a day", () => {
     const wrong: Readonly<Record<string, number | string>>[] = [
       { day: 0, hero: 1 },
       { day: 8, hero: 1 },
-      { day: 1, hero: 11 },
+      { day: 1, hero: heroes.length },
       { day: 1.5, hero: 1 },
       { day: 1, hero: "7" },
     ];

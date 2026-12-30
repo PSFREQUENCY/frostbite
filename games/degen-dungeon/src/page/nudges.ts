@@ -5,7 +5,7 @@ import { spotNamed } from "../rules/places.ts";
 import { questOf } from "../rules/story.ts";
 import type { DayState } from "../rules/types.ts";
 import { nudgeLines } from "../script/nudges.ts";
-import { goalFor, questLine } from "./words.ts";
+import { goalFor, questLine, weirdLine } from "./words.ts";
 
 // What the hero says to themselves, out loud, to help the player along: the next step and only the next, said again if nothing comes of
 // it. Money first, once there is enough of it: home to the laptop, the till, the landlord at the door; and then the day's story, a step
@@ -27,6 +27,9 @@ export function nudgeFor(day: DayState): Nudge {
     line
       .replace("{rent}", String(rentOf(day)))
       .replace("{till}", tillOf(day).toLocaleString("en-US"));
+  const weird = weirdLine(day);
+  if (weird !== null)
+    return { id: `weird-${String(day.powerAt)}`, said: weird };
   if (rentFirst(day)) {
     if (day.pocket >= rentOf(day))
       return by(day, "landlord", 450)

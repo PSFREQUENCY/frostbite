@@ -22,6 +22,7 @@ const faces: Readonly<Record<number, readonly [number, number]>> = {
   3: [0.8, 1.25],
   4: [0.8, 1.2],
   10: [0.79, 1.12],
+  11: [0.83, 1.02],
 };
 
 export function createPortrait(stage: Stage, cast: readonly Actor[]): Portrait {

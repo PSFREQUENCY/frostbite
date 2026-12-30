@@ -104,13 +104,18 @@ export function createTownsfolk(
   const placed = new Map<string, Placed>();
   const tone = { value: 1 };
   const look = new Vector3();
-  const made = (key: string, id: PersonId): Placed => {
+  const made = (
+    key: string,
+    id: PersonId,
+    wanted: ReadonlyMap<string, Candidate>,
+  ): Placed => {
     const known = placed.get(key);
     if (known !== undefined) return known;
-    // So many real people at once are as many as are kept: past that, whoever has been out of sight the longest goes, pictures and all.
+    // So many real people at once are as many as are kept: past that, whoever has been out of sight the longest goes, pictures and all, but
+    // never anybody wanted now, whose picture may only be on its way.
     if (placed.size >= kept) {
       const [oldest] = [...placed]
-        .filter(([, one]) => one.at === null)
+        .filter(([who, one]) => one.at === null && !wanted.has(who))
         .sort(([, a], [, b]) => a.since - b.since);
       if (oldest !== undefined) {
         const [gone, { person }] = oldest;
@@ -171,7 +176,9 @@ export function createTownsfolk(
           candidate.id === "frost"
             ? "frost"
             : (candidate.person ?? personAt(candidate.id));
-        if (chosen.has(id)) continue;
+        // The nearest, as many as are kept (and everybody who comes first).
+        if (chosen.has(id) || (!candidate.first && chosen.size >= kept))
+          continue;
         // One new person is built a frame, so a street full of them never stalls the picture.
         if (!placed.has(id)) {
           if (builtThisFrame) continue;
@@ -183,7 +190,8 @@ export function createTownsfolk(
         const spot = chosen.get(key);
         const id =
           spot === undefined ? "ama" : (spot.person ?? personAt(spot.id));
-        const one = spot === undefined ? placed.get(key) : made(key, id);
+        const one =
+          spot === undefined ? placed.get(key) : made(key, id, chosen);
         if (one === undefined) continue;
         one.person.root.visible = spot !== undefined && one.seen;
         if (spot === undefined || !one.seen) {

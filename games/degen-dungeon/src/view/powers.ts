@@ -11,7 +11,13 @@ import {
 
 import { ticksPerSecond } from "../rules/constants.ts";
 import { units } from "../rules/move.ts";
-import { letterNear, powerOf, type Power } from "../rules/powers.ts";
+import {
+  letterNear,
+  powerOf,
+  type Power,
+  type Weird,
+  weirdOf,
+} from "../rules/powers.ts";
 import type { DayState } from "../rules/types.ts";
 import { metres } from "./city.ts";
 import { buildPowerFx } from "./power-fx.ts";
@@ -37,6 +43,13 @@ const colours: Readonly<Record<Power, string>> = {
   sight: "#ff9ecf",
   strength: "#ffb000",
   vision: "#5beac6",
+  weird: "#ff4b2b",
+};
+// Chaos's is one of the three on his shirt, by what came of it.
+const weirds: Readonly<Record<Weird, string>> = {
+  feet: "#ff4b2b",
+  laugh: "#19c3ff",
+  rain: "#ffb84d",
 };
 // How long a burst lasts, in seconds of the day.
 const burst = 1.2;
@@ -90,7 +103,7 @@ export function buildPowers(): PowerView {
       const [x, z] = [metres(day.x), metres(day.z)];
       const [east, south] = units[day.facing] ?? [0, 1_024];
       const heading = Math.atan2(south, east);
-      const colour = colours[power];
+      const colour = power === "weird" ? weirds[weirdOf(day)] : colours[power];
       fx.show(day, colour);
       ring.visible = live;
       ring.position.set(x, 0.06, z);

@@ -209,7 +209,8 @@ export function buildTown(): Town {
       venues.show(seconds, dark, x, z);
       lanterns.show(dark, seconds, sent, { x, z });
       const goal = questAt(day);
-      beacon.show(goal, x, z, seconds);
+      // (Nothing shines over a talk: the picture is of whoever is speaking.)
+      beacon.show(day.talk === null ? goal : null, x, z, seconds);
       things.show(day, goal, seconds);
       forecourts.show(day, seconds);
       beats.show(day, { x, z }, seconds, dt);

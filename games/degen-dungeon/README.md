@@ -20,9 +20,12 @@ of one hero. DUN is in-game credit only.
   the top floor with the view of the city (5,000). Your own online shop runs from the laptop on the desk by the door and sells while
   you are out: a DUN a second on day one, a DUN more a second each day after, up to a 3,000 DUN till; its screen shows the till live.
   Short of the rent, Pip and the beacon send you to the laptop first, and in the last two minutes before nightfall the rent comes first.
-- **Pick a hero** on the 3D ring: eleven of them, each with five stats and a story of their own. A new game opens on **Sid**, a guest from
+- **Pick a hero** on the 3D ring: twelve of them, each with five stats and a story of their own. A new game opens on **Sid**, a guest from
   the APPRECIATORS, played as their own model with their own recorded moves (`src/view/heroes/guest.ts`; his power, Appreciate, earns
-  standing and calms FOMO). Volt, Nib, Lumen and Hrimm are Frost Run's
+  standing and calms FOMO). One step on is **Chaos**, their second guest, a blue monkey on the same skeleton, so Sid's recorded moves are
+  his too, with a tail of five joints and a small wing that move on their own (`src/view/heroes/guest-tail.ts`). His power, Stay weird, does
+  one of three things and nobody knows which: it rains DUN, everybody laughs it off (heat and FOMO down), or his feet run away with him.
+  Volt, Nib, Lumen and Hrimm are Frost Run's
   own models; Omen, Chip, Mint, Rally, Dip and Slip (hidden until the Great Airdrop), and Bit the robot, are Blender models made for this
   game (`art/heroes/`): one continuous body each that bends at real shoulders, elbows, wrists, hips, knees and ankles, fur grown in
   shells that move with it, clothes with a sheen, belt, collar and cuffs, ridged horns, cloven or single hooves, paws with claws.
@@ -377,7 +380,9 @@ through MPFB, then squeezed with `python3 art/people/squeeze.py <in.json> src/vi
 Motion Capture Database (free for research and commercial use; the recordings are not for resale). The code that draws them is adapted
 from the 3D people kit and Peaceful Savage's port of it. `assets/third-party-notices.txt` has the credits as they are owed.
 
-Sid is a partner's character ("OG Sid #2458" of the APPRECIATORS), used at the game owner's request. His model, pictures and movements are the
-partner's; `art/guests/pack.mjs` packs their GLB into `src/view/heroes/data/sid.json` and changes nothing about him but how finely he is
-drawn. The partner's agreement and credit are the owner's to confirm before a public release. The skate park is modelled in Blender by
+Sid and Chaos are a partner's characters ("OG Sid #2458" and "CHAOS #6239" of the APPRECIATORS), used at the game owner's request. Their
+models, pictures and movements are the partner's. `art/guests/pack.mjs` packs Sid's GLB into `src/view/heroes/data/sid.json` and changes
+nothing about him but how finely he is drawn. `art/guests/pack-chaos.mjs` packs Chaos's into `chaos.json`: his two dozen pieces become six,
+his tail and wing get joints, and the marks of a real shoe brand are left off his shoes (`plain.mjs`), since the arcade shows none; the
+partner's own file is not touched. The partner's agreement and credit are the owner's to confirm before a public release. The skate park is modelled in Blender by
 `art/kit/skate.py`, to the shapes `src/rules/skate-park.ts` rolls a board over.

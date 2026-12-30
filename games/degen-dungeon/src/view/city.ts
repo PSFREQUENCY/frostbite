@@ -136,7 +136,7 @@ export function buildCity(): City {
   root.add(beacon, steps);
   return {
     mark(day, seconds) {
-      const beat = day === null ? null : beatOf(day);
+      const beat = day === null || day.talk !== null ? null : beatOf(day);
       beacon.visible = beat !== null;
       if (beat !== null) {
         beacon.position.set(metres(beat.at.x), 15, metres(beat.at.z));
