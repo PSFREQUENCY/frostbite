@@ -69,7 +69,7 @@ export const caveSites: readonly Spot[] = [
     x: 140_000,
     z: 3_500,
   }),
-  talk("emitter", "The Light Re-emitter", "emitter", { x: 31_800, z: 6_000 }),
+  talk("emitter", "The Light Re-emitter", "emitter", { x: 31_800, z: 5_200 }),
 ];
 
 // Where the Light Re-emitter can send the hero: home, the DEX, the amphitheater, the caves and the bazaar's stairs.

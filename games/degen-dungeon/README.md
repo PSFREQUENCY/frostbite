@@ -20,7 +20,12 @@ of one hero. DUN is in-game credit only.
   the top floor with the view of the city (5,000). Your own online shop runs from the laptop on the desk by the door and sells while
   you are out: a DUN a second on day one, a DUN more a second each day after, up to a 3,000 DUN till; its screen shows the till live.
   Short of the rent, Pip and the beacon send you to the laptop first, and in the last two minutes before nightfall the rent comes first.
-- **Pick a hero** on the 3D ring: ten of them, each with five stats and a story of their own. Volt, Nib, Lumen and Hrimm are Frost Run's
+- **Pick a hero** on the 3D ring: twelve of them, each with five stats and a story of their own. A new game opens on **Sid**, a guest from
+  the APPRECIATORS, played as their own model with their own recorded moves (`src/view/heroes/guest.ts`; his power, Appreciate, earns
+  standing and calms FOMO). One step on is **Chaos**, their second guest, a blue monkey on the same skeleton, so Sid's recorded moves are
+  his too, with a tail of five joints and a small wing that move on their own (`src/view/heroes/guest-tail.ts`). His power, Stay weird, does
+  one of three things and nobody knows which: it rains DUN, everybody laughs it off (heat and FOMO down), or his feet run away with him.
+  Volt, Nib, Lumen and Hrimm are Frost Run's
   own models; Omen, Chip, Mint, Rally, Dip and Slip (hidden until the Great Airdrop), and Bit the robot, are Blender models made for this
   game (`art/heroes/`): one continuous body each that bends at real shoulders, elbows, wrists, hips, knees and ankles, fur grown in
   shells that move with it, clothes with a sheen, belt, collar and cuffs, ridged horns, cloven or single hooves, paws with claws.
@@ -46,12 +51,20 @@ of one hero. DUN is in-game credit only.
   Moon Night...).
   The backpack lists the day's quests and side quests with ✓ for done and → for the one you are on.
 - **The city:** honest gigs, a crew of three, the Green Line Express (a glass lift up to the station at each stop, five seconds on an
-  open car along the elevated rails to the next stop, the lift down; the ride counts), the skate park (grab a board off the rack and
-  skate five seconds round the park for the day's skate, with an ollie every few seconds), the Exchange floor's coin, MAXX (twenty a day, until the winter),
+  open car along the elevated rails to the next stop, the lift down; the ride counts), the skate park (below), the Exchange floor's coin, MAXX (twenty a day, until the winter),
   the fit shop, the realtor and the garage, a scooter, a car, a yacht and a helicopter, and the scams: Kiki, the famous face, the
   recovery expert, the dream job, the fake Fed, the permission slip, the sticker on the meter and the honeypot coin.
 - **Heat:** stealing earns stars. Two bring a beat cop who fines you; three bring a tux who freezes what he touches; at four even the
   sky is not safe and the wallet locks. Lie low in the hideout under your home, or pay the rebrand booth. Nobody is ever hurt.
+- **Skating** (`src/rules/skate.ts`, `src/rules/skate-park.ts`): grab a board off the rack at Meme Market Skate Park. Holding a way pushes
+  off, foot down along the ground, and Shift pushes harder; let go and it rolls on till it runs down; a new way is carved round to, and
+  the opposite way drags a foot. Uphill slows it and downhill quickens it. There is a bowl to ride up into and drop, three half pipes
+  (a mini, a half pipe and a vert), three kinds of hill (rollers, a table top and the big one) and two rails. Between two walls keep a
+  way held and the board goes from lip to lip, higher each time, up to two metres over it, turning in the air; crouched (C) it goes over
+  the lip and out. Space is an ollie, twice a kickflip, three times a 360 flip (crouched: a shove-it, a heelflip, a laser flip); down
+  over a rail it is a grind; in the air off a lip it is a grab, then a 540, then a 900. The rules have how the board rolls and when it
+  flies, in whole numbers; the tricks are only on the screen (`src/view/skating.ts`), named over the rider's head and counted while they
+  keep coming. Five seconds of rolling is the day's skate. Regulars carve the bowl and the pipes too.
 - **Frost vision** (V, or its button) shows hidden words, the watcher's footprints and the tells of a scam: fifteen seconds of it (thirty
   by Lumen's lamp), topped back up every thirty seconds.
 - **The mystery:** twenty-one letters signed S lie on the avenues, three each day; three street words open a dead locker; the watcher
@@ -94,19 +107,28 @@ of one hero. DUN is in-game credit only.
   of the Old Floe. Fly it like the helicopter, only faster (R and F, or Climb and Drop, take it up and down). The backpack keeps the
   count, and each beam-up gets a cheer.
 - **The sea:** walk off the quay and you swim, on two legs or four, at seven tenths of your pace, and climb out where you like.
-- **Solid things:** furniture, counters, stalls and the skate park's ramps are walked round, never through (`rules/furniture.ts`).
-- **Help on the picture:** the keys (or the controller's buttons) for what can be done here are drawn on it, with a round map. After nine
-  seconds with nothing pressed the hero says what to do, two arrows of light point the way and fade, and the hero gets up to one of nine
-  things of their own.
-- **Bumping into people:** walk into someone on the street (or in the riot or the party) and they stagger aside; run into them and they
-  go down, sit a moment and get back up. In front of a ride most hop clear, and the rest are knocked over, roll and get up. Nobody is
-  hurt, and the street's people are only drawn, so a bump never changes the day.
+- **Solid things:** furniture, counters, stalls and what is too steep in the skate park are walked round, never through
+  (`rules/furniture.ts`). Nothing stands in the road: every place is at the kerb, and traffic keeps off a street full of people.
+- **The hero's own box:** their face, their name and their words, coming out a letter at a time in their own voice, say what to do next and
+  only that (`src/page/nudges.ts`): home to the laptop once the shop has sold enough for the rent, then the landlord at the door, then
+  the day's story, a step at a time. The arrows, the map and the beacon point the same way. The keys (or the controller's buttons) for
+  what can be done here are drawn on the picture. After nine seconds with nothing pressed the step is said again with the keys that do
+  it, two arrows of light point the way and fade, and the hero gets up to one of nine things of their own.
+- **Bumping into people** (`src/view/bumps.ts`): a shoulder caught in passing turns them half round; walked into, they go back on their
+  heels or stumble on, whichever way they face; run into, most go down on the seat of their trousers or their hands and knees, get a
+  foot under them, stand up and dust themselves off (`src/view/people/body/tumbles.ts` and `falls.ts` have each of these joint by
+  joint). In front of a ride most leap clear. Then they go back to what they were doing. Nobody is hurt, and the street's people are
+  only drawn, so a bump never changes the day.
+- **Hands that hold:** a rider's hands are on the bars or the wheel and their feet on the pedals or the pegs, and a hand goes to the handle
+  before a car's door opens (`src/view/holds.ts`); shopping bags hang from their owners' hands, and the riot's signs are held up in both
+  of theirs.
 - **Weather:** three times a day the sky may turn harsh for three minutes: a blizzard, thick fog, a thunderstorm with lightning, a gale,
   snow or a heatwave. Fog, snow and blizzards hide you (heat fades twice as fast), a heatwave keeps it on you longer, and storms and gales
   make FOMO climb twice as fast. A player of good standing sees calmer skies.
 - **Money on the move:** every DUN in or out floats up beside the readout (green in, red out) with a chime and a digital receipt: the
   amount, the new balance, the block and a transaction id.
-- **The Degen Dash:** from the second day, Miss Mirinda, the Dash's host (an Afro-hawk, a turquoise two-piece and a lot of gold), sells tickets
+- **The Degen Dash:** from the second day, Miss Mirinda, the Dash's host (a queen of a woman: a gold diadem with a tall plume under an Afro-hawk, feathers at her ears, a
+  broad collar of turquoise and carnelian, a turquoise two-piece; she fans her printed tickets out to whoever comes near), sells tickets
   (250 DUN) at her arch on the avenue north of Ticker Square, and now and then walks up to a hero on foot who has none and waits beside
   them (act to talk to her). Mastering one of the ten top skills on a Dash day earns a free ticket from whoever taught it (the courier
   desk for a third gig, the park keeper for grass touched, a rooftop runner for a roof crossed, and so on; three at most). Hand a ticket
@@ -162,6 +184,10 @@ of one hero. DUN is in-game credit only.
 - **Scenes for the quests:** every quest begins and ends in a short film of two to four shots (`src/script/scenes.ts`): Frost's speech on
   the steps, the purse snatched and the chase, the catch and its return, a gig taken and delivered, the train, a trade, a beat told, a
   mate joining, the tunnel, the beach and lights out; then a look at where the next one is. The day waits, and any key or tap skips.
+  The speech is nine shots: the crowd from over their heads, Frost, his face, the faces listening, the crowd from behind him, and the
+  cheer. A talk is filmed too, over a shoulder, a reply, closer, the two together. No camera is ever in a wall, and nothing stands
+  between it and the face it is on: each shot is tried, and swung, raised or brought in till it has a clear view
+  (`src/view/framing.ts`, `src/view/sight.ts`).
 - **Cinematic clips:** walking into a shop or landmark for the first time today, finishing an activity or a story beat, a letter, a
   ride, a lantern, a moonshot landing or rugging, and the shuttle each play a short letterboxed clip with a title. The day waits while
   it plays, and any key or tap skips it.
@@ -211,7 +237,7 @@ of one hero. DUN is in-game credit only.
 - **Alive:** the clubs are packed (sixty on the floor, the seats full), ADOR is packed on both floors with its escalators full, every
   walk-in shop has its customers (browsing the aisles, waiting at the counter, eating at the noodle bars, coffee shops and Diamond
   Hands, at the laundromat's machines, in the barber's chair, working out at the gym), each Silky pump has a car pulling in, filling up
-  with its driver at the hose and pulling out, and every borough's middle streets have skaters rolling by and shoppers with their bags.
+  with its driver at the hose and pulling out, and every borough's middle street has skaters rolling by, clear of the traffic.
 - **People and things, not markers:** every place is someone to talk to or something to use. People who have something to say wear a
   speech bubble, and the one the story wants next a turning gold "!". Everything stands at the kerb, facing the street, in a place
   that makes sense for it: S's letters in mailboxes, the street words on a bench, a lamp post's flyer and a takeout menu board, the
@@ -221,7 +247,7 @@ of one hero. DUN is in-game credit only.
   (gold where the quest goes).
 - **Nakasato's townspeople, up close:** the clerks, hustlers and people at the island's talks nearest you are real people, modelled
   with the 3D people kit: Ama (a shopkeeper with a big cloud of coils), Kojo (broad, bearded, in locs), Dayo (young, in a neon hoodie)
-  Rosa (small, quick and silver-haired, the Rosa of ADOR's door), and Lucia, Mateo, Priya, Arjun, Freya, Conor, Mei and Kenji. They turn to look you in the eye, wave as you come up, talk with
+  Rosa (small, quick and silver-haired, the Rosa of ADOR's door), and Lucia, Mateo, Priya, Arjun, Freya, Conor, Mei and Kenji. Miss Mirinda is modelled the same way, one of a kind and never in a crowd. They turn to look you in the eye, wave as you come up, talk with
   their lips while their talk is up, and, left alone, laugh, shrug, peek or yawn. Their walks and gestures are recordings of real
   movement (see Ownership). Further off, the same people made coarse stand in for them, so walking up only sharpens them. The ride
   stands show their rides. Each story beat
@@ -354,3 +380,10 @@ The townspeople (`src/view/people/`, made by `art/people/` with `python3 art/peo
 through MPFB, then squeezed with `python3 art/people/squeeze.py <in.json> src/view/people/data/<name>.json`) are shaped from MakeHuman's CC0 base mesh and targets; their movements are from the CMU Graphics Lab
 Motion Capture Database (free for research and commercial use; the recordings are not for resale). The code that draws them is adapted
 from the 3D people kit and Peaceful Savage's port of it. `assets/third-party-notices.txt` has the credits as they are owed.
+
+Sid and Chaos are a partner's characters ("OG Sid #2458" and "CHAOS #6239" of the APPRECIATORS), used at the game owner's request. Their
+models, pictures and movements are the partner's. `art/guests/pack.mjs` packs Sid's GLB into `src/view/heroes/data/sid.json` and changes
+nothing about him but how finely he is drawn. `art/guests/pack-chaos.mjs` packs Chaos's into `chaos.json`: his two dozen pieces become six,
+his tail and wing get joints, and the marks of a real shoe brand are left off his shoes (`plain.mjs`), since the arcade shows none; the
+partner's own file is not touched. The partner's agreement and credit are the owner's to confirm before a public release. The skate park is modelled in Blender by
+`art/kit/skate.py`, to the shapes `src/rules/skate-park.ts` rolls a board over.

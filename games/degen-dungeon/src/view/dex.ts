@@ -8,6 +8,10 @@ import {
   TorusGeometry,
 } from "three";
 
+import { spotNamed } from "../rules/places.ts";
+import { speaksTo } from "./fans.ts";
+import { one } from "./kit/kit.ts";
+import { standAt } from "./stand.ts";
 import { painted } from "./signs/neon-board.ts";
 import { dexLot as lot, podium, rise, stairs, tread } from "./podium.ts";
 import { softBox } from "./kit/matte.ts";
@@ -134,5 +138,18 @@ export function buildDex(): Group {
   hinge.add(vault);
   hinge.rotation.y = 1.35;
   root.add(hinge);
+  // Frost's microphone, before him on the steps, its cable running down them.
+  const frost = spotNamed("frost");
+  if (frost !== undefined) {
+    const { x, z } = standAt(frost);
+    const mic = one("microphone");
+    mic.position.set(
+      x + Math.cos(speaksTo) * 0.46,
+      podium,
+      z + Math.sin(speaksTo) * 0.46,
+    );
+    mic.rotation.y = Math.PI / 2 - speaksTo;
+    root.add(mic);
+  }
   return root;
 }

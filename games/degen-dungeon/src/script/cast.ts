@@ -11,6 +11,8 @@ export const wakeUps: readonly string[] = [
   "You were liquidated overnight, and the movers are already here.",
   "A text says withdrawals are paused, on the day you were finally right.",
   "A line of strangers runs around the block, and every one of them wants to trade.",
+  "You wake with a crown on your head and an arrow in your shoulder, and remember asking for neither.",
+  "Every sign on the street points the wrong way this morning, there is paint on your tail, and for once it was not you.",
 ];
 
 // What each offer says while it waits for a yes or a no, by the spot's name.

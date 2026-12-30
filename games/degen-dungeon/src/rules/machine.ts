@@ -8,6 +8,7 @@ import {
   tipDun,
 } from "./constants.ts";
 import { heated, rankOf } from "./heat.ts";
+import { statues } from "./statues.ts";
 import type { DayState, Draft, Point } from "./types.ts";
 import { lofts } from "./rooms.ts";
 import { streetOf } from "./lofts.ts";
@@ -18,7 +19,8 @@ import { centreOf } from "./world.ts";
 // ends the day inside the machine. The day after is a trip back to day one (`loop` 1 or more), where the hero's newbie self is living that
 // first day: waking outside home, then in the Faucet line, then in front of a scam. Each can be met once, and each answer bends the
 // timeline (`fate`) for better or worse. One answer is a gamble: the same tip helps a careful newbie and ruins a reckless one.
-export const statue: Point = { x: 32_500, z: 6_000 };
+const { x, z } = statues[2] ?? { x: 32_500, z: 5_200 };
+export const statue: Point = { x, z };
 
 export const moments = ["echo-wake", "echo-faucet", "echo-offer"] as const;
 export type Moment = (typeof moments)[number];

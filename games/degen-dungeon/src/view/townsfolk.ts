@@ -12,15 +12,26 @@ import { personOfWho } from "./folk.ts";
 import { waveOf, type MoveName } from "./people/body/moves.ts";
 import { picturesRead } from "./people/body/people.ts";
 import { clock } from "./people/matter.ts";
-import { personIds, type PersonId } from "./people/town.ts";
+import type { PersonId } from "./people/town.ts";
 
 // Nakasato's townspeople up close (`people/`): the clerks, hustlers and people at the island's talks nearest the hero are drawn as real
 // people, modelled, dressed and moving from recordings of real movement, instead of the city's simple figures, which stand in for them
 // further off (`npcs.ts`). Each place has a person of its own (Rosa is the Rosa of ADOR's door); at most one of each is drawn at a time.
 // They turn to the hero and look them in the eye, wave as the hero comes up, talk with their lips while their talk is up, and, left
 // alone, get up to something: a laugh, a shrug, a peek, a yawn. Nothing here feeds the rules.
+interface Point {
+  readonly x: number;
+  readonly y?: number;
+  readonly z: number;
+}
 export interface Candidate {
+  // Which way they look, if not at the hero; what they feel and do; and who they are, if not whoever the place has.
+  readonly face?: Point;
+  readonly feels?: Expression;
+  readonly first?: boolean;
   readonly id: string;
+  readonly moving?: MoveName | null;
+  readonly person?: PersonId;
   readonly talking: boolean;
   readonly x: number;
   readonly y: number;
@@ -46,9 +57,11 @@ const hashOf = (text: string): number =>
     (sum, letter) => (sum * 31 + (letter.codePointAt(0) ?? 0)) >>> 0,
     7,
   );
-// Whose place it is: Rosa's own, and everybody else's by the place's name, in the city's own shares (`folk.ts`).
+// Whose place it is: Rosa's own, Frost's (Kojo's build and his locs, in white under a long coat), and everybody else's by the place's
+// name, in the city's own shares (`folk.ts`).
 export const personAt = (id: string): PersonId =>
-  id === "rosa" ? "rosa" : personOfWho(hashOf(id));
+  id === "rosa" ? "rosa" : id === "frost" ? "kojo" : personOfWho(hashOf(id));
+const frostWear = { bottom: "#26364d", top: "#eef5fb" } as const;
 
 const kept = 6;
 // Frees what somebody was drawn with.
@@ -87,16 +100,22 @@ export function createTownsfolk(
     hair: 0.45,
   },
 ): Townsfolk {
-  const placed = new Map<PersonId, Placed>();
+  // By who they are; Frost is somebody of his own.
+  const placed = new Map<string, Placed>();
   const tone = { value: 1 };
   const look = new Vector3();
-  const made = (id: PersonId): Placed => {
-    const known = placed.get(id);
+  const made = (
+    key: string,
+    id: PersonId,
+    wanted: ReadonlyMap<string, Candidate>,
+  ): Placed => {
+    const known = placed.get(key);
     if (known !== undefined) return known;
-    // So many real people at once are as many as are kept: past that, whoever has been out of sight the longest goes, pictures and all.
+    // So many real people at once are as many as are kept: past that, whoever has been out of sight the longest goes, pictures and all, but
+    // never anybody wanted now, whose picture may only be on its way.
     if (placed.size >= kept) {
       const [oldest] = [...placed]
-        .filter(([, one]) => one.at === null)
+        .filter(([who, one]) => one.at === null && !wanted.has(who))
         .sort(([, a], [, b]) => a.since - b.since);
       if (oldest !== undefined) {
         const [gone, { person }] = oldest;
@@ -109,7 +128,9 @@ export function createTownsfolk(
       detail: quality.detail,
       hairAmount: quality.hair,
       tone,
+      ...(key === "frost" ? { wear: frostWear } : {}),
     });
+    if (key === "frost") person.dress(true);
     person.root.visible = false;
     scene.add(person.root);
     const one: Placed = {
@@ -123,7 +144,7 @@ export function createTownsfolk(
     void picturesRead().then(() => {
       one.seen = true;
     });
-    placed.set(id, one);
+    placed.set(key, one);
     return one;
   };
   let builtThisFrame = false;
@@ -138,16 +159,26 @@ export function createTownsfolk(
       clock.value = seconds;
       builtThisFrame = false;
       const claimed = new Set<string>();
-      const chosen = new Map<PersonId, Candidate>();
+      const chosen = new Map<string, Candidate>();
       for (const each of [...candidates]
         .map((candidate) => ({
           candidate,
           gap: Math.hypot(candidate.x - hero.x, candidate.z - hero.z),
         }))
-        .filter(({ gap }) => gap < closeBy)
-        .sort((a, b) => a.gap - b.gap)) {
-        const id = personAt(each.candidate.id);
-        if (chosen.has(id)) continue;
+        .filter(({ candidate, gap }) => candidate.first || gap < closeBy)
+        .sort(
+          (a, b) =>
+            Number(b.candidate.first ?? false) -
+              Number(a.candidate.first ?? false) || a.gap - b.gap,
+        )) {
+        const { candidate } = each;
+        const id =
+          candidate.id === "frost"
+            ? "frost"
+            : (candidate.person ?? personAt(candidate.id));
+        // The nearest, as many as are kept (and everybody who comes first).
+        if (chosen.has(id) || (!candidate.first && chosen.size >= kept))
+          continue;
         // One new person is built a frame, so a street full of them never stalls the picture.
         if (!placed.has(id)) {
           if (builtThisFrame) continue;
@@ -155,9 +186,12 @@ export function createTownsfolk(
         }
         chosen.set(id, each.candidate);
       }
-      for (const id of personIds) {
-        const spot = chosen.get(id);
-        const one = spot === undefined ? placed.get(id) : made(id);
+      for (const key of new Set([...chosen.keys(), ...placed.keys()])) {
+        const spot = chosen.get(key);
+        const id =
+          spot === undefined ? "ama" : (spot.person ?? personAt(spot.id));
+        const one =
+          spot === undefined ? placed.get(key) : made(key, id, chosen);
         if (one === undefined) continue;
         one.person.root.visible = spot !== undefined && one.seen;
         if (spot === undefined || !one.seen) {
@@ -194,23 +228,30 @@ export function createTownsfolk(
           !one.doing.name.startsWith("wave")
         )
           one.doing = null;
+        const { face: to = hero } = spot;
         one.person.place(
           spot.x,
           spot.z,
-          Math.atan2(hero.x - spot.x, hero.z - spot.z),
+          Math.atan2(to.x - spot.x, to.z - spot.z),
         );
-        look.set(hero.x, hero.y + 1.45, hero.z);
-        const expression: Expression = spot.talking
-          ? "smile"
-          : one.doing?.name === "laugh"
-            ? "open"
-            : "calm";
+        look.set(to.x, (to.y ?? spot.y) + 1.45, to.z);
+        const expression: Expression =
+          spot.feels !== undefined
+            ? spot.feels
+            : spot.talking
+              ? "smile"
+              : one.doing?.name === "laugh"
+                ? "open"
+                : "calm";
         one.person.update({
           dt,
           expression,
           ground: () => spot.y,
           lookAt: look,
-          moving: one.doing === null ? null : { name: one.doing.name },
+          moving:
+            spot.moving !== undefined
+              ? spot.moving && { name: spot.moving }
+              : one.doing && { name: one.doing.name },
           pose: null,
           poseArms: false,
           speed: 0,

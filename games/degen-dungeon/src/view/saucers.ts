@@ -145,7 +145,6 @@ export function buildSaucers(): Saucers {
           part * part * (hover - 3),
           beam.z / 100 + Math.cos(seconds * 2 + index) * 0.4,
           seconds * 1.6,
-          null,
           ray.visible ? Math.max(0.01, Math.min(1, (1 - part) * 5)) : 0.001,
           coats[index % coats.length] ?? "#ffd166",
           doingOf("party", seconds, index, index % 2 === 1, false),

@@ -15,7 +15,7 @@ import {
   milestoneIds,
   skills as topSkills,
 } from "./rules/milestones.ts";
-import { heroes } from "./rules/heroes.ts";
+import { guest, heroes } from "./rules/heroes.ts";
 import type { DayState } from "./rules/types.ts";
 
 // What the platform is asked to remember: the best day, the story day the player is on, the hero the game is played with, whether that
@@ -69,7 +69,8 @@ export const freshProgress: Progress = {
   dream: 0,
   earned: {},
   fate: 0,
-  hero: 7,
+  // The ring opens on the guest.
+  hero: guest,
   hover: false,
   idCard: false,
   keycard: false,

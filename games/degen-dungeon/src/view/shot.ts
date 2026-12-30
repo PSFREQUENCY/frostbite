@@ -4,13 +4,17 @@ import { roofLevel } from "../rules/climb.ts";
 import { flying } from "../rules/flight.ts";
 import { onLetterTop } from "../rules/mountain.ts";
 import { roomAt } from "../rules/rooms.ts";
+import { between } from "../rules/skate-park.ts";
 import { venueAt } from "../rules/venues.ts";
 import { flies, type DayState } from "../rules/types.ts";
 import type { Intent, Room } from "./camera.ts";
 import { flatDeep, flatPlaceAt, inFlat } from "../rules/flats.ts";
 import { heightOf } from "./actor.ts";
 import { flatHeight } from "./flat-height.ts";
+import { asFar } from "./framing.ts";
 import { hillAt } from "./hill.ts";
+import { solidsOf } from "./sight.ts";
+import { speakerOf } from "./speaker.ts";
 import { deckHeight } from "./saucer-deck.ts";
 
 // Standing still at a flat's open window, the hero looks out over the town.
@@ -20,13 +24,26 @@ export const atWindow = (state: DayState): boolean =>
 // over the town at its window.
 export function createFacing(): (state: DayState) => number {
   let heading = Math.PI / 2;
-  let inside = false;
+  let [inside, moved] = [false, false];
   return (state) => {
     const { flat } = state;
-    if (state.dir >= 0) heading = (state.dir * Math.PI) / 8;
+    moved = state.tick > 1 && (moved || state.dir >= 0);
+    // They wake facing the door.
+    const loft = moved ? null : roomAt(state.x, state.z);
+    if (loft !== null) heading = loft.north ? -Math.PI / 2 : Math.PI / 2;
+    // On a board they go the way it rolls.
+    const going =
+      state.ride === "board" && (state.roll > 0 || state.air !== null)
+        ? state.rollDir
+        : state.dir;
+    if (going >= 0) heading = (going * Math.PI) / 8;
     else if (flat !== null && !inside)
       heading = Math.atan2(flat.south, flat.east);
     inside = flat !== null;
+    // They turn to whoever they are talking to.
+    const speaker = speakerOf(state);
+    if (speaker !== null)
+      return Math.atan2(speaker.z - state.z / 100, speaker.x - state.x / 100);
     return flat !== null && atWindow(state)
       ? Math.atan2(-flat.south, -flat.east)
       : heading;
@@ -45,7 +62,10 @@ export const intentFor = (state: DayState, closeUp: boolean): Intent =>
           state.beamed > 0 ||
           flying(state)
         ? "sky"
-        : state.ride !== "foot" || state.gate > 0
+        : (state.ride !== "foot" &&
+              // On a board, close behind; further back between two walls, to see them both.
+              (state.ride !== "board" || between(state.x, state.z))) ||
+            state.gate > 0
           ? "ride"
           : atWindow(state)
             ? "window"
@@ -59,12 +79,13 @@ export const roomFor = (state: DayState, open: number): Room => {
   const deck = beams[deckIndexAt(state)];
   const { flat } = state;
   const middle = flat === null ? null : inFlat(flat, 0, flatDeep / 2);
+  const between =
+    roomAt(state.x, state.z) !== null ||
+    (venueAt(state.x, state.z)?.door ?? null) !== null;
+  const solid = between ? solidsOf(state) : null;
   return {
-    indoors:
-      state.floor === aboardFloor ||
-      flat !== null ||
-      roomAt(state.x, state.z) !== null ||
-      (venueAt(state.x, state.z)?.door ?? null) !== null,
+    ...(solid === null ? {} : { clear: (face, to) => asFar(face, to, solid) }),
+    indoors: state.floor === aboardFloor || flat !== null || between,
     low: !riding && state.gait >= 2,
     open,
     sealed:

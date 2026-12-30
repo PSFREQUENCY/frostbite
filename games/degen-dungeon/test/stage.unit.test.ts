@@ -1,4 +1,4 @@
-import { Scene } from "three";
+import { PerspectiveCamera, Scene } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createStage, fovFor } from "../src/view/stage.ts";
@@ -9,6 +9,7 @@ const made = vi.hoisted(() => ({
   lost: 0,
   renders: 0,
   sizes: [] as string[],
+  unread: false,
 }));
 vi.mock("three", async (original) => {
   const three = await original<typeof import("three")>();
@@ -26,6 +27,13 @@ vi.mock("three", async (original) => {
     }
     render(): void {
       made.renders += 1;
+    }
+    readRenderTargetPixels(...[, , , , , into]: unknown[]): void {
+      if (made.unread) throw new Error("not to be read");
+      if (into instanceof Uint8Array) into.fill(7);
+    }
+    setRenderTarget(): void {
+      made.sizes.push("target");
     }
     setPixelRatio(): void {
       made.sizes.push("ratio");
@@ -112,5 +120,17 @@ describe("the three-dimensional stage", () => {
     expect(fovFor(50, 2.5)).toBe(50);
     expect(fovFor(50, 9 / 19.5)).toBeGreaterThan(70);
     expect(fovFor(80, 0.3)).toBe(88);
+  });
+
+  it("takes a small picture of a scene of its own and hands the screen back, or says there is none", () => {
+    vi.stubGlobal("WebGL2RenderingContext", FakeGl);
+    const stage = createStage(canvasOf(new FakeGl()));
+    const take = () => stage?.snap(new Scene(), new PerspectiveCamera(), 4);
+    expect(take()).toEqual(new Uint8Array(64).fill(7));
+    expect(made.sizes).toEqual(["target", "target"]);
+    made.unread = true;
+    expect(take()).toBeNull();
+    made.unread = false;
+    expect(made.sizes).toHaveLength(4);
   });
 });

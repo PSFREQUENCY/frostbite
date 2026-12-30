@@ -10,9 +10,8 @@ import {
   type Matrix4,
 } from "three";
 
-import type { MoveName } from "../body/moves.ts";
 import type { PackedPerson } from "../body/people.ts";
-import { stepsOf, type Steps } from "./steps.ts";
+import { stepsOf, type Step, type Steps } from "./steps.ts";
 
 // A crowd, drawn at once (after the 3D people kit's crowd): one call for each kind of figure in it, however many there are. Each takes
 // the steps of its movement from the picture they are written in (`steps.ts`), and carries only which row it is in, which it is going to,
@@ -103,7 +102,13 @@ export interface Kind {
 }
 export interface Doing {
   readonly at: number;
-  readonly move: MoveName;
+  readonly move: Step;
+  // What they were doing before it, while there is any of it left in them (`much`, 0 to 1).
+  readonly was?: {
+    readonly at: number;
+    readonly move: Step;
+    readonly much: number;
+  };
 }
 export interface Company {
   readonly group: Group;
@@ -120,6 +125,8 @@ export interface Company {
     doing: Doing,
     colour: string,
   ): void;
+  // Where a hand of one of a kind is while they are doing something, from where their feet are (metres).
+  hand(kind: number, doing: Doing, side: "L" | "R", out: Vector3): Vector3;
   // How many of a kind there is room for.
   room(kind: number): number;
   // How many of each kind are drawn.
@@ -129,7 +136,7 @@ export interface Company {
 
 export function createCompany(
   kinds: readonly (Kind | null)[],
-  moves: readonly MoveName[],
+  moves: readonly Step[],
 ): Company {
   const group = new Group();
   group.name = "company";
@@ -176,6 +183,7 @@ export function createCompany(
     one === null ? null : make(one, kind),
   );
   const dye = new Color();
+  const before = new Vector3();
   return {
     bring(kind, made) {
       drawn[kind] ??= make(made, kind);
@@ -194,7 +202,7 @@ export function createCompany(
         (shared.uSunWay?.value as Vector3 | undefined)?.copy(way);
       }
     },
-    put(kind, slot, matrix, shown, { at, move }, colour) {
+    put(kind, slot, matrix, shown, { at, move, was }, colour) {
       const one = drawn[kind];
       if (
         one === undefined ||
@@ -206,7 +214,23 @@ export function createCompany(
       one.own.shown.setX(slot, shown);
       dye.set(colour);
       one.own.own.setXYZ(slot, dye.r, dye.g, dye.b);
-      one.own.rows.setXYZ(slot, one.steps.row(move, at), 0, 0);
+      one.own.rows.setXYZ(
+        slot,
+        one.steps.row(move, at),
+        was === undefined ? 0 : one.steps.row(was.move, was.at),
+        was?.much ?? 0,
+      );
+    },
+    hand(kind, { at, move, was }, side, out) {
+      const steps = drawn[kind]?.steps;
+      if (steps === undefined) return out.set(0, 0, 0);
+      steps.hand(steps.row(move, at), side, out);
+      return was === undefined
+        ? out
+        : out.lerp(
+            steps.hand(steps.row(was.move, was.at), side, before),
+            was.much,
+          );
     },
     room: (kind) => drawn[kind]?.mesh.instanceMatrix.count ?? 0,
     settle() {

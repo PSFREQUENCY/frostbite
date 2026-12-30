@@ -43,17 +43,17 @@ describe("food", () => {
   it("builds hunger from the last meal to starving in five minutes, and Pip says so until the hero eats", () => {
     const day = { ...started(1, 7, 2), pocket: 1_000 };
     expect(hungerOf({ ...day, tick: hungerTicks / 2 })).toBe(50);
-    const hungry = { ...day, tick: hungerTicks };
+    const hungry = { ...day, done: ["rent-paid"], tick: hungerTicks };
     expect([starving(hungry), goalFor(hungry)]).toEqual([true, hungryLine]);
     const fed = pick({ ...hungry, ...at("shack-1") }, "shack", 0);
     expect([starving(fed), fed.pocket, fed.done]).toEqual([
       false,
       1_000 - (meals.shack ?? 0),
-      ["ate-shack"],
+      ["rent-paid", "ate-shack"],
     ]);
     expect(why({ ...hungry, pocket: 0 }, "court", 2)).toBe("not enough DUN");
     const court = pick({ ...hungry, ...at("food-court") }, "court", 1);
-    expect(court.done).toEqual(["ate-tacos"]);
+    expect(court.done).toEqual(["rent-paid", "ate-tacos"]);
   });
 
   it("sells through the drive-through to a hero at the wheel, a day five side quest", () => {

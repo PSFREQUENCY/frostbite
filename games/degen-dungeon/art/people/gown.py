@@ -19,7 +19,7 @@ def outline(points, turns):
     return np.where(slant > 0.05, support / np.maximum(slant, 0.05), 1e9).min(1)
 
 
-def seam(quads, turn, t):
+def seam(quads, turn, t, top=FROM):
     """The line of corners the slit runs along, from its top down to the hem."""
     near = {}
     for q in quads:
@@ -30,7 +30,7 @@ def seam(quads, turn, t):
     hem = np.nonzero(t > 0.995)[0]
     here = int(hem[np.abs(turn[hem] - ROUND).argmin()])
     line = [here]
-    while t[here] > FROM:
+    while t[here] > top:
         above = [v for v in near[here] if t[v] < t[here] - 1e-4]
         here = min(above, key=lambda v: abs(turn[v] - turn[here]))
         line.append(here)
@@ -52,7 +52,7 @@ def cut(piece, line, turn):
     return made, np.array(line), np.array([line[0], *[twin[v] for v in line[1:]]])
 
 
-def skirt(body, H, waist):
+def skirt(body, H, waist, top=FROM):
     base, verts = body.base, body.verts
     ids = base.of("helper-skirt")
     back = {int(v): k for k, v in enumerate(ids)}
@@ -72,7 +72,7 @@ def skirt(body, H, waist):
     # Laid out afresh: each ring of it at its height, as close as the body's own outline allows over the hips, and full below.
     height = waist - t * (waist - 0.045 * H)
     # The seam of the slit is drawn straight, the cloth either side of it giving way.
-    line = seam(piece.quads, turn, t)
+    line = seam(piece.quads, turn, t, top)
     down = np.argsort(t[line])
     bent = ROUND - np.interp(t, t[line][down], turn[line][down])
     turn = turn + bent * np.clip(1 - np.abs(turn + bent - ROUND) / 0.9, 0, 1)
@@ -120,8 +120,14 @@ def skirt(body, H, waist):
         follow[:, bone(f"upperleg01.{s}")] = mine * (1 - knee) * 0.5
         follow[:, bone(f"upperleg02.{s}")] = mine * (1 - knee) * 0.5
         follow[:, bone(f"lowerleg01.{s}")] = mine * knee
-    much = (np.clip((t - 0.12) / 0.3, 0, 1) * 0.62)[:, None]
+    # Beside the slit nothing else holds it, so there it goes with the thigh all but wholly.
+    beside = np.exp(-(((turn - ROUND) / 0.75) ** 2)) * np.clip((t - 0.02) / 0.12, 0, 1) * (1 - np.clip((t - 0.4) / 0.3, 0, 1))
+    much = np.maximum(np.clip((t - 0.06) / 0.3, 0, 1) * 0.62, beside * 0.94)[:, None]
     piece.weights = piece.weights * (1 - much) + follow * much
+    # The band goes with the skin it lies on.
+    skin = np.array([base.weights[np.linalg.norm(verts - p, axis=1).argsort()[:4]].mean(0) for p in piece.at])
+    belted = (1 - np.clip((t - 0.05) / 0.09, 0, 1))[:, None]
+    piece.weights = piece.weights * (1 - belted) + skin * belted
     piece, left, right = cut(piece, line, turn)
     piece.sewn = piece.at.copy()
     t = piece.along[:, 0]
@@ -130,7 +136,7 @@ def skirt(body, H, waist):
     held = np.where(t < 0.03, 1.0, np.where(t < 0.2, 0.35, 0.0))
     piece.at = drape(piece, body.at, body.quads, held, {"loose": 0.012, "bend": 0.35, "mass": 0.3}, 40)
     # The slit stands open a little, wider the lower, its front edge drawn forward across her and its back edge behind.
-    down = np.clip((t - FROM) / (1 - FROM), 0, 1)
+    down = np.clip((t - top) / (1 - top), 0, 1)
     before = round_ < 0
     before[left] = True
     before[right] = False

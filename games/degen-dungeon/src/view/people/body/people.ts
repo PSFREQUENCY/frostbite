@@ -10,7 +10,7 @@ import {
 } from "three";
 
 import { decimals } from "../../bytes.ts";
-import type { PersonId } from "../town.ts";
+import type { Somebody } from "../town.ts";
 import ama from "../data/ama.json" with { type: "json" };
 import arjun from "../data/arjun.json" with { type: "json" };
 import conor from "../data/conor.json" with { type: "json" };
@@ -21,6 +21,7 @@ import kojo from "../data/kojo.json" with { type: "json" };
 import lucia from "../data/lucia.json" with { type: "json" };
 import mateo from "../data/mateo.json" with { type: "json" };
 import mei from "../data/mei.json" with { type: "json" };
+import mirinda from "../data/mirinda.json" with { type: "json" };
 import priya from "../data/priya.json" with { type: "json" };
 import rosa from "../data/rosa.json" with { type: "json" };
 import {
@@ -35,7 +36,7 @@ export type { PackedPerson } from "./unpack.ts";
 // The townspeople as they were modelled (`art/people`): MakeHuman's public-domain body shaped, dressed and painted for each of them. Here
 // every part is a shape hung on the game's own skeleton, with their pictures and what was measured on them. Each is unpacked the first time
 // they are wanted.
-const squeezed: Readonly<Record<PersonId, SqueezedPerson>> = {
+const squeezed: Readonly<Record<Somebody, SqueezedPerson>> = {
   ama,
   arjun,
   conor,
@@ -46,11 +47,12 @@ const squeezed: Readonly<Record<PersonId, SqueezedPerson>> = {
   lucia,
   mateo,
   mei,
+  mirinda,
   priya,
   rosa,
 };
-const opened = new Map<PersonId, PackedPerson>();
-export function personOf(id: PersonId): PackedPerson {
+const opened = new Map<Somebody, PackedPerson>();
+export function personOf(id: Somebody): PackedPerson {
   const known = opened.get(id) ?? unpackPerson(squeezed[id]);
   opened.set(id, known);
   return known;

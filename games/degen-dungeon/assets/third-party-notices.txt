@@ -15,4 +15,7 @@ The ground's surfaces (src/view/ground/data) are cut from scans by Poly Haven (p
 The signs' lettering (src/view/signs/data) is taken from five typefaces, cut down to the letters used: Bungee, Tilt Neon, Pacifico and
 Bebas Neue, under the SIL Open Font License 1.1 (openfontlicense.org), and Permanent Marker, under the Apache License 2.0.
 
-The city's models (src/view/kit/data/kit.json) and the heroes are this project's own, made in Blender by the scripts in art/kit.
+The city's models (src/view/kit/data/kit.json) and the other heroes are this project's own, made in Blender by the scripts in art/kit.
+Sid and Chaos (src/view/heroes/data/sid.json and chaos.json, packed by art/guests) are guests: "OG Sid #2458" and "CHAOS #6239" of the
+APPRECIATORS. Their models, pictures and movements belong to them and are used at the game owner's request; the terms and the credit are
+the owner's to confirm with them before release. The marks of a real shoe brand are left off Chaos's shoes in the copy kept here.

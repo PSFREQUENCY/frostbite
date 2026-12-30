@@ -1,4 +1,4 @@
-import { InstancedMesh, Matrix4, Scene, Vector3, type Object3D } from "three";
+import { Scene, Vector3, type Object3D } from "three";
 import { describe, expect, it } from "vitest";
 
 import { dashArch, dashDesk } from "../src/rules/course.ts";
@@ -10,7 +10,6 @@ import { gatheringOf } from "../src/view/crowd.ts";
 import { buildCourse } from "../src/view/dash-course.ts";
 import { createDashView } from "../src/view/dash-view.ts";
 import { buildParade, paradeOn, paradeTicks } from "../src/view/parade.ts";
-import { buildZuri, hawkCoils } from "../src/view/zuri.ts";
 import { started } from "./support/replay.ts";
 import { slow } from "./support/slow.ts";
 
@@ -30,28 +29,6 @@ const won: DayState = {
 };
 
 describe("the Degen Dash in the city", () => {
-  it("dresses Miss Mirinda: a ridge of coils from brow to nape, the two-piece, gold, and a ticket in her hand", () => {
-    const zuri = buildZuri();
-    const hawk = named(zuri.root, "afro-hawk");
-    if (!(hawk instanceof InstancedMesh)) throw new Error("no coils");
-    expect(hawk.count).toBe(hawkCoils);
-    const spread = { x: 0, y: 0, z: 0 };
-    const matrix = new Matrix4();
-    const at = new Vector3();
-    for (let index = 0; index < hawk.count; index += 1) {
-      hawk.getMatrixAt(index, matrix);
-      at.setFromMatrixPosition(matrix);
-      spread.x = Math.max(spread.x, Math.abs(at.x));
-      spread.y = Math.max(spread.y, at.y);
-      spread.z = Math.max(spread.z, Math.abs(at.z));
-    }
-    // Narrow across, long front to back, and tall over the head.
-    expect(spread.x).toBeLessThan(spread.z / 2);
-    expect(spread.y).toBeGreaterThan(0.2);
-    expect(named(zuri.root, "gold-ticket")).toBeDefined();
-    expect(() => zuri.pose(7, 1, true)).not.toThrow();
-  });
-
   it(
     "stands Miss Mirinda by her arch from the second day, at her desk on a run, and walks her up to a hero she has a ticket for",
     () => {
@@ -76,7 +53,7 @@ describe("the Degen Dash in the city", () => {
         view.show({ ...day, dash: 3 }, archAt, 2 + frame / 2, 0.5);
       expect(
         zuri.position.distanceTo(
-          new Vector3(metres(dashDesk.x) - 1.1, 0, metres(dashDesk.z)),
+          new Vector3(metres(dashDesk.x) + 2.1, 0, metres(dashDesk.z)),
         ),
       ).toBeLessThan(0.1);
       // A walk-up: she starts back along the way the hero came and strolls up beside them.

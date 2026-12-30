@@ -1,3 +1,6 @@
+import { units } from "./headings.ts";
+import { inSkatePark, parkWall } from "./skate-park.ts";
+import { rolled } from "./skate.ts";
 import { underground } from "./caves.ts";
 import { clinging, onTheRoof } from "./climb.ts";
 import {
@@ -40,25 +43,7 @@ import {
   saucerPad,
 } from "./world.ts";
 
-// The sixteen headings as whole-number steps (a unit is 1,024), so the rules never take a sine: 0 is east, 4 south, 8 west, 12 north.
-export const units = [
-  [1_024, 0],
-  [946, 392],
-  [724, 724],
-  [392, 946],
-  [0, 1_024],
-  [-392, 946],
-  [-724, 724],
-  [-946, 392],
-  [-1_024, 0],
-  [-946, -392],
-  [-724, -724],
-  [-392, -946],
-  [0, -1_024],
-  [392, -946],
-  [724, -724],
-  [946, -392],
-] as const;
+export { units } from "./headings.ts";
 
 // Centimetres a tick: on foot it is the hero's own speed, on a ride the ride's.
 const ridePace: Readonly<Record<Ride, number>> = {
@@ -91,6 +76,7 @@ export const paceOf = (
     | "hero"
     | "level"
     | "ride"
+    | "roll"
     | "tick"
     | "x"
     | "z"
@@ -117,12 +103,14 @@ export const paceOf = (
                 10,
             ),
           ) + (state.tick < state.boostUntil ? boostPace : 0)
-        : ridePace[state.ride] +
-          (state.ride === "car" && state.done.includes("tune") ? 8 : 0) +
-          (motors.some((ride) => ride === state.ride) &&
-          state.done.includes("tank")
-            ? tankPace
-            : 0);
+        : state.ride === "board"
+          ? Math.trunc(state.roll / 10)
+          : ridePace[state.ride] +
+            (state.ride === "car" && state.done.includes("tune") ? 8 : 0) +
+            (motors.some((ride) => ride === state.ride) &&
+            state.done.includes("tank")
+              ? tankPace
+              : 0);
 // Where a body may be: the moon's ground once the shuttle sets down, a boat on the water, a helicopter in the sky, wheels on the streets,
 // and feet on the island and in the shops (and in the oldest tunnel and on SHA Beach once the Genesis Room is open).
 function free(day: Draft): (x: number, z: number) => boolean {
@@ -138,7 +126,12 @@ function free(day: Draft): (x: number, z: number) => boolean {
   if (day.ride === "boat") return onWater;
   if (day.ride === "hover") return hoverable;
   if (flies(day.ride)) return inSky;
-  if (day.ride !== "foot") return onStreet;
+  // A board goes over anything in the skate park but the backs of its pipes; what is too big for it stays outside.
+  if (day.ride === "board") return (x, z) => onStreet(x, z) && !parkWall(x, z);
+  if (day.ride !== "foot") {
+    const inside = inSkatePark(day.x, day.z);
+    return (x, z) => onStreet(x, z) && (inside || !inSkatePark(x, z));
+  }
   // Inside ADOR, clear of its walls, counters and escalators' sides (`ador.ts`).
   // Round what stands on a floor and never through it (`furniture.ts`), unless a story put them in the middle of it; and off the edge
   // into the sea (`swim.ts`).
@@ -154,14 +147,13 @@ function free(day: Draft): (x: number, z: number) => boolean {
 // moves while an offer waits for an answer or while up a wall, and a helicopter on the ground stays there. A boat or a helicopter that crosses the fog line
 // toward SHA Beach is back where it set out from.
 export function moved(day: Draft): void {
-  const unit = units[day.dir];
-  if (
-    unit === undefined ||
-    day.talk !== null ||
-    day.line !== null ||
-    day.elevator !== null
-  )
+  if (day.line !== null || day.elevator !== null) return;
+  if (day.ride === "board") {
+    rolled(day, free(day));
     return;
+  }
+  const unit = units[day.dir];
+  if (unit === undefined || day.talk !== null) return;
   if (flies(day.ride) ? day.level === 0 : clinging(day)) return;
   const pace = paceOf(day);
   const open = free(day);

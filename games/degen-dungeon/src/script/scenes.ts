@@ -147,11 +147,16 @@ export const sceneWords: Readonly<Record<SceneName, SceneWords>> = {
   speech: {
     shots: [
       [3.2, "The shouting stops. On the steps, somebody taps a microphone."],
+      [2.2, "Is that him? It is. It is really him."],
       [
-        3,
+        2.8,
         "Frost has been under the ice for sixteen years. He is not in a hurry.",
       ],
+      [3, "You kept the lights on for me, he says. All of you."],
+      [2.2, "A sign comes down. Then another one."],
       [2.8, "Thousands of people, and you could hear a coin drop."],
+      [2.8, "Now let me tell you three things I learned in the cold."],
+      [2.2, "Somebody in the front row starts to smile."],
       [2.4, "He finds your face in the crowd, and begins."],
     ],
     title: "FROST SPEAKS",
@@ -159,7 +164,8 @@ export const sceneWords: Readonly<Record<SceneName, SceneWords>> = {
   "speech-done": {
     shots: [
       [2.6, "One by one the signs come down."],
-      [2.4, "People shake hands with whoever they were shouting at."],
+      [2.2, "People shake hands with whoever they were shouting at."],
+      [2.2, "Frost nods to you, once, and that is plenty."],
       [2, "Where the crowd stood, something is lying in the gutter."],
     ],
     title: "THE RIOT IS OVER",

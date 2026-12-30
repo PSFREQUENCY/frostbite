@@ -161,7 +161,8 @@ describe("rides", () => {
     const owner = createBot(1, 5, 5);
     owner.use("ride-scooter");
     expect(owner.state().heat).toBe(0);
-    owner.hold(4, 30);
+    // (Clear of the story's place just down the kerb.)
+    owner.hold(4, 90);
     owner.act();
     expect(owner.state().ride).toBe("foot");
     expect(refusal(owner.state(), "act", { tick: owner.state().tick })).toBe(
@@ -176,7 +177,8 @@ describe("rides", () => {
     expect(refusal(bot.here(), "act", { tick: bot.here().tick })).toBe(
       "the train takes people, not rides",
     );
-    bot.go(6_000, 13_500);
+    const kerb = spotNamed("ride-car") ?? { x: 0, z: 0 };
+    bot.go(kerb.x, kerb.z);
     expect(refusal(bot.here(), "act", { tick: bot.here().tick })).toBe(
       "leave the ride you are on first",
     );

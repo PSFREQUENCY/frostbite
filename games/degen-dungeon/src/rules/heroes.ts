@@ -1,9 +1,12 @@
 // The cast, as the rules know it: where each lives and five stats from 1 to 5 that add up to 15, so nobody is simply the best. Speed is
 // the pace on foot, stealth lowers the heat of a theft and charm raises what a gig pays; muscle and smarts wait for the jobs that use them.
 // Names and numbers are a draft for the owner. The words about each hero are in `script/cast.ts`.
+export type GuestName = "Chaos" | "Sid";
 export interface Hero {
   readonly borough: number;
   readonly charm: number;
+  // A guest from a partner of the game (`view/heroes/guest.ts`): played, but never met as a recruit.
+  readonly guest: boolean;
   // Slip is not on offer until the Great Airdrop has been played.
   readonly hidden: boolean;
   readonly kind: string;
@@ -26,9 +29,11 @@ const hero = (
     number,
   ],
   hidden = false,
+  guest = false,
 ): Hero => ({
   borough,
   charm,
+  guest,
   hidden,
   kind,
   muscle,
@@ -49,7 +54,16 @@ export const heroes: readonly Hero[] = [
   hero("Rally", "bull", 4, [3, 5, 1, 4, 2]),
   hero("Dip", "bear", 0, [1, 4, 2, 3, 5]),
   hero("Slip", "unicorn", 5, [5, 2, 1, 5, 2], true),
+  hero("Sid", "appreciator", 4, [4, 3, 2, 4, 2], false, true),
+  hero("Chaos", "appreciator", 6, [4, 2, 3, 5, 1], false, true),
 ];
+
+// The guests by number: the ring opens on the first of them.
+export const guest = heroes.findIndex((one) => one.guest);
+export const guestNamed = (id: number): GuestName | null => {
+  const name = heroes[id]?.guest === true ? heroes[id].name : "";
+  return name === "Sid" || name === "Chaos" ? name : null;
+};
 
 export const statNames = [
   "speed",

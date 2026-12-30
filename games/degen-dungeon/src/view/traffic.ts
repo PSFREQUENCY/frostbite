@@ -1,6 +1,7 @@
 import type { Group } from "three";
 
 import { hash } from "./hash.ts";
+import { inShot } from "./lens.ts";
 import { carInTraffic, createFleet, paintOf } from "./kits.ts";
 
 // Traffic on the middle streets, driving on the right and wrapping round the island: heavy in the morning and the evening rush, lighter at
@@ -15,6 +16,8 @@ export interface Traffic {
     dark: number,
     x: number,
     z: number,
+    // Whether the two middle streets are full of people, and shut to cars.
+    closed?: boolean,
   ): void;
 }
 
@@ -49,14 +52,16 @@ export function buildTraffic(): Traffic {
   const last = { seconds: 0 };
   return {
     root: cars.root,
-    show(seconds, along, dark, x, z) {
+    show(seconds, along, dark, x, z, closed = false) {
       const step = Math.min(0.1, Math.max(0, seconds - last.seconds));
       last.seconds = seconds;
       const share = busy(along, dark);
       lanes.forEach((lane, laneIndex) => {
         for (let slot = 0; slot < perLane; slot += 1) {
           const index = laneIndex * perLane + slot;
-          const shown = hash(index, 3, 3) < share;
+          const shown =
+            hash(index, 3, 3) < share &&
+            !(closed && Math.abs(lane.at - 180) < 4);
           const start = (slot / perLane) * loop + hash(index, 4, 4) * 20;
           const speed = 9 + hash(index, 5, 5) * 5;
           let at =
@@ -84,7 +89,9 @@ export function buildTraffic(): Traffic {
             : lane.way === 1
               ? Math.PI / 2
               : -Math.PI / 2;
-          cars.put(index, shown ? { turn, x: px, z: pz } : null);
+          // (Nothing drives through a shot.)
+          const driven = shown && !inShot(px, pz, 2.4);
+          cars.put(index, driven ? { turn, x: px, z: pz } : null);
         }
       });
       cars.settle(x, z);

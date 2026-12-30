@@ -1,3 +1,4 @@
+import { createSpeech, likesCalm } from "./speech.ts";
 import { canClimb, clinging, onTheRoof, roofLevel } from "../rules/climb.ts";
 import { onLetterTop } from "../rules/mountain.ts";
 import { rankOf } from "../rules/heat.ts";
@@ -37,7 +38,10 @@ export function createPanel(hands: {
   const goal = element("goal", "p");
   const days = createDays(element("days", "ol"));
   const box = element("talk", "div");
-  const say = element("say", "p");
+  const speech = createSpeech(element("say", "p"));
+  const sayWho = element("say-who", "p");
+  const calm = likesCalm();
+  let spoken = 0;
   const answers = element("answers", "ol");
   const wish = element("wish-text", "input");
   const look = element("look", "button");
@@ -114,11 +118,16 @@ export function createPanel(hands: {
       box.hidden = talk === null;
       wish.hidden = day?.talk !== "lantern";
       const key = talk === null ? "" : `${talk.say}|${talk.answers.join("|")}`;
+      // Their words come out as they say them.
+      const now = performance.now();
+      if (key === shown) speech.step(Math.min(0.1, (now - spoken) / 1_000));
+      spoken = now;
       if (key === shown) return;
       shown = key;
-      if (day !== null && talk !== null)
-        hands.speak?.(nearest(day)?.label ?? "Pip", talk.say);
-      say.textContent = talk?.say ?? "";
+      const name = day === null ? "" : (nearest(day)?.label ?? "Pip");
+      sayWho.textContent = talk === null ? "" : name;
+      if (talk !== null) hands.speak?.(name, talk.say);
+      speech.begin(talk?.say ?? "", "keys", false, calm);
       answers.replaceChildren(
         ...(talk?.answers ?? []).map((text, index) => {
           const item = answers.ownerDocument.createElement("li");

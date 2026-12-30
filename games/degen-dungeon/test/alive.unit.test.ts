@@ -64,11 +64,13 @@ describe("a city that looks alive", () => {
     expect(there(hallPlans[0] ?? first, 30, pumpPeriod)).toBe(true);
   });
 
-  it("puts skaters and shoppers on the boroughs' middle streets, only where it is street all the way", () => {
+  it("puts skaters on the boroughs' middle streets, clear of the traffic, only where it is street all the way", () => {
     expect(
       streetPlans.filter(({ doing }) => doing === "skate").length,
     ).toBeGreaterThan(8);
-    expect(streetPlans.filter(({ bag }) => bag).length).toBeGreaterThan(12);
+    // Between the lanes the cars keep to and the ones parked at the kerb.
+    for (const { x } of streetPlans)
+      expect(Math.abs((x % 120) - 60)).toBeCloseTo(4.9);
     for (const plan of streetPlans) {
       expect(onStreet(plan.x * 100, plan.z * 100)).toBe(true);
       expect(onStreet(plan.to[0] * 100, plan.to[1] * 100)).toBe(true);

@@ -25,6 +25,8 @@ export interface Subject {
 // What the camera knows of the place: how open it is round the hero (0 a narrow street, 1 a square), whether they are indoors, low (a
 // crouch or a crawl), and how fast they go (0 to 1).
 export interface Room {
+  // Between walls: how far from a face toward a place the camera can go and still see it (`framing.ts`).
+  readonly clear?: (face: Vec, to: Vec) => Vec;
   readonly indoors: boolean;
   readonly low: boolean;
   readonly open: number;
@@ -152,8 +154,8 @@ export interface Rig {
   // How open the ground is round a point (metres): the share of rays that run 14 metres without meeting a building.
   openness(x: number, z: number): number;
   pose(): Pose;
-  // Puts the camera exactly at a pose (a clip's), keeping the way it looks for after; brought in out of any building if it is `clear` to.
-  set(pose: Pose, clear?: boolean): void;
+  // Puts the camera exactly at a pose (a shot's), keeping the way it looks for after, when it cuts back to the hero.
+  set(pose: Pose): void;
   // The way the camera looks, which the stick's "up" means (radians from east toward south).
   yaw(): number;
 }
@@ -199,6 +201,8 @@ export function createRig(
   let last: Intent | null = null;
   let yaw = northward;
   let shut = false;
+  // Where they were a moment ago: put somewhere else at once, the camera is there at once too.
+  let before: readonly [x: number, z: number] = [0, 0];
   return {
     aim(intent, subject, dt, moving = false, room = anyRoom) {
       const step = Math.max(0, dt);
@@ -207,6 +211,12 @@ export function createRig(
       shut = Boolean(room.sealed);
       if (through)
         yaw = (room.sealed?.reach ?? 0) > 5 ? northward : subject.heading;
+      // Waking up in a room, they are seen from behind, looking the way they do.
+      const jumped =
+        Math.hypot(subject.x - before[0], subject.z - before[1]) > 8;
+      before = [subject.x, subject.z];
+      if ((last === null || jumped) && room.indoors && !room.sealed)
+        yaw = subject.heading;
       // The camera swings behind the hero while they go, unless they turned to face it.
       const turn = turnTo(yaw, subject.heading);
       if (moving && !closeUps.includes(intent) && Math.abs(turn) < 1.75)
@@ -227,18 +237,20 @@ export function createRig(
           : { ...pose, from: [fx, floor, fz] };
       const cuts =
         last === null ||
+        jumped ||
         through ||
         (intent !== last &&
           (closeUps.includes(intent) || closeUps.includes(last)));
       last = intent;
-      if (cuts) {
-        now = want;
-        return;
-      }
-      const part = 1 - Math.exp(-5 * step);
+      const part = cuts ? 1 : 1 - Math.exp(-5 * step);
+      const from = blend(now.from, want.from, part);
+      const face: Vec = [on.x, on.y + (room.low ? 0.9 : 1.5), on.z];
       now = {
         fov: now.fov + (want.fov - now.fov) * part,
-        from: blend(now.from, want.from, part),
+        from:
+          room.clear === undefined || closeUps.includes(intent)
+            ? from
+            : room.clear(face, from),
         look: blend(now.look, want.look, part),
       };
     },
@@ -267,9 +279,10 @@ export function createRig(
       return clear / 8;
     },
     pose: () => now,
-    set(pose, clear = false) {
-      const [x, y, z] = pose.look;
-      now = clear && !inside(x, z) ? pulledIn(pose, inside) : pose;
+    set(pose) {
+      const y = pose.look[1];
+      now = pose;
+      last = null;
       const [fx, fy, fz] = now.from;
       const floor = Math.min(ground(fx, fz) + 0.3, y);
       if (fy < floor) now = { ...now, from: [fx, floor, fz] };

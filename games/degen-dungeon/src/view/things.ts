@@ -6,6 +6,7 @@ import { clueShape } from "./clues.ts";
 import { hash } from "./hash.ts";
 import { floorHeight } from "./floors.ts";
 import { hillAt } from "./hill.ts";
+import { lens } from "./lens.ts";
 import { single } from "./kit/kit.ts";
 import { kitMaterial } from "./kit/material.ts";
 import type { Ride } from "../rules/types.ts";
@@ -205,7 +206,8 @@ export function buildThings(): Things {
           !far &&
           openTo(spot, seen) &&
           (kind === undefined || state.ride !== kind);
-        marker.visible = look.visible;
+        // (In a scene or a talk nothing points at anything.)
+        marker.visible = look.visible && lens.shot === null;
         if (!marker.visible) continue;
         const next =
           goal !== null && Math.hypot(goal.x - spot.x, goal.z - spot.z) < 50;

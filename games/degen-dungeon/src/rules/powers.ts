@@ -14,8 +14,11 @@ import { topFloor } from "./haus.ts";
 // (S, who signs as Satoshi); the dragon flies, low at first and then high, longer at each level (`flight.ts`); the miner digs anywhere and now and then turns up a gem; the ice giant
 // breathes frost that freezes whoever is close ahead; the wizard blinks a few metres; the dog and the cat see with frost vision, the cat
 // for longer; the bull charges; the bear's strength stops the tux and the beat cop in their tracks; and the unicorn's shimmer cools a
-// star of heat. A draft for the owner.
+// star of heat; Sid's thanks go round the street, worth
+// standing to him and calm to everybody; and nobody knows what Chaos's will do, Chaos least of all: it rains DUN, or everybody laughs it
+// off, or his feet run away with him. A draft for the owner.
 export type Power =
+  | "appreciate"
   | "blink"
   | "breath"
   | "charge"
@@ -25,7 +28,8 @@ export type Power =
   | "shimmer"
   | "sight"
   | "strength"
-  | "vision";
+  | "vision"
+  | "weird";
 export const powers: readonly Power[] = [
   "sense",
   "fly",
@@ -37,6 +41,8 @@ export const powers: readonly Power[] = [
   "charge",
   "strength",
   "shimmer",
+  "appreciate",
+  "weird",
 ];
 
 export const powerOf = (hero: number): Power => powers[hero] ?? "vision";
@@ -90,6 +96,12 @@ export const letterNear = (day: DayState): Point | null =>
       null,
     );
 
+// What came of Chaos's power, from when it was used: DUN, a laugh or quick feet.
+export type Weird = "feet" | "laugh" | "rain";
+export const weirdOf = (day: Pick<DayState, "powerAt" | "seed">): Weird =>
+  (["rain", "laugh", "feet"] as const)[roll(day.seed, day.powerAt, 3)] ??
+  "rain";
+
 export function usePower(day: Draft): string | null {
   if (day.talk !== null) return "answer first";
   // In the air, the power again brings the dragon down.
@@ -121,6 +133,10 @@ export function usePower(day: Draft): string | null {
   if (missed !== null) return missed;
   day.powerAt = day.tick;
   switch (power) {
+    case "appreciate":
+      day.rep += 5 * level;
+      day.fomo = Math.max(0, day.fomo - 10 * level);
+      return null;
     case "sense":
     case "charge":
       day.boostUntil = day.tick + 45 * level;
@@ -157,6 +173,16 @@ export function usePower(day: Draft): string | null {
         day.tick + (power === "breath" ? thawTicks / 3 : 150 * level);
       day.frozen = [...day.frozen, ...caught.map(({ id }) => ({ id, until }))];
       day.peakFrozen = Math.max(day.peakFrozen, day.frozen.length);
+      return null;
+    }
+    case "weird": {
+      const came = weirdOf(day);
+      if (came === "rain") day.pocket += 60 * level;
+      else if (came === "feet") day.boostUntil = day.tick + 90 * level;
+      else {
+        day.heat = Math.max(0, day.heat - heatPerStar * level);
+        day.fomo = Math.max(0, day.fomo - 15 * level);
+      }
       return null;
     }
     case "shimmer":

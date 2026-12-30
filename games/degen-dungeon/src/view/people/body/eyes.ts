@@ -6,7 +6,7 @@ import {
   SphereGeometry,
 } from "three";
 
-import type { PersonId } from "../town.ts";
+import type { Somebody } from "../town.ts";
 import { matter } from "../matter.ts";
 import type { Tone } from "../palette.ts";
 
@@ -33,7 +33,7 @@ const drawn = `
   deep = mix(deep, vec3(0.40, 0.17, 0.032), smoothstep(0.66 + 0.16 * broad, 0.44, r_) * 0.7);
   // Light from above goes through the iris and gathers in its lower half.
   deep *= 1.0 + 1.0 * smoothstep(0.15, -0.6, q_.y / irisSize) * (1.0 - hole);
-  deep *= 1.0 - 0.9 * smoothstep(0.76, 1.0, r_);
+  deep *= irisDeep * (1.0 - 0.9 * smoothstep(0.76, 1.0, r_));
   float shade = mix(0.4, 1.0, smoothstep(0.5, 0.02, vWhere.y)) * mix(0.62, 1.0, smoothstep(1.0, 0.55, abs(vWhere.x)));
   vec3 white_ = mix(vec3(0.64, 0.60, 0.57), vec3(0.62, 0.42, 0.36), smoothstep(0.6, 1.3, away));
   diffuseColor.rgb = mix(white_, deep, iris) * shade * (1.0 - hole);
@@ -45,7 +45,7 @@ const drawn = `
   light_ += vec3(1.0, 0.95, 0.88) * spark * 0.95;`;
 
 // The light in each one's eyes.
-const lights: Readonly<Record<PersonId, string>> = {
+const lights: Readonly<Record<Somebody, string>> = {
   kojo: "#ff9a2e",
   ama: "#c06bff",
   dayo: "#2fd8ff",
@@ -57,6 +57,7 @@ const lights: Readonly<Record<PersonId, string>> = {
   lucia: "#7a4a26",
   mateo: "#5f6b3a",
   mei: "#5a3520",
+  mirinda: "#472510",
   priya: "#6b3f1f",
 };
 
@@ -69,7 +70,7 @@ export function eyesOf(
   head: Object3D,
   balls: readonly (readonly number[])[],
   tone: Tone,
-  hero: PersonId,
+  hero: Somebody,
   fine: number,
 ): Eyes {
   const material = matter(
@@ -83,7 +84,7 @@ export function eyesOf(
     {
       colour: drawn,
       glow: "totalEmissiveRadiance += light_;",
-      head: "varying vec3 vBall;\nvarying vec3 vSee;\nvarying vec3 vWhere;\nuniform float irisSize;\nuniform vec3 own;",
+      head: "varying vec3 vBall;\nvarying vec3 vSee;\nvarying vec3 vWhere;\nuniform float irisSize;\nuniform float irisDeep;\nuniform vec3 own;",
       key: "eyes",
       move: `
   vBall = position;
@@ -92,6 +93,8 @@ export function eyesOf(
   vSee = (inverse(modelViewMatrix) * vec4(0.0, 0.0, 0.0, 1.0)).xyz - position;`,
       uniforms: {
         irisSize: { value: hero === "dayo" || hero === "rosa" ? 0.64 : 0.6 },
+        // Most eyes here are amber; hers are a deep brown.
+        irisDeep: { value: hero === "mirinda" ? 0.38 : 1 },
         own: { value: new Color(lights[hero]) },
       },
       vertexHead:

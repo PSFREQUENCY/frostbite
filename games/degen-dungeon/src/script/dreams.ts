@@ -89,6 +89,22 @@ export const dreams: readonly Dream[] = [
     ],
     line: "The crowd is back, because the buckets never lied.",
   },
+  {
+    answers: ["Sign it last", "Hang it in the gallery"],
+    endings: [
+      "Everybody's name is on the wall, and yours is the smallest.",
+      "The wall hangs in the Pixel Vault, and the street paints a new one.",
+    ],
+    line: "A wall a whole street long, and everybody on the island has drawn on it.",
+  },
+  {
+    answers: ["Everybody dances", "Everybody paints"],
+    endings: [
+      "The whole island dances badly, all at once, and nobody minds.",
+      "Every house is a new colour by morning, and no two are the same.",
+    ],
+    line: "For one minute the whole island will do whatever you do.",
+  },
 ];
 
 // Moon Night for everyone after the dream, and the last morning's door.

@@ -91,7 +91,7 @@ def head(person, corners, eyes, mouth, inside_hair, size=1024):
     shade, much = (linear(paint["lids"]), 0.42) if paint.get("lids") else (deep, 0.16 if young else 0.26)
     colour = colour * (1 - lids[..., None] * much) + shade * lids[..., None] * much
     if paint.get("kohl"):
-        wing = kohl(at, eyes)[..., None]
+        wing = kohl(at, eyes, paint.get("wing", 1))[..., None]
         colour = colour * (1 - wing * 0.92) + linear("#0c0508") * wing * 0.92
     inside = cv2.GaussianBlur(mask_at("inside-mouth", base_uv), (0, 0), 1)
     colour = colour * (1 - inside[..., None]) + linear("#5a1f1f") * inside[..., None]
@@ -168,13 +168,13 @@ def beard_lines(grown, seed):
     return lines
 
 
-def kohl(at, eyes):
-    """A fine dark wing from the outer corner of each eye (0 to 1)."""
+def kohl(at, eyes, long=1):
+    """A fine dark wing from the outer corner of each eye (0 to 1), so many times as long as most wear it."""
     e = eyes[0][0]
     x, y = np.abs(at[..., 0]) / e, (at[..., 1] - eyes[0][1]) / e
-    t = np.clip((x - 1.3) / 0.5, 0, 1)
+    t = np.clip((x - 1.3) / (0.5 * long), 0, 1)
     line = 0.02 + t * 0.2 + t * t * 0.07
-    thick = 0.05 * (1 - t) ** 0.8
+    thick = 0.05 * (1 + (long - 1) * 1.1) * (1 - t) ** 0.8
     out = np.clip(1.4 - np.abs(y - line) / (thick + 1e-4), 0, 1) * (x > 1.3) * (t < 1) * (at[..., 2] > eyes[0][2] - 1.2 * e)
     return cv2.GaussianBlur(out.astype(np.float32), (0, 0), 1.0)
 

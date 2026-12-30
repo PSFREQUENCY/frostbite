@@ -1,5 +1,12 @@
-import { Group } from "three";
+import { Group, type Vector3 } from "three";
 
+import {
+  holdOn,
+  reachOut,
+  standOn,
+  type Hold,
+  type Stance,
+} from "./holding.ts";
 import type { Seat } from "./seat-pose.ts";
 import type { Sits } from "./seats.ts";
 import type { Way } from "./poses.ts";
@@ -15,9 +22,11 @@ import {
 import { rigged, type Rigged } from "./heroes/hero.ts";
 import { carved } from "./statues.ts";
 import { modelOf } from "./heroes/load.ts";
+import { riggedGuest } from "./heroes/guest.ts";
+import { guestNamed, heroes } from "../rules/heroes.ts";
 import { asPerson } from "./people-actors.ts";
 
-// Someone on the island: the ten heroes, Bit, the tux, the beat cop and Max's Vests. A hero is a sculpted
+// Someone on the island: the twelve heroes, Bit, the tux, the beat cop and Max's Vests. A hero is a sculpted
 // figure (`heroes/`) from the start; anyone else is a real person, there as soon as there is
 // time to make them. The root faces along +z.
 export interface Actor {
@@ -36,8 +45,15 @@ export interface Actor {
   // How it rides from now on (null on foot), and how high its hips are above its feet (metres) to sit it on a seat.
   seat(kind: Seat): void;
   hip(): number;
+  // Once it is where it goes: its hands (and feet) on what there is to hold there, or a hand out to one place (`holding.ts`).
+  hold(on: Hold): void;
+  touch(at: Vector3, part: number): void;
+  // On a board, a body so many metres tall (`skating.ts`).
+  stand(on: Stance, tall: number): void;
   // How far it reaches sitting down, to fit it in a car.
   readonly sits: Sits;
+  // Whether it can be seen yet.
+  ready(): boolean;
   // Puts a model on, in place of what was there.
   wear(model: Rigged): void;
 }
@@ -55,6 +71,8 @@ const reaches: readonly Sits[] = [
   [1.4, 0.64, 0.74],
   [1.33, 0.61, 0.74],
   [1.29, 0.45, 0.57],
+  [1, 0.5, 0.62],
+  [1.15, 0.5, 0.65],
   [1, 0.38, 0.52],
 ];
 
@@ -71,9 +89,19 @@ function actorOf(
   let riding: Seat = null;
   return {
     hip: () => model?.hip ?? look.height * 0.5,
+    hold(on) {
+      if (model?.limbs !== undefined) holdOn(root, model.limbs, on);
+    },
+    stand(on, tall) {
+      if (model?.limbs !== undefined) standOn(root, model.limbs, on, tall);
+    },
+    touch(at, part) {
+      if (model?.limbs !== undefined) reachOut(root, model.limbs, at, part);
+    },
     move(pace, ...[, dt, , cheering = false, way = "upright", air = -1]) {
       model?.update(pace, dt, cheering, riding, way, air);
     },
+    ready: () => model !== null && (model.ready?.() ?? true),
     root,
     seat(kind) {
       riding = kind;
@@ -90,13 +118,20 @@ function actorOf(
 // Anyone else, with a look of their own (the band, the singer): a real person (`people-actors.ts`).
 export const buildLooked = (look: Look, name: string): Actor =>
   asPerson(look, name, actorOf(look, name));
-// A hero by number (10 is Bit, the robot).
+// The figure a hero has: a guest their own (`heroes/guest.ts`), and everyone else the one sculpted for them.
+const figureOf = (hero: number, height: number): Rigged => {
+  const who = guestNamed(hero);
+  if (who !== null) return riggedGuest(who, height);
+  const guests = heroes.slice(0, hero).filter((one) => one.guest).length;
+  return rigged(modelOf[hero - guests] ?? "bit", height);
+};
+// A hero by number (12 is Bit, the robot).
 export const buildActor = (hero: number): Actor => {
   const look = heroLooks[hero] ?? bitLook;
   return actorOf(
     look,
     `hero-${String(hero)}`,
-    rigged(modelOf[hero] ?? "bit", look.height),
+    figureOf(hero, look.height),
     reaches[hero],
   );
 };
@@ -114,5 +149,7 @@ export const buildForm = (statue: number): Actor =>
 // How tall a hero is to the crown of the head, and how tall they stand, horns, hat and all (metres).
 export const crownOf = (hero: number): number =>
   (heroLooks[hero] ?? bitLook).height;
-const tops = [1.89, 1.33, 1.65, 3.18, 2.19, 1.6, 1.54, 2.14, 2.02, 1.96, 1.54];
+const tops = [
+  1.89, 1.33, 1.65, 3.18, 2.19, 1.6, 1.54, 2.14, 2.02, 1.96, 1.93, 1.9, 1.54,
+];
 export const heightOf = (hero: number): number => tops[hero] ?? 1.75;

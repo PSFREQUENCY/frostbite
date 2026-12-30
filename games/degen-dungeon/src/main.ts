@@ -286,7 +286,7 @@ const hands = handsFor({
   yaw: () => world?.yaw() ?? -Math.PI / 2,
 });
 attachControls(screen, hands, mode);
-const deck = createDeck(stage, hands);
+const deck = createDeck(stage, hands, world?.portrait, sound.speak);
 const moveButtons = wireButtons(hands);
 startButton.addEventListener("click", () => void begin());
 setRunning(false);

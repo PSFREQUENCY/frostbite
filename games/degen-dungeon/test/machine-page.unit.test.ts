@@ -191,7 +191,11 @@ describe("the Time Machine on the page", () => {
       expect([ring?.visible, ring?.rotation.z]).toEqual([true, 2]);
 
       const draw = vi.fn<(scene: Scene) => void>();
-      const stage: Stage = { camera: new PerspectiveCamera(), draw };
+      const stage: Stage = {
+        camera: new PerspectiveCamera(),
+        draw,
+        snap: () => null,
+      };
       const world = createWorldView(stage);
       world.day(trip, 0, 0.016, false);
       const scene = draw.mock.calls[0]?.[0];

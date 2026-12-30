@@ -1,6 +1,6 @@
 import { Color, MeshPhysicalMaterial, MeshStandardMaterial } from "three";
 
-import type { PersonId } from "../town.ts";
+import type { Somebody } from "../town.ts";
 import { matter } from "../matter.ts";
 import type { Tone } from "../palette.ts";
 
@@ -70,7 +70,33 @@ const fleece = {
   surface: "normal = bent_(normal, high_ * 0.0016, 1.0);",
 };
 
-// Mama's satin, its sheen sliding over the folds. Her skirt is laid from waist (1) to hem (0), its border gold.
+// Satin, its sheen sliding over the folds. A skirt of it is laid from waist (1) to hem (0), with a border worked round it in gold.
+const satin = (border: boolean) => ({
+  colour: `
+  float weave_ = soft_(vRest * vec3(700.0, 190.0, 700.0)) * 0.5 + soft_(vRest * 50.0) * 0.5;
+  diffuseColor.rgb *= 0.84 + 0.3 * weave_;
+  float gold_ = 0.0;${
+    border
+      ? `
+  float v_ = vUv.y;
+  float leaf_ = abs(fract(vUv.x * 17.0) - 0.5) * 2.0;
+  gold_ = max(line_(v_ - 0.012, 0.009), line_(v_ - 0.04, 0.003));
+  gold_ = max(gold_, line_(v_ - 0.062 - leaf_ * leaf_ * 0.03, 0.0035));
+  gold_ = max(gold_, line_(v_ - 0.112, 0.0025));
+  diffuseColor.rgb = mix(diffuseColor.rgb, trim, gold_);`
+      : ""
+  }`,
+  glow: `
+  {
+    float lean_ = 1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0);
+    totalEmissiveRadiance += diffuseColor.rgb * (0.03 + 0.24 * pow(lean_, 2.0)) + trim * gold_ * 0.08;
+  }`,
+  head: "uniform vec3 trim;",
+  rough: 0.4,
+  sheen: 0.45,
+  surface:
+    "roughnessFactor = mix(roughnessFactor, 0.28, gold_); metalnessFactor = mix(metalnessFactor, 0.9, gold_);",
+});
 
 export interface Cloths {
   readonly bottom: MeshStandardMaterial;
@@ -84,7 +110,7 @@ export interface Wear {
   readonly top: string;
 }
 
-export function clothsOf(hero: PersonId, tone: Tone, uniform?: Wear): Cloths {
+export function clothsOf(hero: Somebody, tone: Tone, uniform?: Wear): Cloths {
   const jacket = matter(
     new MeshPhysicalMaterial({
       clearcoat: 0.2,
@@ -96,7 +122,7 @@ export function clothsOf(hero: PersonId, tone: Tone, uniform?: Wear): Cloths {
       vertexColors: true,
     }),
     tone,
-    { ...twill, key: "jacket-twill" },
+    { ...twill, key: "jacket-twill", laid: true },
   );
   const woven = (bottom: string, top: string) => () => ({
     bottom: cloth(tone, "twill", bottom, { ...twill, sheen: 0.25 }),
@@ -104,7 +130,7 @@ export function clothsOf(hero: PersonId, tone: Tone, uniform?: Wear): Cloths {
   });
   // What each of Nakasato's townspeople wears (`art/people/cast.py`): Kojo's work shirt and trousers, Ama's shop shirt and wide trousers,
   // Dayo's neon hoodie and joggers, and Rosa's teal cardigan and wide trousers.
-  const wear: Readonly<Record<PersonId, () => Omit<Cloths, "jacket">>> = {
+  const wear: Readonly<Record<Somebody, () => Omit<Cloths, "jacket">>> = {
     ama: () => ({
       bottom: cloth(tone, "twill", "#4a2440", { ...twill, sheen: 0.25 }),
       top: cloth(tone, "waffle", "#ff5d9e", waffle),
@@ -130,6 +156,11 @@ export function clothsOf(hero: PersonId, tone: Tone, uniform?: Wear): Cloths {
     }),
     lucia: woven("#1d1b22", "#c8323c"),
     mateo: woven("#3a4a63", "#e9e2d0"),
+    // Miss Mirinda's two-piece, turquoise, the skirt with a border of gold.
+    mirinda: () => ({
+      bottom: cloth(tone, "satin-border", "#0f9d90", satin(true)),
+      top: cloth(tone, "satin", "#0f9d90", satin(false)),
+    }),
     mei: woven("#2f6f62", "#efe6da"),
     priya: woven("#7a1f4a", "#e08a1e"),
   };

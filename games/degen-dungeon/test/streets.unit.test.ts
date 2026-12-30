@@ -46,12 +46,14 @@ describe("where to go next", () => {
     expect(questAt({ ...out, drain: 4 })).toEqual(spotNamed("landlord-7"));
     const back = { ...out, done: [...out.done, "rent-paid", "back-in"] };
     expect(questAt(back)).toEqual(spotNamed("home-7"));
-    const gig = started(1, 7, 2);
+    // The second day's rent can be paid at once, and is what comes first; and then the day.
+    expect(questAt(started(1, 7, 2))).toEqual(spotNamed("landlord-7"));
+    const gig = { ...started(1, 7, 2), done: ["rent-paid"] };
     expect(questAt(gig)).toMatchObject({ kind: "gig" });
     expect(questAt({ ...gig, parcel: "faucet" })).toEqual(spotNamed("faucet"));
     expect(questAt({ ...gig, gigs: 1 })).toMatchObject({ kind: "stop" });
     expect(questAt({ ...gig, gigs: 1, rides: 1 })).toEqual(spotNamed("chart"));
-    const night = { ...started(1, 7, 6), beat: 1 };
+    const night = { ...started(1, 7, 6), beat: 1, done: ["rent-paid"] };
     expect(questAt(night)).toEqual(spotNamed("dash"));
     // On a run: the next gate, and the Dash car before the drive.
     expect(questAt({ ...night, dash: 1 })).toEqual(stages[0]);
@@ -144,12 +146,17 @@ describe("the street", () => {
 
 describe("the world view's extras", () => {
   const draw = vi.fn<(scene: Scene) => void>();
-  const stage: Stage = { camera: new PerspectiveCamera(), draw };
+  const stage: Stage = {
+    camera: new PerspectiveCamera(),
+    draw,
+    snap: () => null,
+  };
   const part = (name: string) => draw.mock.lastCall?.[0].getObjectByName(name);
 
   it("jumps, writes the lantern, turns the camera behind a walker, and puts a helmet on the moon", () => {
     const view = createWorldView(stage);
-    const day = { ...started(1, 7, 3), dir: 0 };
+    // Out on the street, up the map from the loft's door.
+    const day = { ...started(1, 7, 3), dir: 0, x: 18_000, z: 15_000 };
     view.day(day, 1, 0.016, false);
     const yaw = view.yaw();
     view.jump();

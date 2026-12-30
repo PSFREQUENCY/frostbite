@@ -136,19 +136,39 @@ describe("the deck", () => {
     expect(chips("deck-hot")[1]).toBe("FClimb down");
   });
 
-  it("has the hero say what to do on waking, in the sea, and after nine seconds of nothing, until they move", () => {
+  it("has the hero say what to do on waking, then the next step a letter at a time, once; and again to somebody lost, until they move", () => {
     const { chips, deck, stage } = build();
     const coach = stage.querySelector<HTMLElement>(".coach");
     const said = stage.querySelector(".coach-said");
+    const out = (): string =>
+      said?.querySelector("span > span")?.textContent ?? "";
+    const wait = (day: DayState, seconds: number): void => {
+      for (let k = 0; k < seconds * 10; k += 1)
+        deck.render({ ...day, x: day.x + (k % 2) * 10 }, 0.1, nowhere, null);
+    };
     deck.render(open, 0.1, nowhere, "Morning.");
     expect([coach?.hidden, said?.textContent]).toEqual([false, "Morning."]);
+    expect(out()).toBe("Mor");
     deck.render(open, 0.1, nowhere, null);
+    expect(said?.textContent).toContain("Rent is 100 DUN by nightfall");
+    expect(out().length).toBeLessThan(8);
+    wait(open, 5);
+    expect(out()).toBe(said?.textContent);
+    // Said, and heard, it is put away; and a step nobody has taken is said again after a while.
+    wait(open, 10);
+    expect(coach?.hidden).toBe(true);
+    wait(open, 60);
+    expect(coach?.hidden).toBe(false);
+    wait(open, 20);
     expect(coach?.hidden).toBe(true);
     for (let k = 0; k < 100; k += 1) deck.render(open, 0.1, nowhere, null);
     expect(coach?.hidden).toBe(false);
     expect(chips("coach-keys")[0]).toBe("WASDFollow the arrows");
     deck.render({ ...open, x: open.x + 10 }, 0.1, nowhere, null);
     expect(coach?.hidden).toBe(true);
+    // The next step, as soon as it is the next.
+    deck.render({ ...open, done: ["speech"] }, 0.1, nowhere, null);
+    expect(said?.textContent).toContain("Pearl");
     const wet = { ...open, x: island + 400, z: 16_500 };
     deck.render(wet, 0.1, nowhere, null);
     expect(said?.textContent).toMatch(/^Swimming/u);
@@ -160,6 +180,31 @@ describe("the deck", () => {
       deck.render({ ...open, ...more }, 0.1, nowhere, null);
       expect(said?.textContent).toMatch(words);
     }
+  });
+
+  it("shows the hero's face beside their words once it can be drawn, and speaks each line in their voice", () => {
+    // A pen that does whatever it is asked, and shows nothing.
+    const pen = new Proxy({}, { get: () => () => undefined, set: () => true });
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
+      pen as unknown as null,
+    );
+    const stage = document.createElement("div");
+    const face = vi.fn(() => false);
+    const speak = vi.fn();
+    const deck = createDeck(stage, handsOf().hands, face, speak);
+    const portrait = (): boolean | undefined =>
+      stage.querySelector<HTMLElement>(".coach-face")?.hidden;
+    deck.render(open, 0.1, nowhere, "Morning.");
+    expect([portrait(), speak.mock.lastCall]).toEqual([
+      true,
+      ["Rally", "Morning."],
+    ]);
+    face.mockReturnValue(true);
+    deck.render(open, 0.1, nowhere, null);
+    expect(portrait()).toBe(false);
+    deck.render({ ...open, done: ["speech"] }, 0.1, nowhere, null);
+    expect([face.mock.calls.length, speak.mock.calls.length]).toEqual([2, 3]);
+    vi.restoreAllMocks();
   });
 
   it("leaves the buttons to the thumbs on a touch screen, and tells them where to slide", () => {

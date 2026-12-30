@@ -7,7 +7,7 @@ import { frameOf, front } from "./shop-frame.ts";
 // More of Nakasato's people (`insiders.ts` draws them, `insider-plans.ts` the halls'): shoppers in every walk-in shop (browsing the
 // aisles, walking them, waiting at the counter; eating at the noodle bars, the coffee shops and Diamond Hands; at the machines in the
 // laundromat and the gym; in the barber's chair), a driver at each Silky pump while a car fills up (`forecourts.ts` draws the cars), and
-// on every borough's middle streets skaters rolling by and shoppers carrying their bags. Nobody here is anyone in particular.
+// on every borough's middle street skaters rolling by. Nobody here is anyone in particular.
 
 // A walk-in shop's place number, and a borough's streets' (a landmark's is its index, the bazaar's -1).
 export const roomPlace = (index: number): number => 1_000 + index;
@@ -123,7 +123,7 @@ function atPumps(room: Room, index: number, station: number): Plan[] {
   }));
 }
 
-// On each borough's two middle streets, a little off the middle: two skaters up and down one, three shoppers with bags along the other.
+// On each borough's middle street, between the traffic and the parked cars: two skaters, one each way.
 // Only stretches that are street all the way are used.
 const clear = (x0: number, z0: number, x1: number, z1: number): boolean => {
   for (let part = 0; part <= 20; part += 1)
@@ -145,7 +145,6 @@ function onStreets(borough: number): Plan[] {
     plans.push({
       ...base,
       ...dress(800 + borough * 8 + salt),
-      bag: doing === "line",
       doing,
       pace,
       phase: hash(borough, salt, 9) * 3,
@@ -156,8 +155,8 @@ function onStreets(borough: number): Plan[] {
     });
   };
   for (const [salt, side] of [
-    [0, 350],
-    [1, -350],
+    [0, 490],
+    [1, -490],
   ] as const)
     lane(
       "skate",
@@ -165,18 +164,6 @@ function onStreets(borough: number): Plan[] {
       [x + side, z + 4_000],
       salt,
       4.2 + salt * 0.6,
-    );
-  for (const [salt, side] of [
-    [2, 420],
-    [3, -420],
-    [4, 420],
-  ] as const)
-    lane(
-      "line",
-      [x - 4_000, z + side],
-      [x + 4_000, z + side],
-      salt,
-      0.9 + salt * 0.1,
     );
   return plans;
 }

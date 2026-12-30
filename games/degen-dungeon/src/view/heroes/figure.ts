@@ -28,7 +28,7 @@ export class Figure {
   private readonly bones = new Map<string, Bone>();
   private readonly home = new Map<Bone, Vector3>();
   private readonly nowhere = new Object3D();
-  private readonly skinned: SkinnedMesh;
+  readonly skinned: SkinnedMesh;
 
   constructor(
     readonly name: CreatureName,

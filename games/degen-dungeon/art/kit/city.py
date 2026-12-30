@@ -529,6 +529,7 @@ def placard():
     xs = [-0.5 + q / 10 for q in range(11)]
     card = finish("#d8c39a", 0.95, weave="cloth")
     k.skin([[(x, y, bow(x) + d) for x in xs] for y, d in ((0.3, 0.0), (0.9, 0.0))], card, closed=False, out=(0, 0.6, -9))
+    k.skin([[(x, y, bow(x) - 0.004) for x in xs] for y in (0.3, 0.9)], card, closed=False, out=(0, 0.6, 9))
     for y in (0.42, 0.78):
         k.box((0.2, 0.05, 0.004), (0, y, 0.0), finish("#b9b9b4", 0.4), 0.001)
     return k
@@ -684,32 +685,6 @@ def dish():
 MAKERS |= {"dome": dome, "drumroof": drumroof, "stairhead": stairhead, "skylight": skylight, "roofgarden": roofgarden, "dish": dish}
 
 
-def quarterpipe():
-    """A quarter pipe 26 metres long: a curve of poured concrete up to a steel coping, a deck behind with a rail, painted in bands."""
-    k = Kit("quarterpipe")
-    pale = finish("#c3c1bb", 0.5, weave="stone")
-    curve = [(1.95 - 1.95 * math.sin(a), 1.7 * (1 - math.cos(a))) for a in [q / 14 * math.pi / 2 * 0.93 for q in range(15)]]
-    top_z, top_y = curve[-1]
-    paint = [finish(c, 0.45) for c in ("#d8542f", "#e8b23a", "#2f8f86", "#3c5fa6")]
-    for q in range(13):
-        x0, x1 = -13 + q * 2, -11 + q * 2
-        for r in range(14):
-            band = 5 <= r + (q % 2) * 2 <= 7 and q % 3 != 1
-            (z0, y0), (z1, y1) = curve[r], curve[r + 1]
-            k.skin([[(x0, y0, z0), (x1, y0, z0)], [(x0, y1, z1), (x1, y1, z1)]], paint[(q * 2 + r) % 4] if band else pale, closed=False, out=((x0 + x1) / 2, -6, -6))
-    k.tube([(-13, top_y + 0.02, top_z), (13, top_y + 0.02, top_z)], 0.045, STEEL, 10)
-    k.box((26, 0.14, 1.3), (0, top_y - 0.06, top_z - 0.66), pale, 0.02)
-    k.box((26, top_y, 0.12), (0, top_y / 2, top_z - 1.24), pale, 0.02)
-    for s in (-1, 1):
-        k.skin([[(s * 13, y, z) for z, y in curve], [(s * 13, 0, z) for z, y in curve]], pale, closed=False, out=(0, 0.5, 1))
-        k.box((0.12, top_y - 0.1, 1.2), (s * 12.94, top_y / 2 - 0.05, top_z - 0.62), pale, 0.01)
-    for y, r in ((top_y + 1.05, 0.035), (top_y + 0.6, 0.02)):
-        k.tube([(-12.9, y, top_z - 1.2), (12.9, y, top_z - 1.2)], r, STEEL, 6)
-    for q in range(14):
-        k.tube([(-12.9 + q * 1.985, top_y, top_z - 1.2), (-12.9 + q * 1.985, top_y + 1.05, top_z - 1.2)], 0.028, STEEL, 6)
-    return k
-
-
 def grindrail():
     """A square rail to grind, ten metres of worn yellow steel on five plated feet."""
     k = Kit("grindrail")
@@ -719,28 +694,6 @@ def grindrail():
         x = -4.8 + q * 2.4
         k.box((0.06, 0.42, 0.06), (x, 0.21, 0), finish("#d9a52c", 0.4, 0.4), 0.006)
         k.box((0.26, 0.02, 0.26), (x, 0.01, 0), STEEL, 0.004)
-    return k
-
-
-def skatefloor():
-    """The skate park's floor, 34 metres across: power-floated concrete cut in panels, a compass of paint in the middle, scuffs."""
-    k = Kit("skatefloor")
-    slab = finish("#b9b6ae", 0.42, weave="stone")
-    k.turn([(17.4, 0), (17.3, 0.03), (0, 0.035)], (0, 0, 0), slab, around=64)
-    joint = finish("#8f8c86", 0.8)
-    for q in range(-3, 4):
-        w = math.sqrt(17.2 ** 2 - (q * 4.4) ** 2) * 2
-        k.box((w, 0.008, 0.03), (0, 0.034, q * 4.4), joint, 0, segments=1)
-        k.box((0.03, 0.008, w), (q * 4.4, 0.034, 0), joint, 0, segments=1)
-    for r0, r1, colour in ((6.6, 7.4, "#2f8f86"), (5.6, 5.9, "#e8b23a")):
-        k.turn([(r1, 0.041), (r0, 0.041)], (0, 0, 0), finish(colour, 0.5), around=64)
-    for q in range(16):
-        a, long = q / 16 * TAU, 5.2 if q % 2 == 0 else 3.2
-        tip = (math.cos(a) * long, 0.043, math.sin(a) * long)
-        for s, colour in ((-1, "#d8542f"), (1, "#24324f")):
-            b = a + s * TAU / 32
-            side = (math.cos(b) * 1.5, 0.043, math.sin(b) * 1.5)
-            k.skin([[(0, 0.043, 0), side], [tip, tip]], finish(colour, 0.5), closed=False, out=(tip[0] / 2, -5, tip[2] / 2), flat=True)
     return k
 
 
@@ -764,4 +717,4 @@ def helideck():
     return k
 
 
-MAKERS |= {"quarterpipe": quarterpipe, "grindrail": grindrail, "skatefloor": skatefloor, "helideck": helideck}
+MAKERS |= {"grindrail": grindrail, "helideck": helideck}

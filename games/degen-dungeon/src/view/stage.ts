@@ -4,6 +4,7 @@ import {
   PerspectiveCamera,
   SRGBColorSpace,
   WebGLRenderer,
+  WebGLRenderTarget,
   type Scene,
 } from "three";
 
@@ -12,6 +13,12 @@ import {
 export interface Stage {
   readonly camera: PerspectiveCamera;
   draw(scene: Scene): void;
+  // A small square picture of a scene of its own, four numbers a point from the bottom left up; null where it cannot be read.
+  snap(
+    scene: Scene,
+    camera: PerspectiveCamera,
+    side: number,
+  ): Uint8Array | null;
 }
 
 const aspect = 16 / 9;
@@ -126,6 +133,21 @@ export function createStage(canvas: HTMLCanvasElement): Stage | null {
       renderer.shadowMap.needsUpdate =
         drawn < 3 || drawn % shadowEvery(sharp, most) === 0;
       renderer.render(scene, camera);
+    },
+    snap(scene, from, side) {
+      const target = new WebGLRenderTarget(side, side, { samples: 4 });
+      const points = new Uint8Array(side * side * 4);
+      try {
+        renderer.setRenderTarget(target);
+        renderer.render(scene, from);
+        renderer.readRenderTargetPixels(target, 0, 0, side, side, points);
+        return points;
+      } catch {
+        return null;
+      } finally {
+        renderer.setRenderTarget(null);
+        target.dispose();
+      }
     },
   };
 }

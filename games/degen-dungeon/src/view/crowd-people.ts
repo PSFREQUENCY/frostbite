@@ -9,6 +9,7 @@ import {
   Vector3,
 } from "three";
 
+import type { ActName } from "./people/body/act-list.ts";
 import type { MoveName } from "./people/body/moves.ts";
 import { figureFor } from "./crowd-looks.ts";
 import {
@@ -27,7 +28,7 @@ import {
   type Kind,
 } from "./people/crowd/company.ts";
 import { onBeat } from "./people/crowd/numbers.ts";
-import { stepsOf, type Steps } from "./people/crowd/steps.ts";
+import { stepsOf, type Step, type Steps } from "./people/crowd/steps.ts";
 import type { PersonId } from "./people/town.ts";
 
 // The opening riot, the Moon Night party and a champion's parade as people (`people/crowd/`): the city's folk (`folk.ts`) made coarse enough for
@@ -66,12 +67,27 @@ const corner: readonly MoveName[] = [
   "standSteady",
   "danceLight",
 ];
-export const crowdMoves: readonly MoveName[] = [
+// And what happens to them, and what they hold and ride (`people/body/act-list.ts`).
+const handmade: readonly ActName[] = [
+  "brushL",
+  "brushR",
+  "fallBack",
+  "fallOn",
+  "glide",
+  "hoist",
+  "leapL",
+  "leapR",
+  "push",
+  "reelBack",
+  "reelOn",
+];
+export const crowdMoves: readonly Step[] = [
   ...new Set([
     still,
     ...walks,
     ...corner,
     ...Object.values(numbers).flatMap((pairs) => pairs.flat()),
+    ...handmade,
   ]),
 ];
 // Eight bars or so to a number, at two beats a second.
@@ -101,19 +117,21 @@ const size = new Vector3();
 const at = new Vector3();
 export interface Gathered {
   readonly company: Pick<Company, "group" | "light">;
-  // One more of them this frame: who they are (`folk.ts` says what kind), where their feet are, which way they face, a tip (a quaternion)
-  // if knocked over, how tall (1 is as made), their top's colour and what they are doing. Past what there is room for, nobody is drawn.
+  // One more of them this frame: who they are (`folk.ts` says what kind), where their feet are, which way they face, how tall (1 is as made), their top's colour and what they are doing. Whether they are drawn: past what there is room for, nobody is.
   add(
     who: number,
     x: number,
     y: number,
     z: number,
     facing: number,
-    tip: Quaternion | null,
     tall: number,
     top: string,
     doing: Doing,
-  ): void;
+    // Square to a slope they are riding, not upright.
+    tilt?: Quaternion,
+  ): boolean;
+  // Where a hand of whoever was added last is (metres, in the city), for what they carry.
+  hand(side: "L" | "R", out: Vector3): Vector3;
   // Draws everyone added since the last time.
   settle(): void;
 }
@@ -198,6 +216,7 @@ export function gather(count: number, eye?: Vector3): Gathered {
   const near = folk.map(() => 0);
   const far = folk.map(() => 0);
   let stood = 0;
+  let last: { readonly doing: Doing; readonly kind: number } | null = null;
   // Under each of them, the soft dark their feet stand in.
   const feet = new InstancedMesh(
     new PlaneGeometry(0.95, 0.95).rotateX(-Math.PI / 2),
@@ -215,8 +234,8 @@ export function gather(count: number, eye?: Vector3): Gathered {
   feet.renderOrder = 1;
   group.add(feet);
   return {
-    add(who, x, y, z, facing, tip, tall, top, doing) {
-      if (stood >= count) return;
+    add(who, x, y, z, facing, tall, top, doing, tilt) {
+      if (stood >= count) return false;
       const kind = kindOfWho(who);
       const id = folk[kind] ?? "ama";
       const [wide, high] = isPerson(id) ? [1, 1] : creatures[id].size;
@@ -227,20 +246,26 @@ export function gather(count: number, eye?: Vector3): Gathered {
         Math.hypot(x - eye.x, z - eye.z) < fineWithin;
       const slots = close ? near : far;
       const slot = slots[kind] ?? 0;
-      if (!close && slot >= company.room(kind)) return;
+      if (!close && slot >= company.room(kind)) return false;
       turn.setFromAxisAngle(up, facing);
-      if (tip !== null) turn.premultiply(tip);
+      if (tilt !== undefined) turn.premultiply(tilt);
       matrix.compose(
         at.set(x, y, z),
         turn,
         size.set(tall * wide, tall * high, tall * wide),
       );
       (close ? fine : company)?.put(kind, slot, matrix, 1, doing, top);
+      last = { doing, kind };
       slots[kind] = slot + 1;
       feet.setMatrixAt(stood, foot.makeTranslation(x, y + 0.015, z));
       stood += 1;
+      return true;
     },
     company: { group, light: company.light },
+    hand: (side, out) =>
+      last === null
+        ? out.copy(at)
+        : company.hand(last.kind, last.doing, side, out).applyMatrix4(matrix),
     settle() {
       bring();
       for (const [some, slots] of [

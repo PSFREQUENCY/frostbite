@@ -87,11 +87,16 @@ export function hotFor(
   return hot;
 }
 
+// What the jump does on a board: a pop, turned under the feet by asking again; or, off a lip, a grab, and round again.
+const skateJump = (day: DayState): string =>
+  day.air === null ? "Ollie (twice: flip)" : "Grab, then spin";
+
 export function alwaysFor(day: DayState): readonly Prompt[] {
   const walking = day.ride === "foot";
   const left = Math.ceil(day.vision / ticksPerSecond);
+  const skating = day.ride === "board";
   return [
-    { doing: "move", words: walking ? "Move" : "Drive" },
+    { doing: "move", words: walking ? "Move" : skating ? "Skate" : "Drive" },
     ...(walking
       ? ([
           { doing: "run", on: day.gait === 1, words: "Run" },
@@ -99,7 +104,13 @@ export function alwaysFor(day: DayState): readonly Prompt[] {
           { doing: "duck", on: day.gait === 2, words: "Duck" },
           { doing: "crawl", on: day.gait === 3, words: "Crawl" },
         ] as const)
-      : []),
+      : skating
+        ? ([
+            { doing: "run", on: day.gait === 1, words: "Push hard" },
+            { doing: "jump", words: skateJump(day) },
+            { doing: "duck", on: day.gait === 2, words: "Tuck" },
+          ] as const)
+        : []),
     {
       doing: "power",
       on: powerReady(day),

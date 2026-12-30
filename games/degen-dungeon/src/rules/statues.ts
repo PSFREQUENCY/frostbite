@@ -1,18 +1,18 @@
 import type { DayState, Draft, Point } from "./types.ts";
 
-// The nine statues, one on the middle street of each borough: masked runners caught mid-stride, each in a mask of its own. Acting at one
+// The nine statues, one on a pavement of each borough's middle street: masked runners caught mid-stride, each in a mask of its own. Acting at one
 // puts its mask on: the hero plays the day on as that statue, a stride quicker on foot, until another mask goes on or the same statue
 // takes its own back. The Old Floe's is the Ice Runner, which wakes as the Time Machine when the hero reaches the top.
 export const statues: readonly (Point & { readonly label: string })[] = [
-  { label: "The Harbor Sprinter", x: 2_800, z: 6_000 },
-  { label: "The Tide Leaper", x: 14_800, z: 6_000 },
-  { label: "The Ice Runner", x: 32_500, z: 6_000 },
-  { label: "The Neon Ghost", x: 2_800, z: 18_000 },
-  { label: "The Golden Bull", x: 20_300, z: 18_000 },
-  { label: "The Grinner", x: 27_500, z: 18_700 },
-  { label: "The Weaver", x: 2_800, z: 30_000 },
-  { label: "The Digger", x: 14_800, z: 30_000 },
-  { label: "The Sunburst", x: 26_800, z: 30_000 },
+  { label: "The Harbor Sprinter", x: 1_450, z: 5_220 },
+  { label: "The Tide Leaper", x: 13_450, z: 5_220 },
+  { label: "The Ice Runner", x: 32_500, z: 5_200 },
+  { label: "The Neon Ghost", x: 1_450, z: 17_220 },
+  { label: "The Golden Bull", x: 20_300, z: 18_780 },
+  { label: "The Grinner", x: 25_450, z: 17_220 },
+  { label: "The Weaver", x: 1_450, z: 29_220 },
+  { label: "The Digger", x: 13_450, z: 29_220 },
+  { label: "The Sunburst", x: 25_450, z: 29_220 },
 ];
 // How much quicker a masked hero is on foot, in tenths of their pace.
 export const strideTenths = 3;

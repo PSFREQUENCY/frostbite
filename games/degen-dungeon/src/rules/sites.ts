@@ -49,54 +49,54 @@ export const sites: readonly Spot[] = [
   drop(side(1, 0, 4_000), "marina", "Yacht club door"),
   drop(side(4, 0, -2_500), "exchange", "Trading floor"),
   drop(side(7, 2_500, 0), "shaft", "Mine office"),
-  offer(at(5, -4_500, 0), "kiki", "Kiki", {
+  offer(side(5, -4_500, 0), "kiki", "Kiki", {
     cost: 400,
     crooked: true,
     effect: "drain",
   }),
-  offer(at(6, 2_500, 0), "scruff", "Scruff", {
+  offer(side(6, 2_500, 0), "scruff", "Scruff", {
     cost: 0,
     crooked: false,
     pay: 400,
   }),
-  offer(at(4, -4_000, 0), "yield", "Yield stall", {
+  offer(side(4, -4_500, -100), "yield", "Yield stall", {
     cost: 300,
     crooked: null,
     pay: 300,
   }),
-  offer(at(4, -5_500, 0), "double", "A famous face on a screen", {
+  offer(side(4, -5_500, 0), "double", "A famous face on a screen", {
     cost: 500,
     crooked: true,
     on: eras(2, 5),
   }),
-  offer(at(7, 4_500, 0), "recovery", "Recovery expert", {
+  offer(side(7, 4_500, 0), "recovery", "Recovery expert", {
     cost: 400,
     crooked: true,
     on: eras(3, 4),
   }),
-  offer(at(8, 4_500, 0), "job", "Recruiter", {
+  offer(side(8, 4_500, 0), "job", "Recruiter", {
     cost: 0,
     crooked: true,
     effect: "drain",
     on: eras(4),
   }),
-  offer(at(0, 0, 4_500), "fed", "Agent at a booth", {
+  offer(side(0, 0, 4_500), "fed", "Agent at a booth", {
     cost: 1_000_000,
     crooked: true,
     on: eras(3),
   }),
-  offer(at(5, 0, 4_500), "slip", "Permission slip", {
+  offer(side(5, 0, 4_500), "slip", "Permission slip", {
     cost: 0,
     crooked: true,
     effect: "leak",
     on: eras(2),
   }),
-  offer(at(1, -4_500, 0), "meter", "Parking meter", {
+  offer(side(1, -4_500, 0), "meter", "Parking meter", {
     cost: 200,
     crooked: true,
     on: eras(4),
   }),
-  offer(at(6, 0, 4_500), "honeypot", "A coin everyone is buying", {
+  offer(side(6, 0, 4_500), "honeypot", "A coin everyone is buying", {
     cost: 600,
     crooked: true,
     on: eras(5),
@@ -124,9 +124,9 @@ export const sites: readonly Spot[] = [
     label: "MAXX side door",
     value: 600,
   },
-  { ...at(6, 0, -4_500), id: "fence", kind: "fence", label: "The fence" },
+  { ...side(6, 0, -4_500), id: "fence", kind: "fence", label: "The fence" },
   {
-    ...at(7, -4_500, 0),
+    ...side(7, -4_500, 0),
     id: "freezer",
     kind: "freezer",
     label: "Hideout freezer",
@@ -170,7 +170,7 @@ export const sites: readonly Spot[] = [
     on: eras(2, 3, 4, 5),
   },
   {
-    ...at(4, 4_500, 0),
+    ...side(4, 4_500, 0),
     cost: 150,
     id: "rebrand",
     kind: "rebrand",
@@ -178,13 +178,13 @@ export const sites: readonly Spot[] = [
   },
   // Frost speaks from the Global DEX's steps, beside its vault door.
   talk(at(4, -3_800, 850), "frost", "Frost", eras(1, 2, 3, 4)),
-  talk(at(4, 0, -3_500), "chart", "The Exchange floor"),
-  talk(at(4, 0, 4_000), "maxx", "MAXX window", eras(2, 3, 4, 5)),
-  talk(at(3, 4_500, 0), "fits", "Fit shop"),
-  talk(at(8, 0, 4_500), "realtor", "Realtor", eras(2, 3, 4, 5)),
-  talk(at(3, 0, 4_500), "garage", "Garage", eras(2, 3, 4, 5)),
+  talk(side(4, 0, -3_500), "chart", "The Exchange floor"),
+  talk(side(4, 0, 4_000), "maxx", "MAXX window", eras(2, 3, 4, 5)),
+  talk(side(3, 4_500, 0), "fits", "Fit shop"),
+  talk(side(8, 0, 4_500), "realtor", "Realtor", eras(2, 3, 4, 5)),
+  talk(side(3, 0, 4_500), "garage", "Garage", eras(2, 3, 4, 5)),
   {
-    ...at(8, 0, -4_500),
+    ...side(8, 0, -4_500),
     id: "ride-scooter",
     kind: "ride",
     label: "Scooter stand",
@@ -192,7 +192,7 @@ export const sites: readonly Spot[] = [
     ride: "scooter",
   },
   {
-    ...at(3, 0, -4_500),
+    ...side(3, 0, -4_500),
     id: "ride-car",
     kind: "ride",
     label: "Car lot",

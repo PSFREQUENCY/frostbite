@@ -1,3 +1,4 @@
+import { steeps } from "./skate-park.ts";
 import { roomAt } from "./rooms.ts";
 import { venueAt } from "./venues.ts";
 
@@ -235,12 +236,8 @@ export const inHalls: Readonly<Record<string, readonly Turned[]>> = {
     [-802, -200, 127, 53, 0, 1_024],
     [802, -200, 127, 53, 0, -1_024],
   ],
-  skate: [
-    [0, -1_440, 1_300, 125, 1_024, 0],
-    [0, 1_440, 1_300, 125, 1_024, 0],
-    [-1_200, 0, 10, 500, 1_024, 0],
-    [1_200, 0, 10, 500, 1_024, 0],
-  ],
+  // The half pipes' walls (`skate-park.ts`).
+  skate: steeps,
   studio: [
     [-500, -612, 21, 16, -1_024, 0],
     [500, -612, 21, 16, -1_024, 0],

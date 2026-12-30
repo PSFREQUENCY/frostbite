@@ -24,7 +24,7 @@ import type { DayState, Draft } from "./types.ts";
 // The rules, as a pure state machine: the same seed, settings and inputs always play a day out the same way, which is what lets the
 // platform replay a run it issued a seed for. A run is one day of one hero.
 //
-// Settings: `hero` (0 to 9, see `heroes.ts`) and `day` (1 to 5, the story day, which fixes what the hero starts with). A trip back through
+// Settings: `hero` (0 to 10, see `heroes.ts`) and `day` (1 to 5, the story day, which fixes what the hero starts with). A trip back through
 // the Time Machine adds `loop` (1 to 9) and is always to day 1 (see `machine.ts`). A story day may carry the timeline those trips left,
 // `fate` (-9 to 9), which moves the starting pocket a hundred DUN a step, and last night's lantern wish, `boon` (1 to 4), which the seed
 // may answer (see `day.ts`). Once the story has been won (a last day ended on SHA Beach) every day adds `won` (1), which wakes the

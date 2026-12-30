@@ -1,4 +1,6 @@
 import { venues, type Venue } from "../rules/venues.ts";
+import { coats, skins } from "./insider-looks.ts";
+import { skaters } from "./skaters.ts";
 import { podium } from "./podium.ts";
 import { hash } from "./hash.ts";
 import { adorStores } from "../rules/ador-stores.ts";
@@ -29,29 +31,13 @@ export interface Plan {
   readonly bag: boolean;
   // Which place they are in: a landmark's index in `venues`, -1 for the bazaar, or a shop's or a borough's streets' (`shop-plans.ts`).
   readonly place: number;
+  // Rolling from side to side without a foot down: in the bowl, or a half pipe.
+  readonly rolls?: boolean;
   // Only between these seconds of every pump's turn (`shop-plans.ts`): a driver while their car fills up.
   readonly when?: readonly [number, number];
 }
 
-export const coats = [
-  "#ff5d5d",
-  "#5beac6",
-  "#ffd166",
-  "#6aa8ff",
-  "#ff9ecf",
-  "#c9c2ff",
-  "#ff8a3c",
-  "#3fae6b",
-  "#f4f1ea",
-  "#2a2f45",
-] as const;
-export const skins = [
-  "#8d5524",
-  "#c68642",
-  "#f1c27d",
-  "#e0ac69",
-  "#5c3a21",
-] as const;
+export { coats, skins } from "./insider-looks.ts";
 // The DEX's floor jackets, and its guards' black.
 const jackets = ["#2f6fb5", "#3fae6b", "#ffd166", "#2f6fb5", "#d64545"];
 
@@ -252,8 +238,7 @@ function inHall(venue: Venue, place: number): Plan[] {
       }
       break;
     case "skate":
-      ring(6, 8.4, 4.2, {}, "skate");
-      round(6, 0, 0, 15.2, "stand", false, {}, 0.5, Math.PI * 2 - 0.5);
+      plans.push(...skaters(place));
       break;
     case "park":
       for (const [a, b] of [

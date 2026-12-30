@@ -288,6 +288,58 @@ def neckpiece(sewing, tree, faces, weights, body, H, accents):
         sewing.put("metal" if colour == GOLD else "shine", sweep(points, out, up, shape, own, True), colour)
 
 
+def broad_collar(sewing, tree, faces, weights, body, H, accents):
+    """A royal collar, row on row of tall beads fanning out over the collarbones and shoulders, a gold cord between each row and the next,
+    and a fringe of gold drops round its edge."""
+    neck = body.j("neck")
+    centre = np.array([0, neck[1] - 0.045 * H, neck[2] + 0.004 * H])
+    count = 132
+    turn = np.linspace(0, 2 * np.pi, count, endpoint=False)
+    lines, owns = [], []
+    for a in turn:
+        way = np.array([np.sin(a), 0, np.cos(a)])
+        tape = []
+        for high in np.linspace(1.25, -0.5, 70):
+            to = way * np.cos(high) + np.array([0, np.sin(high), 0])
+            found = laid_on(tree, centre + to * 0.7, -to, 0.0)
+            if found and found[0][1] < neck[1] + 0.026 * H:
+                tape.append((found[0], weights[faces[found[1]]].mean(0)))
+        line = np.array([t[0] for t in tape])
+        gone = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))])
+        fall = 1 + 0.32 * max(0, np.cos(a)) ** 2
+        want = np.linspace(0.004, 0.05, 25) * H * fall
+        lines.append(np.stack([np.interp(want, gone, line[:, q]) for q in range(3)], -1))
+        owns.append(np.array([tape[int(np.argmin(np.abs(gone - w)))][1] for w in want]))
+    # [round, down]: smoothed both ways, so it lies as one stiff thing over the hollows under it.
+    lines = rolled(np.array(lines), 40, True)
+    owns = rolled(np.array(owns), 12, True)
+    for _ in range(3):
+        lines[:, 1:-1] = (lines[:, :-2] + lines[:, 1:-1] * 2 + lines[:, 2:]) / 4
+    down = np.gradient(lines, axis=1)
+    down /= np.linalg.norm(down, axis=2)[..., None]
+    along = np.roll(lines, -1, 0) - np.roll(lines, 1, 0)
+    out = np.cross(along, down)
+    out /= np.linalg.norm(out, axis=2)[..., None]
+    out *= np.sign((out * (lines - centre)).sum(2))[..., None]
+    k = H / 1.74
+    lines = lines + out * 0.0055 * k
+    one, two = accents
+    rows = ((0, 4, one), (4, 8, two), (8, 13, one), (13, 17, GOLD), (17, 23, one))
+    c = np.linspace(0, 2 * np.pi, 5, endpoint=False)
+    for a, b, colour in rows:
+        mid = (a + b) // 2
+        half_ = np.linalg.norm(lines[:, b] - lines[:, a], axis=1) / 2
+        middle = (lines[:, a] + lines[:, b]) / 2
+        # Every bead stands up from the thread at either side of it.
+        shape = np.stack([np.array([[-h, -0.002], [-h * 0.9, t], [h * 0.9, t], [h, -0.002]]) * [1, k] for h, t in zip(half_, np.where(np.arange(count) % 2, 0.0024, 0.0005))])
+        sewing.put("metal" if colour == GOLD else "shine", sweep(middle, down[:, mid], out[:, mid], shape, owns[:, mid], True), colour)
+    for at, thick in ((0, 0.0026), (4, 0.0017), (8, 0.0017), (13, 0.0017), (17, 0.0017), (23, 0.0026)):
+        cord = np.stack([np.cos(c), np.sin(c)], -1) * thick * k
+        sewing.put("metal", sweep(lines[:, at] + out[:, at] * 0.0012, down[:, at], out[:, at], cord, owns[:, at], True), GOLD)
+    for n in range(0, count, 4):
+        sewing.put("metal", ball(lines[n, 24] + out[n, 24] * 0.0004, 0.0034 * k, owns[n, 24], 0.7, out[n, 24]), GOLD)
+
+
 def girdle(sewing, gown, H, tree):
     """The gold band her skirt hangs from, leaning in with her hips as they narrow above it."""
     top = gown.sewn[:, 1].max()
@@ -316,7 +368,7 @@ def waistbeads(sewing, tree, faces, weights, body, H, low, accents):
         for a in turn:
             way = np.array([np.sin(a), 0, np.cos(a)])
             at = middle + np.array([0, low + H * (high - dip * np.cos(a)), 0])
-            found = laid_on(tree, at + way * 0.17, -way, thick * 0.7)
+            found = laid_on(tree, at + way * 0.23, -way, thick * 0.7 + 0.0016)
             points.append(found[0])
             own.append(weights[faces[found[1]]].mean(0))
         points = rolled(np.array(points), 5, True)
@@ -354,8 +406,8 @@ def bangles(sewing, body, H, weights):
             sewing.put("metal", sweep(b - d * back * H + out * (r + 0.004 * back / 0.013 * 0.4), out, np.tile(-d, (36, 1)), shape, np.tile(w, (36, 1)), True), GOLD)
 
 
-def headband(sewing, tree, eyes, centre, weight, H, growth, accents):
-    """A headband, just inside the hairline, gold at both edges."""
+def hairline_ring(tree, centre, growth):
+    """The way a band goes round a head, just inside the hairline: where it lies, which way is out, along and up at each place."""
     points = []
     for a in np.linspace(0, 2 * np.pi, 64, endpoint=False):
         low, high = -1.1, 1.5
@@ -377,6 +429,12 @@ def headband(sewing, tree, eyes, centre, weight, H, growth, accents):
     along /= np.linalg.norm(along, axis=1)[:, None]
     up = np.cross(along, out)
     up *= np.sign(up[:, 1] + 1e-9)[:, None]
+    return points, out, along, up
+
+
+def headband(sewing, tree, eyes, centre, weight, H, growth, accents):
+    """A headband, just inside the hairline, gold at both edges."""
+    points, out, along, up = hairline_ring(tree, centre, growth)
     w = np.tile(weight, (64, 1))
     wide = 0.0115
     sewing.put("cloth", sweep(points + out * 0.004, out, up, np.array([[-0.004, -wide], [0.004, -wide], [0.006, 0], [0.004, wide], [-0.004, wide]]), w, True), accents[0])
@@ -388,3 +446,160 @@ def headband(sewing, tree, eyes, centre, weight, H, growth, accents):
     sewing.put("metal", ball(gem, 0.0105, weight, 0.45, out[0]), GOLD)
     sewing.put("shine", ball(gem + out[0] * 0.003, 0.0072, weight, 0.6, out[0]), accents[1])
     return points[0]
+
+
+def diadem(sewing, tree, eyes, centre, weight, H, growth, accents):
+    """A queen's circlet: a gold band inlaid with stone at the hairline, a crest of gold leaves standing up from it over the brow, tallest in
+    the middle, a stone set in each, and one drop hanging on her forehead."""
+    points, out, along, up = hairline_ring(tree, centre, growth)
+    w = np.tile(weight, (64, 1))
+    wide = 0.0088
+    sewing.put("metal", sweep(points + out * 0.004, out, up, np.array([[-0.004, -wide], [0.003, -wide], [0.0042, -wide * 0.6], [0.0042, wide * 0.6], [0.003, wide], [-0.004, wide]]), w, True), GOLD)
+    sewing.put("shine", sweep(points + out * 0.0078, out, up, np.array([[-0.001, -0.0034], [0.0011, -0.0022], [0.0016, 0], [0.0011, 0.0022], [-0.001, 0.0034]]), w, True), accents[0])
+    c = np.linspace(0, 2 * np.pi, 7, endpoint=False)
+    beads = np.stack([np.stack([np.cos(c), np.sin(c)], -1) * 0.0021 * (1.0 if k % 2 else 0.6) for k in range(64)])
+    for s in (1, -1):
+        sewing.put("metal", sweep(points + out * 0.0072 + up * wide * s, out, up, beads, w, True), GOLD)
+    # The leaves, each a thin blade with a rib, leaning out a little less than the head does under it.
+    for k in range(-5, 6):
+        n = k % 64
+        tall = 0.062 * (1 - (abs(k) / 7.5) ** 1.5)
+        t = np.linspace(0, 1, 9)[:, None]
+        rise = up[n] * 0.8 + out[n] * 0.34 + np.array([0, 0.25, 0])
+        rise /= np.linalg.norm(rise)
+        side = np.cross(rise, out[n])
+        side /= np.linalg.norm(side)
+        face = np.cross(side, rise)
+        face *= np.sign(face @ out[n])
+        line = points[n] + out[n] * 0.0055 + up[n] * wide * 0.7 + rise * tall * t - face * 0.004 * t**2
+        blade = 0.0082 * np.sin(np.pi * np.clip(t[:, 0] * 0.86 + 0.12, 0, 1)) ** 0.8 * (1 - abs(k) * 0.045) + 0.0002
+        shape = np.stack([np.array([[-b, 0], [-b * 0.5, 0.0007], [0, 0.0018], [b * 0.5, 0.0007], [b, 0], [0, -0.0008]]) for b in blade])
+        sewing.put("metal", sweep(line, np.tile(side, (9, 1)), np.tile(face, (9, 1)), shape, np.tile(weight, (9, 1)), False), GOLD)
+        sewing.put("shine", ball(line[3] + face * 0.0022, 0.0038 - 0.00016 * abs(k), weight, 0.6, face), accents[abs(k) % 2])
+    # The drop: a few links down the middle of the brow, and a stone in gold.
+    low = points[0] - up[0] * wide
+    for k in range(5):
+        at = low - np.array([0, 0.0052 * (k + 0.6), 0])
+        found = laid_on(tree, at + np.array([0, 0, 0.1]), np.array([0, 0, -1.0]), 0.0022)[0]
+        if k < 4:
+            sewing.put("metal", ball(found, 0.0019, weight), GOLD)
+        else:
+            front = np.array([0, 0.12, 1.0]) / np.linalg.norm([0, 0.12, 1.0])
+            sewing.put("metal", ball(found - [0, 0.0055, 0], 0.0082, weight, 0.4, front), GOLD)
+            sewing.put("shine", ball(found - [0, 0.0055, 0] + front * 0.002, 0.006, weight, 0.6, front), accents[0])
+    return points[0]
+
+
+def armlets(sewing, tree, faces, weights, body, H, accents):
+    """A broad gold cuff on each upper arm, a stone at its front."""
+    for side in ("l", "r"):
+        a, b = body.j(f"{side}-shoulder"), body.j(f"{side}-elbow")
+        d = (b - a) / np.linalg.norm(b - a)
+        middle = a + (b - a) * 0.5
+        front = np.array([0, 0, 1.0]) - d * d[2]
+        front /= np.linalg.norm(front)
+        across = np.cross(d, front)
+        points, own = [], []
+        for t in np.linspace(0, 2 * np.pi, 40, endpoint=False):
+            way = front * np.cos(t) + across * np.sin(t)
+            hit = tree.ray_cast(tuple(middle), tuple(way))
+            points.append(np.array(hit[0]))
+            own.append(weights[faces[hit[2]]].mean(0))
+        points, own = rolled(np.array(points), 3, True), rolled(np.array(own), 9, True)
+        out = points - middle
+        out /= np.linalg.norm(out, axis=1)[:, None]
+        up = np.tile(-d, (40, 1))
+        # Deeper before than behind.
+        tall = [(0.011 + 0.006 * max(0, np.cos(t)) ** 2) * H / 1.7 for t in np.linspace(0, 2 * np.pi, 40, endpoint=False)]
+        cuff = np.stack([np.array([[-0.001, -q], [0.0026, -q], [0.0034, 0], [0.0026, q], [-0.001, q]]) for q in tall])
+        sewing.put("metal", sweep(points + out * 0.001, out, up, cuff, own, True), GOLD)
+        c = np.linspace(0, 2 * np.pi, 6, endpoint=False)
+        cord = np.stack([np.cos(c), np.sin(c)], -1) * 0.0019
+        for s in (1, -1):
+            sewing.put("metal", sweep(points + out * 0.003 + up * np.array(tall)[:, None] * s, out, up, cord, own, True), GOLD)
+        sewing.put("shine", ball(points[0] + out[0] * 0.0042, 0.0085, own[0], 0.5, out[0]), accents[1])
+
+
+def choker(sewing, tree, faces, weights, body, H):
+    """A close gold collar half way up her throat, tilted as a neck is, with one drop at the front."""
+    foot, skull = body.j("neck"), body.j("head")
+    along = (skull - foot) / np.linalg.norm(skull - foot)
+    middle = foot + (skull - foot) * 0.36
+    ahead = np.array([0, 0, 1.0]) - along * along[2]
+    ahead /= np.linalg.norm(ahead)
+    side = np.cross(along, ahead)
+    points, own = [], []
+    for a in np.linspace(0, 2 * np.pi, 72, endpoint=False):
+        way = ahead * np.cos(a) + side * np.sin(a)
+        found = laid_on(tree, middle + way * 0.3, -way, 0.0)
+        points.append(found[0])
+        own.append(weights[faces[found[1]]].mean(0))
+    points, own = rolled(np.array(points), 6, True), rolled(np.array(own), 9, True)
+    out = points - middle
+    out -= np.outer(out @ along, along)
+    out /= np.linalg.norm(out, axis=1)[:, None]
+    up = np.tile(along, (72, 1))
+    k = H / 1.7
+    leaf = np.array([[-0.001, -0.006], [0.0022, -0.006], [0.003, -0.003], [0.003, 0.003], [0.0022, 0.006], [-0.001, 0.006]]) * k
+    sewing.put("metal", sweep(points + out * 0.0006, out, up, leaf, own, True), GOLD)
+    drop = points[0] + out[0] * 0.004 * k - along * 0.011 * k
+    sewing.put("metal", ball(drop, 0.0052 * k, own[0], 0.7, out[0]), GOLD)
+
+
+def straps(sewing, top, tree, faces, weights, body, H, colour):
+    """A halter: from each side of the top, up over the collarbone and round behind the neck, lying on the skin all the way."""
+    neck = body.j("neck")
+    ahead = top.at[:, 2] > neck[2]
+    half = []
+    for s in (1, -1):
+        x = s * 0.06 * H
+        foot = top.at[ahead & (np.abs(top.at[:, 0] - x) < 0.012 * H), 1].max() - 0.008 * H
+        collarbone = neck[1] - 0.012 * H
+        front = lambda x, y: laid_on(tree, np.array([x, y, neck[2] + 0.4]), np.array([0, 0, -1.0]), 0.0)[0]
+        round_ = lambda a, up: laid_on(tree, neck + np.array([np.sin(a) * s, up, np.cos(a)]) * 0.4, -np.array([np.sin(a) * s, up, np.cos(a)]), 0.0)[0]
+        half.append([front(x, foot), front(x * 0.92, foot * 0.5 + collarbone * 0.5), front(x * 0.76, collarbone), round_(1.5, 0.45), round_(2.3, 0.35)])
+    knots = np.array(half[0] + [laid_on(tree, neck + np.array([0, 0.3, -1.0]) * 0.4, np.array([0, -0.3, 1.0]), 0.0)[0]] + half[1][::-1])
+    count = 120
+    points, _, _ = evened(knots, np.zeros((len(knots), 1)), count, False)
+    # Drawn tight between where it is sewn on and the back of her neck, and brought back onto the skin as it is.
+    lie = lambda: [tree.find_nearest(tuple(p)) for p in points]
+    for _ in range(60):
+        points[1:-1] = (points[:-2] + points[1:-1] * 2 + points[2:]) / 4
+        points[1:-1] = np.array([np.array(n[0]) for n in lie()])[1:-1]
+    found = lie()
+    out = rolled(np.array([np.array(n[1]) for n in found]), 9, False)
+    out *= np.sign((out * (points - neck * [0, 1, 1])).sum(1))[:, None]
+    own = rolled(np.array([weights[faces[n[2]]].mean(0) for n in found]), 30, False)
+    along = np.gradient(points, axis=0)
+    along /= np.linalg.norm(along, axis=1)[:, None]
+    out -= along * (out * along).sum(1)[:, None]
+    out /= np.linalg.norm(out, axis=1)[:, None]
+    across = np.cross(along, out)
+    # Broad where it leaves the top, narrow behind her neck.
+    t = np.abs(np.linspace(-1, 1, count))
+    wide = (0.0055 + 0.0105 * np.clip((t - 0.35) / 0.65, 0, 1) ** 1.3) * H / 1.7
+    # Each side of it lies on the skin under it.
+    lift = [np.array([max(0.0, (np.array(tree.find_nearest(tuple(p))[0]) - p) @ o) for p, o in zip(points + across * (wide * s)[:, None], out)]) for s in (-1, 1)]
+    lift = np.maximum(rolled(np.maximum(*lift)[:, None], 7, False)[:, 0], 0) + 0.0012
+    points = points + out * lift[:, None]
+    leaf = np.stack([np.stack([[-0.0015, 0.0014, 0.0026, 0.0026, 0.0014, -0.0015], np.array([-1, -1, -0.6, 0.6, 1, 1]) * q], -1) for q in wide])
+    sewing.put("cloth", sweep(points, out, across, leaf, own, False), colour)
+    c = np.linspace(0, 2 * np.pi, 6, endpoint=False)
+    cord = np.stack([np.cos(c), np.sin(c)], -1) * 0.0014
+    for s in (1, -1):
+        sewing.put("metal", sweep(points + out * 0.0016 + across * (wide * s)[:, None], out, across, cord, own, False), GOLD)
+
+
+def hoops(sewing, lobes, weight, H):
+    """A large thin gold hoop hanging from each ear."""
+    big, thick = 0.031 * H / 1.7, 0.0021 * H / 1.7
+    for s, lobe in zip((1, -1), lobes):
+        turn = np.linspace(0, 2 * np.pi, 40, endpoint=False)
+        way = np.array([0.18 * s, 0, 1.0])
+        way /= np.linalg.norm(way)
+        out = np.outer(np.cos(turn), [0, 1.0, 0]) + np.outer(np.sin(turn), way)
+        centre = lobe + [0.0035 * s, -big + 0.004, 0]
+        across = np.tile(np.cross([0, 1.0, 0], way), (40, 1))
+        c = np.linspace(0, 2 * np.pi, 7, endpoint=False)
+        ring = np.stack([np.cos(c), np.sin(c)], -1) * thick
+        sewing.put("metal", sweep(centre + out * big, out, across, ring, np.tile(weight, (40, 1)), True), GOLD)

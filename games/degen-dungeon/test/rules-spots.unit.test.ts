@@ -6,6 +6,10 @@ import { talkOf } from "../src/page/words.ts";
 import { createBot } from "./support/bot.ts";
 import { refusal } from "./support/replay.ts";
 
+const at = (id: string): readonly [number, number] => {
+  const spot = spotNamed(id);
+  return [spot?.x ?? 0, spot?.z ?? 0];
+};
 const now = (bot: ReturnType<typeof createBot>) => ({ tick: bot.here().tick });
 
 describe("spots", () => {
@@ -59,9 +63,9 @@ describe("spots", () => {
 
   it("sell loot for half, stash the pocket in the freezer, and refuse when there is nothing to sell or stash", () => {
     const bot = createBot(1, 4, 4);
-    bot.go(6_000, 25_500);
+    bot.go(...at("fence"));
     expect(refusal(bot.here(), "act", now(bot))).toBe("nothing to sell");
-    bot.go(13_500, 30_000);
+    bot.go(...at("freezer"));
     expect(refusal(bot.here(), "act", now(bot))).toBe("nothing to stash");
     bot.use("loot-vault");
     expect([bot.state().hot, bot.state().heat, bot.state().rep]).toEqual([
@@ -73,7 +77,7 @@ describe("spots", () => {
     expect([bot.state().hot, bot.state().pocket, bot.state().fenced]).toEqual([
       0, 300, 300,
     ]);
-    bot.go(13_500, 30_000);
+    bot.go(...at("freezer"));
     const carried = bot.here().pocket;
     bot.act();
     expect([bot.state().pocket, bot.state().freezer]).toEqual([
@@ -85,7 +89,7 @@ describe("spots", () => {
 
   it("hold a tool, a word, and a booth that sells a new look to those with heat and DUN", () => {
     const bot = createBot(1, 7, 5);
-    bot.go(22_500, 18_000);
+    bot.go(...at("rebrand"));
     expect(refusal(bot.here(), "act", now(bot))).toBe("no heat to lose");
     bot.use("word-b");
     bot.use("loot-vault");
@@ -97,7 +101,7 @@ describe("spots", () => {
     ]);
     const broke = createBot(1, 7, 1);
     broke.use("loot-stall");
-    broke.go(22_500, 18_000);
+    broke.go(...at("rebrand"));
     expect(refusal(broke.here(), "act", now(broke))).toBe("not enough DUN");
     const tooled = createBot(1, 8, 1);
     tooled.use("tool-magnet");
@@ -152,7 +156,7 @@ describe("offers", () => {
 
   it("recruits a crew of three at most, never the lead; a no can be asked again, and a full crew sends its first mate home", () => {
     const bot = createBot(1, 0, 1);
-    bot.go(3_500, 18_000);
+    bot.go(...at("recruit-0"));
     expect(refusal(bot.here(), "act", now(bot))).toBe("that is you");
     bot.use("recruit-7");
     bot.pick(false);

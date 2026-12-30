@@ -5,6 +5,8 @@ import {
   MeshStandardMaterial,
 } from "three";
 
+import { storming } from "../rules/day.ts";
+import type { DayState } from "../rules/types.ts";
 import { box, hash } from "./hash.ts";
 
 // The Great Airdrop on screen: DUN tumbling out of the sky all round the hero. With the magnet or the vacuum the nearest coins bend
@@ -15,6 +17,12 @@ const sky = 45;
 
 export interface Airdrop {
   fall(on: boolean, seconds: number, x: number, z: number, pull: number): void;
+  // Falling or not as a day has it, round a hero at a place, bent as far as what they carry pulls.
+  over(
+    state: DayState,
+    at: { readonly x: number; readonly z: number },
+    seconds: number,
+  ): void;
   readonly root: Group;
 }
 
@@ -35,7 +43,7 @@ export function buildAirdrop(): Airdrop {
   mesh.name = "coins";
   root.add(mesh);
   root.visible = false;
-  return {
+  const airdrop: Airdrop = {
     fall(on, seconds, x, z, pull) {
       root.visible = on;
       if (!on) return;
@@ -56,6 +64,11 @@ export function buildAirdrop(): Airdrop {
       mesh.rotation.y = 0;
       mesh.instanceMatrix.needsUpdate = true;
     },
+    over(state, { x, z }, seconds) {
+      const pull = [0, 0.4, 0.6, 0.9][state.tools] ?? 0;
+      airdrop.fall(storming(state), seconds, x, z, pull);
+    },
     root,
   };
+  return airdrop;
 }

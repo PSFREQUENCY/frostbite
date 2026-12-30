@@ -9,7 +9,7 @@ import { heroes } from "./rules/heroes.ts";
 // the Time Machine is open, the day it begins is the trip back.
 // The first screen: the title, and one tap or Enter to play (which starts the run; the cinematic and the hero ring come next).
 export const titleGuide: Guide = {
-  lines: ["A FROSTBITE ARCADE GAME", "TEN HEROES - SEVEN DAYS - ONE ISLAND"],
+  lines: ["A FROSTBITE ARCADE GAME", "TWELVE HEROES - SEVEN DAYS - ONE ISLAND"],
   start: "ENTER TO PLAY",
   title: "DEGEN DUNGEON 1",
   touchStart: "TAP TO PLAY",

@@ -119,6 +119,35 @@ describe("Nakasato's townspeople", () => {
     expect(later.size).toBeGreaterThanOrEqual(first.size);
     expect(new Set([...later].map(personAt)).size).toBe(later.size);
   });
+
+  it("never let go of whoever is nearest while their picture is on its way, however many are about", async () => {
+    const folk = createTownsfolk(new Scene(), { detail: 0, hair: 0.1 });
+    // One place for each of the townspeople, the first beside the hero.
+    const places = new Map<string, string>();
+    for (let k = 0; places.size < personIds.length && k < 4_000; k += 1) {
+      const id = `place-${String(k)}`;
+      if (!places.has(personAt(id))) places.set(personAt(id), id);
+    }
+    const all = [...places.values()].map((id, k) => ({
+      id,
+      talking: k === 0,
+      x: 1 + k,
+      y: 0,
+      z: 0,
+    }));
+    expect(all.length).toBeGreaterThan(6);
+    const hero = { x: 0, y: 0, z: 0 };
+    // Many frames before any picture is read, as on a slow phone.
+    for (let k = 0; k < 30; k += 1) folk.show(all, hero, k / 30, 1 / 30);
+    await settle();
+    const claimed = folk.show(all, hero, 1, 1 / 30);
+    expect([...claimed].sort()).toEqual(
+      all
+        .slice(0, 6)
+        .map(({ id }) => id)
+        .sort(),
+    );
+  });
 });
 
 describe("the townspeople's materials", () => {

@@ -1,8 +1,9 @@
-import { Group } from "three";
+import { Group, type Quaternion, type Vector3 } from "three";
 
 import type { Ride } from "../rules/types.ts";
 import { kitMaterial } from "./kit/material.ts";
 import { single, type KitName } from "./kit/kit.ts";
+import { hingeOf, swings } from "./holds.ts";
 import { modelFor } from "./kits.ts";
 import { addNeon, type Neon } from "./neon.ts";
 import { buildSaucer } from "./saucers.ts";
@@ -12,7 +13,11 @@ import { buildSaucer } from "./saucers.ts";
 // gone; the helicopter's rotor turns, and the visitors' saucer
 // spins under the hero's feet; the Fancy Lot's hover car glows.
 export interface Rides {
+  // How far the ride under the hero has gone (metres), which its wheels and pedals turn by.
+  gone(): number;
   readonly root: Group;
+  // The one shown, put exactly so (a board in the air).
+  tip(at: Vector3, turn: Quaternion): void;
   show(
     ride: Ride,
     x: number,
@@ -38,19 +43,6 @@ const standard: Readonly<Record<string, string>> = {
   semi: "#2f6fb5",
   truck: "#3fae6b",
   van: "#f4f8ff",
-};
-// Where each door has its hinge: the door's front edge, on the left (metres).
-const hinges: Readonly<Partial<Record<KitName, readonly [number, number]>>> = {
-  coupe: [0.98, 0.7],
-  hover: [1.03, 0.7],
-  hatch: [0.87, 0.88],
-  saloon: [0.97, 1],
-  sedan: [0.92, 0.98],
-  semi: [1.27, 0.77],
-  suv: [0.99, 0.95],
-  taxi: [0.92, 0.98],
-  truck: [1.02, 1.3],
-  van: [1, 1.18],
 };
 const rotorAt = -0.25;
 
@@ -92,7 +84,7 @@ export function buildRides(): Rides {
       group.add(on);
       return on;
     };
-    const at = hinges[model];
+    const at = hingeOf(model);
     // The hover car floats (`lift.ts`) over a pool of its own light, lit along its body.
     if (ride === "hover") {
       glow = addNeon(group, {
@@ -107,13 +99,21 @@ export function buildRides(): Rides {
     root.add(group);
     return {
       group,
-      hinge: at === undefined ? null : pivot("door", at[0], at[1]),
+      hinge: at === null ? null : pivot("door", at[0], at[1]),
       rotor: pivot("rotor", 0, rotorAt),
     };
   };
   const last = { x: 0, z: 0 };
   return {
+    gone: () => paint.userData.roll.value,
     root,
+    tip(at, turn) {
+      for (const { group } of built.values()) {
+        if (!group.visible) continue;
+        group.position.copy(at);
+        group.quaternion.copy(turn);
+      }
+    },
     show(ride, x, y, z, turn, seconds, colour, door = 0, id) {
       for (const { group } of built.values()) group.visible = false;
       if (ride === "foot") return;
@@ -126,7 +126,7 @@ export function buildRides(): Rides {
       group.visible = true;
       group.position.set(x, y, z);
       group.rotation.y = turn;
-      if (hinge !== null) hinge.rotation.y = -door * 1.15;
+      if (hinge !== null) hinge.rotation.y = -door * swings;
       // The wheels turn as far as it has gone the way it faces; a jump from one place to another turns nothing.
       const gone =
         (x - last.x) * Math.sin(turn) + (z - last.z) * Math.cos(turn);

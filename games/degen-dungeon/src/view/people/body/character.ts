@@ -6,7 +6,7 @@ import {
   Vector3,
 } from "three";
 
-import type { PersonId } from "../town.ts";
+import type { Somebody } from "../town.ts";
 import { hairOf } from "../hair/hair.ts";
 import type { Tone } from "../palette.ts";
 import { clothsOf, sewn, type Wear } from "./cloths.ts";
@@ -21,7 +21,7 @@ import { skinsOf } from "./skins.ts";
 // One of Nakasato's townspeople, whole (after Peaceful Savage's family): a person modelled and dressed (`art/people`), hung on a skeleton
 // with every joint of their fingers, with a face that feels, eyes that look and hair that moves.
 export interface Character extends Hands {
-  readonly hero: PersonId;
+  readonly hero: Somebody;
   readonly height: number;
   // How high the hips stand over the feet.
   readonly legs: number;
@@ -61,12 +61,12 @@ export interface CharacterOptions {
 }
 
 const jacketParts = new Set(["jacket", "jacketKnit", "jacketMetal"]);
-// What a jacket covers, which could show through it: bare arms, and the cuffs of a shirt.
-const underJacket = new Set(["arms", "cuffs"]);
+// What a jacket covers, which could show through it: the cuffs of a shirt.
+const underJacket = new Set(["cuffs"]);
 const faceParts = new Set(["face", "lash", "mouth"]);
 
 export function buildCharacter(
-  hero: PersonId,
+  hero: Somebody,
   options: CharacterOptions,
 ): Character {
   const { detail, tone } = options;

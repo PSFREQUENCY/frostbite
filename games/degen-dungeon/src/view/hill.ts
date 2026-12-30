@@ -1,5 +1,6 @@
 import { halfLong, halfWide, letters, peak } from "../rules/mountain.ts";
 import { streetLevel } from "./ground/layout.ts";
+import { inSkatePark, parkHeight } from "../rules/skate-park.ts";
 import { podiumAt } from "./podium.ts";
 
 // The lie of Mount WAGMI's land (`rules/mountain.ts` keeps where it can be walked, and has no heights): from the end of The Old Floe's
@@ -60,8 +61,12 @@ export function landAt(x: number, z: number): number {
 // Underground (`rules/caves.ts`), the floor goes down a metre every twenty, east from the caves' mouth, to the bazaar eight metres down.
 export const caveFloor = (x: number): number =>
   -Math.min(8, Math.max(0, (x - 1_200) / 20));
+// The skate park's slab, over the ground round it, with its bowl and its pipes on it.
+export const skateFloor = 0.045;
 export const hillAt = (x: number, z: number): number =>
   x >= 1_200 && x <= 1_420
     ? caveFloor(x)
-    : (podiumAt(x, z) ??
-      (x <= foot || outOf(x, z) >= 1 ? streetLevel(x, z) : landAt(x, z)));
+    : inSkatePark(x * 100, z * 100)
+      ? skateFloor + parkHeight(x * 100, z * 100) / 100
+      : (podiumAt(x, z) ??
+        (x <= foot || outOf(x, z) >= 1 ? streetLevel(x, z) : landAt(x, z)));

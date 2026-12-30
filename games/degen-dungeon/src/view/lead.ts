@@ -1,10 +1,14 @@
+import { Vector3 } from "three";
+
 import { paceOf } from "../rules/move.ts";
 import type { DayState } from "../rules/types.ts";
-import type { Actor } from "./actor.ts";
+import { heightOf, type Actor } from "./actor.ts";
 import type { Seat } from "./seat-pose.ts";
 import type { Subject } from "./camera.ts";
 import type { Way } from "./poses.ts";
-import type { Boarding } from "./riding.ts";
+import { type At, holdsOf } from "./holds.ts";
+import type { Boarding, Handle } from "./riding.ts";
+import type { Skate } from "./skating.ts";
 import { doorstep, fitIn, seatsOn, type Place } from "./seats.ts";
 import { flying } from "../rules/flight.ts";
 
@@ -12,11 +16,18 @@ import { flying } from "../rules/flight.ts";
 // they are (-1 on the ground), and what they are doing on foot (`poses.ts`).
 export interface Motion {
   readonly air: number;
+  // A scene has them cheer.
+  readonly cheer?: boolean;
   // Getting in or out of a ride (`riding.ts`).
   readonly boarding?: Boarding | null;
   readonly dt: number;
+  // How far the ride under them has gone (metres), and the door handle a hand is on, if any (`riding.ts`).
+  readonly gone?: number;
+  readonly handle?: Handle | null;
   readonly hop: number;
   readonly seconds: number;
+  // How they stand on a board (`skating.ts`).
+  readonly skate?: Skate | null;
   readonly way: Way;
 }
 
@@ -37,7 +48,18 @@ export function placeCast(
   cast: readonly Actor[],
   state: DayState,
   at: Subject & { readonly ground?: number },
-  { air, boarding = null, dt, hop, seconds, way: given }: Motion,
+  {
+    air,
+    boarding = null,
+    cheer = false,
+    dt,
+    gone = 0,
+    handle = null,
+    hop,
+    seconds,
+    skate = null,
+    way: given,
+  }: Motion,
 ): Actor | undefined {
   // The dragon in the air flies (`rules/flight.ts`): its model's hover, its wings beating.
   const way = flying(state) ? "fly" : given;
@@ -71,7 +93,7 @@ export function placeCast(
       seconds,
       dt,
       state.talk !== null,
-      state.ended && state.cause === "beach",
+      cheer || (state.ended && state.cause === "beach"),
       (lead || way === "swim") && seat === null ? way : "upright",
       lead && seat === null ? air : -1,
     );
@@ -160,13 +182,44 @@ export function placeCast(
     );
     actor.root.scale.setScalar(size);
   };
+  // Hands on the bars or the wheel and feet on the pegs, in the ride's own frame; whoever rides behind holds the one in front.
+  const world = ([x, y, z]: At): Vector3 =>
+    new Vector3(
+      at.x + Math.sin(heading) * x + Math.cos(heading) * z,
+      at.y + y,
+      at.z - Math.cos(heading) * x + Math.sin(heading) * z,
+    );
+  const holdRide = (actor: Actor, slot: number): void => {
+    if (state.ride === "foot" || seats[slot] === undefined) return;
+    if (slot > 0) {
+      if (state.ride !== "moto") return;
+      const waist = [world([0.17, 1.2, -0.36]), world([-0.17, 1.2, -0.36])];
+      const [left, right] = waist;
+      if (left !== undefined && right !== undefined)
+        actor.hold({ hands: [left, right], palms: 0, part: 1 });
+      return;
+    }
+    const on = holdsOf(state.ride, state.rideId, gone);
+    if (on === null) return;
+    actor.hold({
+      feet: on.feet && [world(on.feet[0]), world(on.feet[1])],
+      hands: [world(on.hands[0]), world(on.hands[1])],
+      palms: on.palms,
+      // Onto the wheel once they are in their seat.
+      part: Math.max(0, Math.min(1, ((boarding?.part ?? 1) - 0.6) * 2.5)),
+    });
+  };
   const lead = cast[state.hero];
   if (lead !== undefined) {
-    if (riding) board(lead, 0, -1);
-    else if (boarding !== null) stepOut(lead, boarding);
+    if (riding) {
+      board(lead, 0, -1);
+      holdRide(lead, 0);
+      if (skate !== null) lead.stand(skate.rider, heightOf(state.hero));
+    } else if (boarding !== null) stepOut(lead, boarding);
     // On a WAGMI letter's top the hero sits on its front edge, legs over the face.
     else if (way === "sit") put(lead, 0, at.y - lead.hip(), 0.16, 0, "ledge");
     else put(lead, 0, at.y, 0, going, null, true);
+    if (handle !== null) lead.touch(handle.at, handle.part);
   }
   // Up a wall the hero has climbed away from the crew, who stay on the ground (at the foot of the wall, a step back from it; under a
   // letter's seat, on the terrace in front of it).
@@ -176,8 +229,10 @@ export function placeCast(
   state.crew.forEach((hero, slot) => {
     const mate = cast[hero];
     if (mate === undefined) return;
-    if (riding) board(mate, slot + 1, slot);
-    else put(mate, slot === 0 ? 1.7 : -1.7, ground, back, going, null);
+    if (riding) {
+      board(mate, slot + 1, slot);
+      holdRide(mate, slot + 1);
+    } else put(mate, slot === 0 ? 1.7 : -1.7, ground, back, going, null);
   });
   return lead;
 }

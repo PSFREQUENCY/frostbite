@@ -13,6 +13,8 @@ import type { Choice } from "../src/session.ts";
 import { buildLanterns } from "../src/view/lanterns.ts";
 import { holoChart, lanternPaper, murals } from "../src/view/prints.ts";
 import { buildCity } from "../src/view/city.ts";
+import { chequered, lightRing } from "../src/view/dash-gates.ts";
+import { fanOfTickets } from "../src/view/dash-ticket.ts";
 import { facade, wallFinish } from "../src/view/facades.ts";
 import { reflectedSky, skins } from "../src/view/glass.ts";
 import { painted } from "../src/view/signs/neon-board.ts";
@@ -73,9 +75,15 @@ describe("the painted city", () => {
     expect(murals()).not.toBeNull();
     expect(painted("GM", "#5beac6").emissiveMap).not.toBeNull();
     expect(lanternPaper("to the moon and back again soon")).not.toBeNull();
+    // Miss Mirinda's tickets, and the Dash's line and ring of light.
+    expect(fanOfTickets().children).toHaveLength(4);
+    for (const { material } of [chequered(7), lightRing(2.6)])
+      expect(material).toHaveProperty("map.isTexture", true);
     expect(written).toEqual(
       expect.arrayContaining([
         "LUCKY DELI",
+        "DEGEN",
+        "ADMIT ONE",
         "WAGMI",
         "WEN?",
         "to the moon",

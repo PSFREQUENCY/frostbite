@@ -19,7 +19,7 @@ const page = readFileSync(join(process.cwd(), "index.html"), "utf8");
 
 describe("Pip's line", () => {
   it("follows the day: the urgent first, then the tunnel, a trip back, and which of today's three quests the hero is on", () => {
-    const day = started(2, 7, 3);
+    const day = { ...started(2, 7, 3), done: ["rent-paid"] };
     expect(goalFor(day)).toBe(`1/3 · ${stories[7]?.[0]?.[0]?.line ?? ""}`);
     expect(goalFor({ ...day, beat: 2 })).toBe(
       `3/3 · ${stories[7]?.[0]?.[2]?.line ?? ""}`,
@@ -27,8 +27,12 @@ describe("Pip's line", () => {
     expect(goalFor({ ...day, beat: 3 })).toContain("story is told");
     expect(goalFor({ ...day, fake: true })).toContain("hideout terminal");
     expect(goalFor({ ...day, gate: 1 })).toContain("oldest tunnel");
-    const night = started(2, 6, 6);
-    const finished = { ...night, beat: 1, done: ["dash-finished"] };
+    const night = { ...started(2, 6, 6), done: ["rent-paid"] };
+    const finished = {
+      ...night,
+      beat: 1,
+      done: ["rent-paid", "dash-finished"],
+    };
     expect([
       goalFor(night),
       goalFor({ ...night, beat: 1 }),
@@ -56,7 +60,9 @@ describe("Pip's line", () => {
     expect(
       goalFor({ ...trip, done: ["speech", "wallet-returned"], paper: 1 }),
     ).toBe(`3/3 · ${questLines.home ?? ""}`);
-    expect(goalFor(started(2, 6, 2))).toBe(`1/3 · ${questLines.gig ?? ""}`);
+    expect(goalFor({ ...started(2, 6, 2), done: ["rent-paid"] })).toBe(
+      `1/3 · ${questLines.gig ?? ""}`,
+    );
   });
 
   it("puts a beat's question and its two answers, or the dream's, in the talk", () => {

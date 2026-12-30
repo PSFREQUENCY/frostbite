@@ -166,8 +166,16 @@ def build(base, who):
     ids["bare"] |= ids["face"] & off
     ids["face"] &= ~off
     if gown:
-        ids["arms"] = ((arm > 0.02) | hand | chest)[faces].all(1) & (arm[faces].mean(1) > 0.03) & ~hand[faces].all(1) & ~on_head[faces].all(1)
-        ids["bare"] &= ~ids["arms"]
+        ids["bare"] |= ((arm > 0.02) | hand | chest)[faces].all(1) & (arm[faces].mean(1) > 0.03) & ~on_head[faces].all(1)
+        # Skin well under the top is not there at all.
+        worn_top = tree_of([(worn["top"].at, worn["top"].quads)])
+        under = np.zeros(len(verts), bool)
+        for v in np.nonzero((verts[:, 1] > hem - 0.02 * H) & (verts[:, 1] < neck[1]) & (arm < 0.02))[0]:
+            hit = worn_top.ray_cast(tuple(verts[v] - out[v] * 0.015), tuple(out[v]))
+            under[v] = hit[0] is not None and hit[3] < 0.06
+        # (But for one row all round, so no gap shows at its edges.)
+        under[np.unique(faces[~under[faces].all(1)])] = False
+        ids["bare"] &= ~under[faces].any(1)
     # Everything sewn and strapped on.
     sew, over = finish.Sewing(), finish.Sewing()
     top, bottom, jacket = worn["top"], worn["bottom"], worn.get("jacket")
@@ -182,16 +190,34 @@ def build(base, who):
     k = H / 1.6
     if "collar" in jewels:
         finish.neckpiece(sew, skin_tree, faces, base.weights, body, H, accents)
+    if "broad collar" in jewels:
+        finish.broad_collar(sew, skin_tree, faces, base.weights, body, H, accents)
     if "bangles" in jewels:
         finish.bangles(sew, body, H, body.weights)
+    if "choker" in jewels:
+        finish.choker(sew, skin_tree, faces, base.weights, body, H)
+    ears = [int(i) for f, u in zip(faces[ids["face"]], face_uv[ids["face"]]) for i, c in zip(f, u) if paint.mask_at("ears", base.uvs[c][None, None])[0, 0] > 0.5]
+    lobes = []
+    for s in (1, -1):
+        mine = verts[[i for i in set(ears) if verts[i, 0] * s > 0]]
+        lobes.append(mine[np.argsort(mine[:, 1])[:6]].mean(0))
+    if "hoops" in jewels:
+        finish.hoops(sew, lobes, head_weight, H)
+    if "diadem" in jewels:
+        finish.diadem(sew, skin_tree, eyes, centre, head_weight, H, growth, accents)
+    if "armlets" in jewels:
+        finish.armlets(sew, skin_tree, faces, base.weights, body, H, accents)
     if "headband" in jewels:
         finish.headband(sew, skin_tree, eyes, centre, head_weight, H, growth, accents)
     if gown:
         for kind_, line, o, u, closed in finish.edges(top, H):
             low = top.sewn[line, 1].mean() < top.sewn[:, 1].mean()
+            top.at[line] = rolled(top.at[line], 2, True)
             sizes = (0.0048, 0.006, -0.006, 72) if low else (0.0032, 0.004, -0.004, 72)
             sew.put("metal", finish.band(top.at[line], top.weights[line], o, u, *sizes, True), finish.GOLD, np.repeat(evened(top.at[line], o, 72, True)[1], 6, 0))
         finish.girdle(sew, bottom, H, skin_tree)
+        if "straps" in wears:
+            finish.straps(sew, top, skin_tree, faces, base.weights, body, H, wears["straps"])
         if "waistbeads" in jewels:
             finish.waistbeads(sew, skin_tree, faces, base.weights, body, H, bottom.at[:, 1].max(), accents)
         for line in bottom.slit:
@@ -243,14 +269,14 @@ def build(base, who):
         keep = bottom.sewn[bottom.quads][..., 1].min(1) < waist + 0.035 * H
         bottom.quads = bottom.quads[keep]
     parts, air = [], {}
-    seen = [(verts, faces[ids["face"] | ids["bare"] | ids.get("arms", ids["bare"])]), (top.at, top.quads), (bottom.at, bottom.quads)]
+    seen = [(verts, faces[ids["face"] | ids["bare"]]), (top.at, top.quads), (bottom.at, bottom.quads)]
     for made in sew.made.values():
         seen += [(p.at, p.quads) for p, _ in made]
     eyeballs = [(verts, [base.faces[i] for i in base.groups[f"helper-{s}-eye"]]) for s in ("l", "r")]
     inner = tree_of(seen + eyeballs)
     outer = tree_of(seen + ([(jacket.at, jacket.quads)] if jacket else []) + [(p.at, p.quads) for made in over.made.values() for p, _ in made])
     # The head, with its pictures.
-    used = np.unique(faces[ids["face"] | ids["bare"] | ids.get("arms", ids["bare"])])
+    used = np.unique(faces[ids["face"] | ids["bare"]])
     lit = np.ones(len(verts))
     lit[used] = openness(verts[used], out[used], inner)
     corners = []
@@ -259,7 +285,7 @@ def build(base, who):
             corners.append({"at": verts[f[tri]], "open": lit[f[tri]][:, None], "to": out[f[tri]], "uv": base.uvs[u[tri]]})
     lips = {int(i) for f, u in zip(faces[ids["face"]], face_uv[ids["face"]]) for i, c in zip(f, u) if paint.mask_at("lips", base.uvs[c][None, None])[0, 0] > 0.5}
     mouth = verts[list(lips)].mean(0) * [0, 1, 1]
-    edge = np.intersect1d(faces[ids["face"]], faces[~ids["face"] & (ids["bare"] | ids.get("arms", ids["bare"]))])
+    edge = np.intersect1d(faces[ids["face"]], faces[~ids["face"] & ids["bare"]])
     edges_of_face = {int(v) for v in edge}
     colour, look = skin.head(person, corners, eyes, mouth, growth)
     parts.append(Part("face", verts, faces[ids["face"]], base.weights, uv=paint.head_uv(base.uvs[face_uv[ids["face"]]]) * [1, -1] + [0, 1], to=out))
@@ -294,15 +320,6 @@ def build(base, who):
             much = np.clip(1 - d.min() / 0.07, 0, 1) ** 1.2
             shown[v] = shown[v] * (1 - much) + own * much
     parts.append(Part("bare", verts, faces[ids["bare"]], base.weights, tone=shown, to=out))
-    if "arms" in ids:
-        quads = faces[ids["arms"]]
-        uv = np.zeros((len(quads), 4, 2))
-        for s in ("l", "r"):
-            on = (verts[quads[:, 0], 0] > 0) == (s == "l")
-            turn = about(verts[quads[on]].reshape(-1, 3), [body.j(f"{s}-{n}") for n in ("shoulder", "elbow", "hand")]).reshape(-1, 4)
-            turn = np.where(turn - turn[:, :1] > 0.5, turn - 1, np.where(turn - turn[:, :1] < -0.5, turn + 1, turn))
-            uv[on] = np.stack([turn, arm[quads[on]]], -1)
-        parts.append(Part("arms", verts, quads, base.weights, uv=uv, tone=tone * shade, to=out))
     # Lashes, teeth and tongue.
     lash = [base.faces[i] for g in base.groups if "lashes" in g for i in base.groups[g]]
     lash_ids = np.unique(lash)
@@ -344,12 +361,12 @@ def build(base, who):
             part.tone = part.tone * (0.35 + 0.65 * openness(part.at, part.to, tree, rays=20))[:, None]
             parts.append(part)
     # What each feeling does to every vertex of the head.
-    for look_name, units in LOOKS.items():
+    for look_name, units in {**LOOKS, **person.get("looks", {})}.items():
         units = dict(units)
         if look_name == "blink":
             units["eye-*-opened-up"] = -rest.get("eye-*-opened-up", 0)
         move = expression(base, person, scale, units)
-        for row, slide in zip(("helper-upper-teeth", "helper-lower-teeth"), TEETH.get(look_name, (0, 0))):
+        for row, slide in zip(("helper-upper-teeth", "helper-lower-teeth"), (TEETH if look_name not in person.get("looks", {}) else {}).get(look_name, (0, 0))):
             move[np.unique([base.faces[i] for i in base.groups[row]]), 1] -= slide
         for part in parts[:]:
             if part.name in ("face", "lash", "mouth"):
@@ -359,11 +376,7 @@ def build(base, who):
     place, to, deep = hairline.roots(verts, faces[ids["face"]], out, np.where(on_head, growth(verts), -9), 3600, 11)
     low = place.min(0)
     span = float((place - low).max())
-    lobes = []
-    ears = [int(i) for f, u in zip(faces[ids["face"]], face_uv[ids["face"]]) for i, c in zip(f, u) if paint.mask_at("ears", base.uvs[c][None, None])[0, 0] > 0.5]
-    for s in (1, -1):
-        mine = verts[[i for i in set(ears) if verts[i, 0] * s > 0]]
-        lobes.append(mine[np.argsort(mine[:, 1])[:6]].mean(0) - head_at)
+    lobes = [lobe - head_at for lobe in lobes]
     balls = []
     for s in ("l", "r"):
         points = verts[np.unique([base.faces[i] for i in base.groups[f"helper-{s}-eye"]])]

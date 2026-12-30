@@ -204,4 +204,48 @@ export const stories: readonly (readonly (readonly Words[])[])[] = [
       w("Tell the line about the fee."),
     ],
   ],
+  [
+    [
+      w("Someone sells your face on every corner. Find the first copy."),
+      w("Look at the copies by frost vision: each is missing something."),
+      w("Buy the last copy for 200 DUN and give it back to whoever drew it."),
+    ],
+    [
+      w("Find who can read an arrow: the wizard, or the dog with the nose."),
+      w("Follow the arrow's red feathers to Rug Row by frost vision."),
+      w("Shake hands with the archer, who was aiming at something worse."),
+    ],
+    [
+      w("A collector offers a fortune for the crown on your head.", [
+        "Not for sale",
+        "Lend it for a night",
+      ]),
+      w("Say thank you, out loud, to somebody who never hears it."),
+      w("Open your wall to everyone on the street who draws."),
+    ],
+  ],
+  [
+    [
+      w("Put the street signs back where they go, more or less."),
+      w("Look at the paw prints by frost vision: they are not yours."),
+      w("Pay 150 DUN for paint, and cover what the copycat wrote about you."),
+    ],
+    [
+      w(
+        "Find someone who can tell a trick from a lie: the wizard, or the kitty.",
+      ),
+      w("Follow the copycat to the marina by frost vision."),
+      w("Catch the copycat: a bot that learned every joke it knows from you."),
+    ],
+    [
+      w("Max will pay for a prank that sends the whole market running.", [
+        "Not that kind of funny",
+        "Take the job",
+      ]),
+      w("Teach the bot a joke that nobody gets hurt by."),
+      w(
+        "Swap the big board's numbers for drawings, and watch the floor laugh.",
+      ),
+    ],
+  ],
 ];

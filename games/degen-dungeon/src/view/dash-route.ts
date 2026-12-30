@@ -5,6 +5,8 @@ import type { Point } from "../rules/types.ts";
 import { onStreet } from "../rules/world.ts";
 import { metres } from "./city.ts";
 import { gather, type Gathered } from "./crowd-people.ts";
+import { inShot } from "./lens.ts";
+import { buildPlacards } from "./placards.ts";
 import type { MoveName } from "./people/body/moves.ts";
 import { softBox } from "./kit/matte.ts";
 
@@ -131,13 +133,9 @@ export function buildDashRoute(): DashRoute {
     matrix.makeRotationY(turn).setPosition(x, 0.05, z);
     ribbon.setMatrixAt(index, matrix);
   });
-  const signs = new InstancedMesh(
-    softBox(0.9, 0.55, 0.05),
-    new MeshBasicMaterial({ color: "#ffffff" }),
-    most,
-  );
-  signs.name = "dash-signs";
-  root.add(ribbon, signs);
+  const signs = buildPlacards();
+  signs.show(true, true);
+  root.add(ribbon, signs.root);
   // Made the first time a run is on, as making them takes a moment.
   let crowd: Gathered | null = null;
   const lit = new Color();
@@ -168,7 +166,6 @@ export function buildDashRoute(): DashRoute {
         root.add(crowd.company.group);
       }
       const drawn = crowd;
-      let held = 0;
       people
         .map((one, index) => ({
           gap: Math.hypot(one.x - near.x, one.z - near.z),
@@ -178,40 +175,27 @@ export function buildDashRoute(): DashRoute {
         .sort((a, b) => a.gap - b.gap)
         .slice(0, most)
         .forEach(({ index, one: { face, phase, sign, x, z } }) => {
-          drawn.add(
+          if (inShot(x, z)) return;
+          const shown = drawn.add(
             index,
             x,
             0,
             z,
             face,
-            null,
             0.95 + (phase % 1) * 0.1,
             shirts[index % shirts.length] ?? "#ffffff",
             {
               at: seconds + phase,
-              move: cheers[(index >> 2) % cheers.length] ?? "cheer",
+              move: sign
+                ? "hoist"
+                : (cheers[(index >> 2) % cheers.length] ?? "cheer"),
             },
           );
-          if (!sign) return;
-          matrix
-            .makeRotationY(face)
-            .setPosition(
-              x,
-              2.2 + Math.abs(Math.sin(seconds * 5 + phase)) * 0.1,
-              z,
-            );
-          signs.setMatrixAt(held, matrix);
-          signs.setColorAt(
-            held,
-            lit.set(shirts[(index + 3) % shirts.length] ?? "#ffffff"),
-          );
-          held += 1;
+          if (sign && shown) signs.put(index, drawn, face, 0);
         });
 
       drawn.settle();
-      signs.count = held;
-      signs.instanceMatrix.needsUpdate = true;
-      if (signs.instanceColor !== null) signs.instanceColor.needsUpdate = true;
+      signs.settle();
     },
   };
 }

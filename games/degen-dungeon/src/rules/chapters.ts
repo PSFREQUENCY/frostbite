@@ -198,6 +198,40 @@ export const chapters: readonly (readonly (readonly Beat[])[])[] = [
       b(5, 3, {}, { rep: 40 }),
     ],
   ],
+  [
+    [
+      b(4, 1, {}, { rep: 10 }),
+      b(5, 0, seen),
+      b(4, 2, { pay: 200 }, { rep: 30 }),
+    ],
+    [
+      b(4, 3, { crew: [4, 5] }),
+      b(6, 0, seen, { rep: 10 }),
+      b(6, 1, {}, { rep: 20 }),
+    ],
+    [
+      pick(4, 1, { rep: 60 }, { dun: 1_000 }),
+      b(4, 0, {}, { rep: 20 }),
+      b(4, 2, {}, { dun: 500 }),
+    ],
+  ],
+  [
+    [
+      b(6, 1, {}, { rep: 10 }),
+      b(6, 0, seen),
+      b(5, 3, { pay: 150 }, { rep: 30 }),
+    ],
+    [
+      b(6, 3, { crew: [4, 6] }),
+      b(1, 2, seen, { rep: 10 }),
+      b(1, 0, {}, { rep: 20 }),
+    ],
+    [
+      pick(4, 3, { rep: 60 }, { dun: 1_500, heat: 100 }),
+      b(6, 2, {}, { rep: 20 }),
+      b(4, 1, {}, { dun: 500 }),
+    ],
+  ],
 ];
 
 // The dream that opens each hero's last day: two endings to choose between.
@@ -212,6 +246,8 @@ export const dreams: readonly Beat[] = [
   pick(4, 1, { dun: 2_000 }, { rep: 100 }),
   pick(0, 2, { dun: 2_000 }, { rep: 100 }),
   pick(5, 0, { rep: 100 }, { dun: 2_000 }),
+  pick(4, 3, { rep: 100 }, { dun: 1_000 }),
+  pick(6, 3, { rep: 100 }, { dun: 1_000 }),
 ];
 
 // Moon Night for everyone after the dream and the Degen Dash: the party under Moon Tower, then the last door, which needs the crew's three
