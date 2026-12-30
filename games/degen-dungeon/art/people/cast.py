@@ -1,5 +1,5 @@
 """Who Nakasato's townspeople are (Degen Dungeon, after the 3D people kit's cast): Ama, Kojo, Rosa and Dayo, and
-Lucia, Mateo, Priya, Arjun, Freya, Conor, Mei and Kenji.
+Lucia, Mateo, Priya, Arjun, Freya, Conor, Mei and Kenji; and Miss Mirinda, who hosts the Degen Dash.
 
 age       shares of baby / child / young / old (young is about 25; between child and young lies a teenager)
 race      shares of MakeHuman's three sets of bones: real people are mixtures, and so should these be
@@ -279,6 +279,63 @@ PEOPLE = {
         "sex": "male",
         "tone": {"base": "#cf9f7c", "brow": 1.0, "brows": "#130d0b", "deep": "#976a4b", "lip": "#a5675a", "lower": "#b57769", "palm": "#dfb293", "warm": 0.6},
         "wears": {"cloth": ("#23262e", "#14161b"), "cut": "shirt", "fit": {"ankle": 0.007, "bend": 1.1, "dip": 0.016, "drop": 0.013, "leg": 0.018, "loose": 0.07, "low": 0.95, "room": 0.016}, "rib": "#3a3f4c", "shoes": ("sneaker", "#ff5d3a", "#f2efe8", "#23262e"), "sock": "#f2ede2", "tile": 0.09, "trims": ("hood", "pocket", "hem rib", "ankle rib")},
+        "weight": {"average": 1},
+    },
+    # Miss Mirinda, about thirty, the Degen Dash's host, with a queen of long ago in her: her people are African, Asian and Spanish, and she
+    # carries all three. A long oval face on a long neck, high cheekbones, almond eyes lined out toward the temples, thin arched brows, a
+    # straight fine nose and full lips that smile without parting; deep brown skin. A gold diadem of leaves, a broad collar of
+    # turquoise and carnelian, cuffs on her arms, and a turquoise two-piece: a deep crop top and a long skirt low on her hips, open up one
+    # side. She is nobody in particular, and an adult.
+    "mirinda": {
+        "accents": ("#0fa596", "#c8432c"),
+        "age": {"young": 0.95, "old": 0.05},
+        "features": {
+            "breast/female-young-averagemuscle-averageweight-maxcup-averagefirmness": 0.55,
+            "breast/nipple-point-decr": 1.0,
+            "breast/nipple-size-decr": 1.0,
+            "buttocks/buttocks-volume-incr": 0.95,
+            "cheek/*-cheek-bones-incr": 0.8,
+            "cheek/*-cheek-inner-decr": 0.15,
+            "chin/chin-prominent-incr": 0.15,
+            "chin/chin-triangle": 0.15,
+            "eyebrows/eyebrows-angle-up": 0.45,
+            "eyebrows/eyebrows-trans-up": 0.25,
+            "eyes/*-eye-corner2-up": 0.6,
+            "eyes/*-eye-height2-decr": 0.15,
+            "eyes/*-eye-scale-incr": 0.6,
+            "eyes/*-eye-trans-out": 0.5,
+            "head/head-oval": 0.5,
+            "head/head-scale-vert-incr": 0.1,
+            "hip/hip-scale-depth-incr": 0.2,
+            "hip/hip-scale-horiz-incr": 0.2,
+            "mouth/mouth-angles-up": 0.12,
+            "mouth/mouth-cupidsbow-incr": 0.3,
+            "mouth/mouth-lowerlip-volume-incr": 0.35,
+            "mouth/mouth-upperlip-volume-incr": 0.3,
+            "neck/neck-scale-horiz-decr": 0.3,
+            "neck/neck-scale-vert-incr": 0.2,
+            "nose/nose-point-width-decr": 0.2,
+            "nose/nose-scale-vert-incr": 0.1,
+            "nose/nose-width2-decr": 0.25,
+            "stomach/stomach-tone-incr": 0.4,
+        },
+        "head": 1.03,
+        "height": 1.79,
+        "ideal": 0.4,
+        "jewels": ("armlets", "bangles", "broad collar", "diadem", "waistbeads"),
+        # She smiles with her lips together, her cheeks and eyes doing the most of it.
+        "looks": {
+            "grin": {"mouth-corner-puller": 0.34, "mouth-retraction": 0.16, "eye-*-slit": 0.2, "eyebrows-*-extern-up": 0.1},
+            "smile": {"mouth-corner-puller": 0.4, "mouth-retraction": 0.1, "eye-*-slit": 0.1, "mouth-corner-puller@left": 0.05},
+        },
+        "muscle": {"average": 0.75, "max": 0.25},
+        "nails": "#e0b04a",
+        "paint": {"kohl": True, "lids": "#8a5a2e", "wing": 1.5},
+        "race": {"african": 0.42, "asian": 0.33, "caucasian": 0.25},
+        "sex": "female",
+        "tone": {"base": "#5b3522", "brow": 0.85, "brows": "#0f0805", "deep": "#321b10", "lip": "#582827", "lower": "#743735", "palm": "#ab7658", "warm": 0.75},
+        "waist": 0.03,
+        "wears": {"cut": "gown", "deep": 0.062, "rise": 0.02, "shoes": ("flat", "#d9a23c", "#5a3b1a", "#ffe08a"), "slit": 0.17, "straps": "#0f9d90"},
         "weight": {"average": 1},
     },
 }

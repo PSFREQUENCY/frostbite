@@ -1,12 +1,12 @@
-import type { Scene } from "three";
+import { type Scene, Vector3 } from "three";
 
-import { dashArch, dashDesk, quizStage } from "../rules/course.ts";
-import { openTo, spotNamed } from "../rules/places.ts";
+import { dashArch } from "../rules/course.ts";
 import type { DayState } from "../rules/types.ts";
 import type { Subject } from "./camera.ts";
 import { metres } from "./city.ts";
 import { buildCourse } from "./dash-course.ts";
 import { buildDashRoute } from "./dash-route.ts";
+import { hostAt, hosting } from "./hostess.ts";
 import { buildParade, paradeOn } from "./parade.ts";
 import { buildZuri } from "./zuri.ts";
 
@@ -15,7 +15,6 @@ import { buildZuri } from "./zuri.ts";
 // along, and waiting beside them. She walks at a stroll, faces whoever she is talking to, and is shown only near the hero.
 const sight = 70;
 const stroll = 2.2;
-const talks = ["zuri", "dash-won", "dash-done", "dash-out"];
 
 export interface DashView {
   hide(): void;
@@ -28,20 +27,10 @@ export function createDashView(scene: Scene): DashView {
   const zuri = buildZuri();
   const route = buildDashRoute();
   scene.add(course.root, parade.root, zuri.root, route.root);
-  const arch = spotNamed("dash");
   let x = metres(dashArch.x);
   let z = metres(dashArch.z);
   let waiting = "";
-  // Where she means to be (metres), or null on a day without the Dash.
-  const goalOf = (state: DayState): { x: number; z: number } | null => {
-    if (state.zuri !== null)
-      return { x: metres(state.zuri.x) + 1.2, z: metres(state.zuri.z) + 0.5 };
-    if (state.dash > 0 && state.dash <= quizStage)
-      return { x: metres(dashDesk.x) - 1.1, z: metres(dashDesk.z) };
-    if (arch !== undefined && openTo(arch, state))
-      return { x: metres(dashArch.x) + 1, z: metres(dashArch.z) - 4.4 };
-    return null;
-  };
+  const guest = new Vector3();
   return {
     hide() {
       course.root.visible = false;
@@ -54,7 +43,7 @@ export function createDashView(scene: Scene): DashView {
       course.show(state, seconds);
       parade.show(state, at, seconds);
       route.show(state.dash, seconds, at);
-      const goal = goalOf(state);
+      const goal = hostAt(state);
       const key =
         state.zuri === null
           ? ""
@@ -83,11 +72,12 @@ export function createDashView(scene: Scene): DashView {
       zuri.root.rotation.y = walking
         ? Math.atan2(goal.x - x, goal.z - z)
         : Math.atan2(at.x - x, at.z - z);
-      const talking =
-        talks.includes(state.talk ?? "") ||
-        (state.talk ?? "").startsWith("quiz-") ||
-        paradeOn(state);
-      zuri.pose(walking ? 7 : 0, seconds, talking);
+      const talking = hosting(state.talk) || paradeOn(state);
+      if (zuri.root.visible)
+        zuri.pose(walking ? 7 : 0, seconds, {
+          guest: guest.set(at.x, at.y + 1.5, at.z),
+          talking,
+        });
     },
   };
 }

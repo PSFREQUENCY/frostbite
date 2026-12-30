@@ -9,6 +9,7 @@ import {
   PlaneGeometry,
   ShaderMaterial,
   SphereGeometry,
+  Vector3,
 } from "three";
 
 import { concertSites, showTick, stage } from "../rules/concert.ts";
@@ -19,6 +20,7 @@ import { painted } from "./signs/neon-board.ts";
 import { metres } from "./city.ts";
 import { inShot } from "./lens.ts";
 import { bandLooks, luxLook } from "./looks.ts";
+import { dancing, dancingAt } from "./hostess.ts";
 import { buildZuri } from "./zuri.ts";
 import { many, one, type Placed } from "./kit/kit.ts";
 import { matte, softBox } from "./kit/matte.ts";
@@ -194,14 +196,10 @@ export function buildConcert(): Concert {
     root.add(sheet);
   }
   // Miss Mirinda on The Long Game's floor.
-  const partner = concertSites.find(({ id }) => id === "partner");
-  const mirinda = buildZuri();
-  mirinda.root.position.set(
-    metres(partner?.x ?? 0),
-    0,
-    metres(partner?.z ?? 0) - 1,
-  );
+  const mirinda = buildZuri({ tickets: false });
+  mirinda.root.position.set(dancingAt.x, 0, dancingAt.z);
   root.add(mirinda.root);
+  const guest = new Vector3();
   let last = 0;
   let began: number | null = null;
   return {
@@ -263,14 +261,19 @@ export function buildConcert(): Concert {
         if (uniforms.uTime !== undefined) uniforms.uTime.value = seconds;
         if (uniforms.uLive !== undefined) uniforms.uLive.value = live ? 1 : 0.4;
       }
-      // She dances at the studio on any day, seen only near.
-      mirinda.root.visible =
-        Math.hypot(
-          metres(day.x) - mirinda.root.position.x,
-          metres(day.z) - mirinda.root.position.z,
-        ) < 60;
-      if (mirinda.root.visible)
-        mirinda.pose(0, seconds, day.talk?.startsWith("partner") === true);
+      // She dances at the studio on any day, seen only near, and stops for whoever talks to her.
+      const [hx, hz] = [metres(day.x), metres(day.z)];
+      const { root: she } = mirinda;
+      she.visible = Math.hypot(hx - dancingAt.x, hz - dancingAt.z) < 60;
+      if (!she.visible) return;
+      const talking = dancing(day.talk);
+      if (talking)
+        she.rotation.y = Math.atan2(hx - dancingAt.x, hz - dancingAt.z);
+      mirinda.pose(0, seconds, {
+        guest: talking ? guest.set(hx, 1.5, hz) : null,
+        moving: talking ? null : "danceEasy",
+        talking,
+      });
     },
   };
 }

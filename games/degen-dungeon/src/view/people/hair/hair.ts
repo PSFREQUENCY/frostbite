@@ -1,18 +1,19 @@
 import { type InstancedMesh, Object3D, Vector3 } from "three";
 
-import type { PersonId } from "../town.ts";
+import type { Somebody } from "../town.ts";
 import type { PackedPerson } from "../body/people.ts";
 import type { Tone } from "../palette.ts";
 import { cloudOfCoils, frame, type Plenty, type Spring } from "./clouds.ts";
 import { styles } from "./cuts.ts";
 import { flowing } from "./flowing.ts";
 import { freeAfro } from "./free.ts";
+import { hawk, undercrown } from "./hawk.ts";
 import { locs } from "./locs.ts";
 import { type Scalp, scalpOf } from "./roots.ts";
 import { closeHair } from "./styles.ts";
 
 // Each one's hair (the kit's coily styles): Kojo's locs, Ama's big cloud of coils, Dayo's afro, free and full, and Rosa's smaller cloud, gone
-// silver; and the falling hair of the rest (`flowing.ts`). Hair grows from the scalp it was measured on, and keeps off the face.
+// silver; Miss Mirinda's Afro-hawk (`hawk.ts`); and the falling hair of the rest (`flowing.ts`). Hair grows from the scalp it was measured on, and keeps off the face.
 export interface Hair {
   // The joints a bounce moves, each with where it rests.
   readonly springs: readonly Spring[];
@@ -67,7 +68,7 @@ const afro = (
 };
 
 export function hairOf(
-  hero: PersonId,
+  hero: Somebody,
   head: Object3D,
   person: PackedPerson,
   tone: Tone,
@@ -115,6 +116,12 @@ export function hairOf(
     case "dayo": {
       closeHair(head, scalp, tone, plenty, null);
       const { drawn, springs } = freeAfro(head, scalp, tone, plenty);
+      return { springs, thin: thin(drawn), ties: [] };
+    }
+    case "mirinda": {
+      const clear = undercrown(scalp);
+      closeHair(head, clear, tone, plenty, null);
+      const { drawn, springs } = hawk(head, clear, tone, plenty);
       return { springs, thin: thin(drawn), ties: [] };
     }
     case "rosa": {

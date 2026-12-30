@@ -127,7 +127,8 @@ of one hero. DUN is in-game credit only.
   make FOMO climb twice as fast. A player of good standing sees calmer skies.
 - **Money on the move:** every DUN in or out floats up beside the readout (green in, red out) with a chime and a digital receipt: the
   amount, the new balance, the block and a transaction id.
-- **The Degen Dash:** from the second day, Miss Mirinda, the Dash's host (an Afro-hawk, a turquoise two-piece and a lot of gold), sells tickets
+- **The Degen Dash:** from the second day, Miss Mirinda, the Dash's host (a queen of a woman: a gold diadem with a tall plume under an Afro-hawk, feathers at her ears, a
+  broad collar of turquoise and carnelian, a turquoise two-piece; she fans her printed tickets out to whoever comes near), sells tickets
   (250 DUN) at her arch on the avenue north of Ticker Square, and now and then walks up to a hero on foot who has none and waits beside
   them (act to talk to her). Mastering one of the ten top skills on a Dash day earns a free ticket from whoever taught it (the courier
   desk for a third gig, the park keeper for grass touched, a rooftop runner for a roof crossed, and so on; three at most). Hand a ticket
@@ -246,7 +247,7 @@ of one hero. DUN is in-game credit only.
   (gold where the quest goes).
 - **Nakasato's townspeople, up close:** the clerks, hustlers and people at the island's talks nearest you are real people, modelled
   with the 3D people kit: Ama (a shopkeeper with a big cloud of coils), Kojo (broad, bearded, in locs), Dayo (young, in a neon hoodie)
-  Rosa (small, quick and silver-haired, the Rosa of ADOR's door), and Lucia, Mateo, Priya, Arjun, Freya, Conor, Mei and Kenji. They turn to look you in the eye, wave as you come up, talk with
+  Rosa (small, quick and silver-haired, the Rosa of ADOR's door), and Lucia, Mateo, Priya, Arjun, Freya, Conor, Mei and Kenji. Miss Mirinda is modelled the same way, one of a kind and never in a crowd. They turn to look you in the eye, wave as you come up, talk with
   their lips while their talk is up, and, left alone, laugh, shrug, peek or yawn. Their walks and gestures are recordings of real
   movement (see Ownership). Further off, the same people made coarse stand in for them, so walking up only sharpens them. The ride
   stands show their rides. Each story beat

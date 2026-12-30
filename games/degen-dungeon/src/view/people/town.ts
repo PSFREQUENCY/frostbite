@@ -16,6 +16,8 @@ export type PersonId =
   | "mei"
   | "priya"
   | "rosa";
+// Anybody modelled so: the townspeople, and Miss Mirinda, who is one of a kind and never in a crowd (`view/zuri.ts`).
+export type Somebody = PersonId | "mirinda";
 export const personIds: readonly PersonId[] = [
   "ama",
   "dayo",

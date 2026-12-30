@@ -1,4 +1,4 @@
-import type { PersonId } from "../town.ts";
+import type { Somebody } from "../town.ts";
 import packed from "../data/moves.json" with { type: "json" };
 import { bytesOf } from "../../bytes.ts";
 
@@ -164,9 +164,10 @@ const others = <T>(ways: Readonly<Record<Way, T>>) => ({
   lucia: ways.easy,
   mateo: ways.steady,
   mei: ways.glad,
+  mirinda: ways.easy,
   priya: ways.easy,
 });
-export const gaits: Readonly<Record<PersonId, Gait>> = {
+export const gaits: Readonly<Record<Somebody, Gait>> = {
   kojo: {
     run: "runSteady",
     stand: "standSteady",
@@ -198,7 +199,7 @@ export const gaits: Readonly<Record<PersonId, Gait>> = {
     },
   }),
 };
-export const danceOf: Readonly<Record<PersonId, MoveName>> = {
+export const danceOf: Readonly<Record<Somebody, MoveName>> = {
   kojo: "danceSteady",
   ama: "danceEasy",
   dayo: "danceLight",
@@ -210,7 +211,7 @@ export const danceOf: Readonly<Record<PersonId, MoveName>> = {
     steady: "danceSteady",
   }),
 };
-export const waveOf: Readonly<Record<PersonId, MoveName>> = {
+export const waveOf: Readonly<Record<Somebody, MoveName>> = {
   kojo: "waveSteady",
   ama: "waveEasy",
   dayo: "waveLight",

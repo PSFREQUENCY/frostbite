@@ -6,6 +6,7 @@ import type { DayState } from "../rules/types.ts";
 import { flatHeight } from "./flat-height.ts";
 import { floorHeight } from "./floors.ts";
 import { hillAt } from "./hill.ts";
+import { hostTalking } from "./hostess.ts";
 import { standAt } from "./stand.ts";
 
 // Who stands at the island's places, and which of them the hero is talking to: whoever has a talk, an offer, a gig or a crew to join, but
@@ -45,6 +46,8 @@ export const groundOf = (spot: Spot, x: number, z: number): number =>
   (spot.floor ?? 0) > 0 ? floorHeight(spot.floor ?? 0) : hillAt(x, z);
 
 export interface Standing {
+  // How much taller they stand than most (metres), for the camera to look up at them.
+  readonly high?: number;
   readonly id: string;
   readonly x: number;
   readonly y: number;
@@ -123,6 +126,9 @@ export function hostOf(day: DayState): Standing | null {
 export function speakerOf(day: DayState): Standing | null {
   if (day.talk === null) return null;
   if (day.flat !== null) return hostOf(day);
+  const host = hostTalking(day);
+  if (host !== null)
+    return { ...host, high: 0.27, id: "mirinda", y: hillAt(host.x, host.z) };
   if (day.talk === "beat") {
     const at = beatOf(day)?.at;
     if (at === undefined) return null;

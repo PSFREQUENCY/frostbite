@@ -1,6 +1,6 @@
 import type { Object3D, SkinnedMesh } from "three";
 
-import type { PersonId } from "../town.ts";
+import type { Somebody } from "../town.ts";
 import type { Tone } from "../palette.ts";
 import { eyesOf } from "./eyes.ts";
 import { darting, mouthing, restless } from "./mouthing.ts";
@@ -76,7 +76,7 @@ export function faceOf(
   head: Object3D,
   person: PackedPerson,
   tone: Tone,
-  hero: PersonId,
+  hero: Somebody,
   fine: number,
 ): Face {
   const eyes = eyesOf(head, person.eyes, tone, hero, fine);

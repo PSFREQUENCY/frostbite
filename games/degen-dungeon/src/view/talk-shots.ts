@@ -51,7 +51,7 @@ export function talkMoment(
     aside: number,
     up: number,
   ): Vec => [x + dx * along - dz * aside, y + up, z + dz * along + dx * aside];
-  const them: Vec = [sx, speaker?.y ?? hero.y, sz];
+  const them: Vec = [sx, (speaker?.y ?? hero.y) + (speaker?.high ?? 0), sz];
   const us: Vec = [hero.x, hero.y, hero.z];
   const ease = part * part * (3 - 2 * part);
   const shot = (

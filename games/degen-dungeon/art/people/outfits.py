@@ -3,8 +3,9 @@ bodice and long skirt (the skirt is in gown.py), and a jacket hanging open over 
 
 import numpy as np
 
+from cloth import rims, smooth
 from cuts import dress, trunk_of
-from gown import skirt
+from gown import FROM as SLIT, skirt
 
 
 def neckline(body, high):
@@ -42,12 +43,12 @@ def under(body, *worn):
     return np.concatenate(at), np.concatenate(quads)
 
 
-def top(body, H, *, room, hem, sleeve, loose, high=0.004, dip=0.03, bend=0.5, slit=None, over=None, steps=6, frames=45, bust=None, cuff=0.006):
+def top(body, H, *, room, hem, sleeve, loose, high=0.004, dip=0.03, bend=0.5, slit=None, over=None, steps=6, frames=45, bust=None, deep=0.052, cuff=0.006):
     neck = body.j("neck")
     above = neckline(body, high)
     if bust is not None:
         # High at the sides, and before, a deep curve down between.
-        above = lambda at, dip: at[:, 1] - bust - H * (0.012 - 0.052 * np.exp(-((np.abs(at[:, 0]) / (0.03 * H)) ** 2))) * (at[:, 2] > neck[2])
+        above = lambda at, dip: at[:, 1] - bust - H * (0.012 - deep * np.exp(-((np.abs(at[:, 0]) / (0.03 * H)) ** 2))) * (at[:, 2] > neck[2])
     arm = (body.part == 1) | (body.part == 2)
     y = body.at[:, 1]
     trunk = ~arm & (y > hem - 0.02 * H) & (above(body.at, dip) < 0.012 * H)
@@ -67,7 +68,7 @@ def top(body, H, *, room, hem, sleeve, loose, high=0.004, dip=0.03, bend=0.5, sl
             if on.any():
                 at[on] = gathered(body, at, on, (a, b, c), sleeve, cuff)
         body_edge = trunk_of(piece.part[edge])
-        low = body_edge & (at[:, 1] < hem + (0.05 if bust is None else 0.03) * H)
+        low = body_edge & (at[:, 1] < hem + (0.05 if bust is None else 0.02) * H)
         at[low, 1] = hem
         up = above(at, dip)
         close = ~low & (piece.part[edge] == 0) & (np.abs(up) < 0.035 * H) & ((np.abs(at[:, 0]) < 0.09 * H) | (bust is not None))
@@ -128,11 +129,17 @@ def wardrobe(wears, body, H):
     if wears["cut"] == "gown":
         neck = body.j("neck")[1]
         bust = neck - 0.088 * H
-        # The skirt sits low on her hips, its band level all round.
-        waist = hip + 0.038 * H
-        out["bottom"] = skirt(body, H, waist)
+        # The skirt sits low on her hips, its band level all round (as low as `rise` says).
+        waist = hip + wears.get("rise", 0.038) * H
+        out["bottom"] = skirt(body, H, waist, wears.get("slit", SLIT))
         # Cropped: from there to just under the ribs' widest, her waist bare between it and the skirt.
-        out["top"] = top(body, H, room=flat(0.005), hem=neck - 0.176 * H, sleeve=0, loose=0.0, bust=bust, steps=2, frames=0)
+        out["top"] = top(body, H, room=flat(0.005), hem=neck - 0.176 * H, sleeve=0, loose=0.0, bust=bust, deep=wears.get("deep", 0.052), steps=2, frames=0)
+        # Lined: it lies smooth over her, its edges as they were cut.
+        piece = out["top"]
+        edge = np.zeros(len(piece.at))
+        edge[list(rims(piece.quads))] = 1
+        for share in (0.5, -0.52) * 7:
+            piece.at = smooth(piece.at, piece.quads, 1, keep=edge, share=share)
         if wears.get("jacket"):
             out["jacket"] = top(
                 body, H, room=flat(0.021), hem=waist - 0.03 * H, sleeve=0.93, loose=0.05, slit=gap, dip=0.018, bend=1.0, over=under(body, out["top"], out["bottom"]),

@@ -1,14 +1,10 @@
 import {
-  CircleGeometry,
   CylinderGeometry,
   DoubleSide,
   Group,
-  Mesh,
   MeshStandardMaterial,
   PlaneGeometry,
   RingGeometry,
-  type BufferGeometry,
-  type Material,
 } from "three";
 
 import { dashArch, dashCar, stages, type Trial } from "../rules/course.ts";
@@ -20,70 +16,30 @@ import { storey } from "./flat-height.ts";
 import { single } from "./kit/kit.ts";
 import { kitMaterial } from "./kit/material.ts";
 import { roofAt } from "./lots.ts";
-import { matte, softBox } from "./kit/matte.ts";
+import { deskOff } from "./hostess.ts";
+import { matte } from "./kit/matte.ts";
+import {
+  chequered,
+  gateway,
+  gold,
+  lightRing,
+  piece,
+  ticketDesk,
+  turquoise,
+} from "./dash-gates.ts";
 
 // The Degen Dash's course in the city: Miss Mirinda's arch (the start and the finish) with its sign and a chequered line, and while a run
 // is on each gate's obstacle in turquoise and gold, with a ring of light on the ground at the next one: a sprint gate, a low bar, a crawl
 // net, a banner at the top of a wall, a flag on the roof, a mark on the ground only frost vision shows, a checkpoint for the car and Miss
 // Mirinda's desk. The Dash car waits at the kerb until it is taken. It reads the day and decides nothing.
-const turquoise = "#18c4b4";
-const gold = "#f2c14e";
-const solid = (colour: string): MeshStandardMaterial =>
-  matte({ color: colour });
 const lit = (colour: string, strength = 0.9): MeshStandardMaterial =>
   new MeshStandardMaterial({
     color: colour,
     emissive: colour,
     emissiveIntensity: strength,
   });
-const post = solid("#1d2433");
+const post = matte({ color: "#1d2433" });
 const neon = lit(turquoise);
-const trim = lit(gold, 0.6);
-
-const piece = (
-  parent: Group,
-  geometry: BufferGeometry,
-  material: Material,
-  at: readonly [number, number, number],
-  turn: readonly [number, number, number] = [0, 0, 0],
-): Mesh => {
-  const mesh = new Mesh(geometry, material);
-  mesh.position.set(...at);
-  mesh.rotation.set(...turn);
-  mesh.castShadow = true;
-  parent.add(mesh);
-  return mesh;
-};
-
-// A gateway across the way the runner comes (local x across, local z along): two posts, a lintel with the word on both faces, neon on
-// its edges.
-function gateway(word: string, wide: number, high: number): Group {
-  const gate = new Group();
-  for (const side of [-1, 1]) {
-    piece(gate, softBox(0.3, high, 0.3), post, [
-      (side * wide) / 2,
-      high / 2,
-      0,
-    ]);
-    piece(gate, softBox(0.08, high, 0.34), neon, [
-      (side * wide) / 2 - side * 0.17,
-      high / 2,
-      0,
-    ]);
-  }
-  piece(gate, softBox(wide + 0.3, 0.9, 0.36), post, [0, high, 0]);
-  piece(gate, softBox(wide + 0.4, 0.08, 0.4), trim, [0, high + 0.48, 0]);
-  const sign = painted(word, turquoise, (wide - 0.2) / 0.75);
-  for (const face of [-1, 1])
-    piece(
-      gate,
-      new PlaneGeometry(wide - 0.2, 0.75),
-      sign,
-      [0, high, face * 0.19],
-      [0, face < 0 ? Math.PI : 0, 0],
-    );
-  return gate;
-}
 
 // What stands at each gate, in its own frame (local z the way the runner comes).
 function obstacle(trial: Trial, gate: Group, x: number, z: number): void {
@@ -154,8 +110,9 @@ function obstacle(trial: Trial, gate: Group, x: number, z: number): void {
         [side * 2.6, 0.3, 1.4],
       );
   if (trial === "quiz") {
-    piece(gate, softBox(1.8, 0.95, 0.8), solid(turquoise), [0, 0.48, 0]);
-    piece(gate, softBox(1.9, 0.06, 0.9), trim, [0, 0.98, 0]);
+    const desk = ticketDesk(wordOf.quiz);
+    desk.position.z = deskOff;
+    gate.add(desk);
   }
 }
 
@@ -193,16 +150,7 @@ export function buildCourse(): Course {
   const root = new Group();
   root.name = "degen-dash";
   const arch = gateway("DEGEN DASH", 7, 5);
-  const flag = new Group();
-  for (let square = 0; square < 14; square += 1)
-    piece(
-      flag,
-      new PlaneGeometry(0.5, 0.5),
-      solid(square % 2 === 0 ? "#f4f8ff" : "#11131c"),
-      [-3.25 + square * 0.5, 0.03, square % 2 === 0 ? 0.25 : -0.25],
-      [-Math.PI / 2, 0, 0],
-    );
-  arch.add(flag);
+  arch.add(chequered(7));
   arch.position.set(metres(dashArch.x), 0, metres(dashArch.z));
   arch.rotation.y = Math.PI / 2;
   arch.name = "dash-arch";
@@ -214,20 +162,9 @@ export function buildCourse(): Course {
       word === "" || stage.trial === "quiz"
         ? new Group()
         : gateway(word, stage.trial === "car" ? 6 : 4.2, 5.2);
-    if (stage.trial === "quiz") {
-      const stand = gateway(word, 1.8, 2.4);
-      stand.position.z = -1.6;
-      gate.add(stand);
-    }
     obstacle(stage.trial, gate, x, z);
-    const ring = piece(
-      gate,
-      new CircleGeometry(2.6, 32),
-      lit(gold, 0.5),
-      [0, 0.05, 0],
-      [-Math.PI / 2, 0, 0],
-    );
-    ring.name = "next-gate";
+    const ring = lightRing(2.6);
+    gate.add(ring);
     gate.position.set(x, 0, z);
     gate.rotation.y = facing[stage.trial];
     gate.name = `dash-gate-${stage.trial}`;
